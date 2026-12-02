@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { WebhookPanel, type SecretStatus } from "@/components/setup/webhook-panel";
+import { ShortcutGuide } from "@/components/setup/shortcut-guide";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,7 @@ export default function SetupPage() {
         </span>
         <span aria-hidden="true" className="text-muted">→</span>
       </Link>
-      <p className="text-xs text-muted">Step-by-step Shortcut instructions arrive with the iOS Shortcuts guide in the next phase.</p>
+      <ShortcutGuide />
     </div>
   );
 }
