@@ -16,6 +16,14 @@ export default defineConfig({
         },
       },
       {
+        resolve: { alias: { ...alias, "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)) } },
+        test: {
+          name: "api",
+          include: ["tests/api/**/*.test.ts"],
+          environment: "node",
+        },
+      },
+      {
         resolve: { alias },
         test: {
           name: "db",

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --project api",
     "test:db": "bash scripts/test-db.sh",
     "verify": "npm run typecheck && npm run lint && npm run test && npm run test:db && npm run build"
   },

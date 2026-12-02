@@ -45,3 +45,11 @@ Browser / PWA ── Next.js on Vercel ──────┤
 
 ## Security headers
 Set in `next.config.ts`: `X-Frame-Options: DENY`, `nosniff`, HSTS, a strict referrer policy and a restrictive permissions policy.
+
+## Transaction engine (Phase 3)
+- `lib/parser.ts`: pure TypeScript parser (regex and keyword lists, no network or AI). It returns amount, currency, merchant, payment method, category, any date written in the message, a confidence level, warnings, and `canAutoSave`. It never invents a missing value, so a message with no amount, an ambiguous `$`, several amounts, incoming money, a declined payment or marketing text is not saved automatically.
+- `POST /api/ingest`: checks method, content type and body size (8 KB), validates with Zod, authenticates the webhook secret, parses, saves, and returns `success`, `ignored_promotional_message`, `ignored_duplicate_transaction`, `invalid_transaction` or `unauthorized`. It uses the service-role client on the server only. The user id comes from the secret lookup, never from the request. It never logs or returns the message text or secret.
+- Duplicate guard: `public.ingest_expense()` takes an advisory lock on user + amount + currency + normalised merchant, then looks for a match within 60 seconds of the transaction time. Concurrent identical requests produce exactly one row (tested with 12 parallel calls). The same purchase later is a new expense.
+- Rate limiting: `public.rate_limit_hit()` keeps fixed-window counters in Postgres: 60 requests/minute per address, a 10-failure lockout per address over 10 minutes, and 120 requests/minute per user. Addresses are stored hashed.
+- `POST /api/parser-test` and `/parser-test`: signed-in preview of the parser. It never saves. Saving is a separate step after the person checks and confirms, and it stores `source = "Parser test"` without the pasted text.
+- Synthetic fixtures live in `tests/fixtures/messages.ts`.

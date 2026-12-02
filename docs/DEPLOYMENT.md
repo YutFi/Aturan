@@ -13,7 +13,7 @@ Preview URLs are reachable by anyone who has the link unless Vercel Authenticati
 
 ## 1. Supabase (once per project, for dev and then prod)
 1. Sign in at https://supabase.com/dashboard with GitHub and choose **New project**. Use the Free plan, name it `aturan-dev` (then `aturan-prod`), pick a strong database password and the **Singapore** region.
-2. **Create the tables.** Open **SQL Editor → New query**, paste the full contents of each file in `supabase/migrations/` in filename order, and click **Run**. It should finish with "Success. No rows returned".
+2. **Create the tables.** Open **SQL Editor → New query**, paste the full contents of each file in `supabase/migrations/` in filename order (run only the files you haven't run before; to update an existing project, run just the new ones), and click **Run**. It should finish with "Success. No rows returned".
 3. **Auth settings.** Go to **Authentication → URL Configuration**:
    - *Site URL*: the production URL (for dev, the preview URL is fine).
    - *Redirect URLs*: add `http://localhost:3000/**`, your production URL followed by `/**`, and for the dev project a wildcard for previews, e.g. `https://*-<your-vercel-scope>.vercel.app/**`.
