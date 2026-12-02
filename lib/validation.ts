@@ -96,3 +96,20 @@ export const confirmedExpenseSchema = z.object({
   transactionDate: z.iso.datetime({ offset: true, error: "Enter a valid date and time." }),
 });
 export type ConfirmedExpense = z.infer<typeof confirmedExpenseSchema>;
+
+// ---------------------------------------------------------------------------
+// Budgets and settings
+// ---------------------------------------------------------------------------
+
+export const BUDGET_CATEGORIES = ["Overall", ...CATEGORIES] as const;
+
+export const budgetInputSchema = z.object({
+  category: z.enum(BUDGET_CATEGORIES, { error: "Choose a category." }),
+  currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  amount: amountString,
+});
+
+export const profileInputSchema = z.object({
+  default_currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  timezone: z.string().trim().min(1).max(64),
+});

@@ -1,5 +1,9 @@
 import type { InputHTMLAttributes } from "react";
 
+/** Shared look for plain inputs and selects. */
+export const inputClass =
+  "block h-12 w-full rounded-xl border border-border bg-surface-2 px-4 text-text focus:border-accent focus:outline-none aria-[invalid]:border-danger";
+
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   name: string;

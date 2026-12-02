@@ -1,0 +1,152 @@
+"use client";
+
+import { Plus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { CATEGORIES, PAYMENT_METHODS } from "@/lib/categories";
+import { dayKeyOf, monthKeyOf } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import type { ExpenseRow } from "@/lib/stats";
+import { Sheet } from "@/components/ui/sheet";
+import { inputClass } from "@/components/ui/field";
+import { colorFor } from "@/components/charts/colors";
+import { ExpenseForm } from "./expense-form";
+
+const TEST_SOURCES = new Set(["Parser test", "Setup test"]);
+
+type Props = {
+  rows: ExpenseRow[];
+  timeZone: string;
+  defaultCurrency: string;
+  truncated?: boolean;
+};
+
+export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }: Props) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [method, setMethod] = useState("");
+  const [month, setMonth] = useState("");
+  const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; row: ExpenseRow } | null>(null);
+  const [visible, setVisible] = useState(30);
+
+  const months = useMemo(() => [...new Set(rows.map((r) => monthKeyOf(r.transaction_date, timeZone)))], [rows, timeZone]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter(
+      (r) =>
+        (!q || r.merchant.toLowerCase().includes(q)) &&
+        (!category || r.category === category) &&
+        (!method || (method === "none" ? !r.payment_method : r.payment_method === method)) &&
+        (!month || monthKeyOf(r.transaction_date, timeZone) === month),
+    );
+  }, [rows, query, category, method, month, timeZone]);
+
+  const shown = filtered.slice(0, visible);
+  const groups = useMemo(() => {
+    const out: Array<{ key: string; rows: ExpenseRow[] }> = [];
+    for (const r of shown) {
+      const key = dayKeyOf(r.transaction_date, timeZone);
+      const last = out[out.length - 1];
+      if (last?.key === key) last.rows.push(r);
+      else out.push({ key, rows: [r] });
+    }
+    return out;
+  }, [shown, timeZone]);
+
+  const timeFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }), [timeZone]);
+  const dayFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", year: "numeric" }), [timeZone]);
+  const filtering = Boolean(query || category || method || month);
+
+  function done() {
+    setSheet(null);
+    router.refresh();
+  }
+
+  return (
+    <section aria-labelledby="tx-heading" className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="tx-heading" className="text-lg font-semibold">Transactions</h2>
+        <button type="button" onClick={() => setSheet({ mode: "add" })} className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-strong">
+          <Plus size={18} aria-hidden="true" /> Add
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        <div className="relative">
+          <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+          <input type="search" aria-label="Search merchants" placeholder="Search merchants" value={query} onChange={(e) => { setQuery(e.target.value); setVisible(30); }} className={`${inputClass} pl-10`} />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <select aria-label="Filter by category" value={category} onChange={(e) => { setCategory(e.target.value); setVisible(30); }} className={`${inputClass} px-2 text-sm`}>
+            <option value="">Category</option>
+            {CATEGORIES.map((c) => (<option key={c}>{c}</option>))}
+          </select>
+          <select aria-label="Filter by payment method" value={method} onChange={(e) => { setMethod(e.target.value); setVisible(30); }} className={`${inputClass} px-2 text-sm`}>
+            <option value="">Method</option>
+            {PAYMENT_METHODS.map((m) => (<option key={m}>{m}</option>))}
+            <option value="none">Not stated</option>
+          </select>
+          <select aria-label="Filter by month" value={month} onChange={(e) => { setMonth(e.target.value); setVisible(30); }} className={`${inputClass} px-2 text-sm`}>
+            <option value="">Month</option>
+            {months.map((m) => (<option key={m} value={m}>{m}</option>))}
+          </select>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border p-6 text-center">
+          <p className="font-medium">No expenses yet</p>
+          <p className="mt-1 text-sm text-muted">Add one by hand, or set up the iPhone Shortcut so they arrive on their own.</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted">No transactions match those filters.</p>
+      ) : (
+        <div className="space-y-4">
+          {groups.map((g) => (
+            <div key={g.key}>
+              <h3 className="mb-1.5 text-xs font-medium text-muted">{dayFmt.format(new Date(g.rows[0].transaction_date))}</h3>
+              <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+                {g.rows.map((r) => (
+                  <li key={r.id}>
+                    <button type="button" onClick={() => setSheet({ mode: "edit", row: r })} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
+                      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: colorFor(r.category) }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{r.merchant}</span>
+                        <span className="block truncate text-xs text-muted">
+                          {r.category} · {timeFmt.format(new Date(r.transaction_date))}
+                          {r.payment_method ? ` · ${r.payment_method}` : ""}
+                          {TEST_SOURCES.has(r.source) && <span className="ml-1.5 rounded border border-warning/40 px-1 text-warning">test</span>}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums">{formatMoney(Math.round(Number(r.amount) * 100), r.currency)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {filtered.length > visible && (
+            <button type="button" onClick={() => setVisible((v) => v + 30)} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-medium">
+              Show more ({filtered.length - visible} left)
+            </button>
+          )}
+        </div>
+      )}
+      {truncated && <p className="text-xs text-muted">Showing your most recent 300 transactions. Everything is still counted in the totals and in the CSV export.</p>}
+      {filtering && filtered.length > 0 && <p className="text-xs text-muted">{filtered.length} matching transaction{filtered.length === 1 ? "" : "s"}.</p>}
+
+      <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet?.mode === "edit" ? "Edit expense" : "Add expense"}>
+        {sheet && (
+          <ExpenseForm
+            key={sheet.mode === "edit" ? sheet.row.id : "new"}
+            expense={sheet.mode === "edit" ? sheet.row : undefined}
+            defaultCurrency={defaultCurrency}
+            onDone={done}
+          />
+        )}
+      </Sheet>
+    </section>
+  );
+}
