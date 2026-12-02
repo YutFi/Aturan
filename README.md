@@ -3,3 +3,23 @@
 Your Money. Your Rules.
 
 Aturan is a mobile-first personal expense tracker (PWA). Work happens on feature branches; `main` only receives tested, reviewed changes.
+
+## Status
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| 1 | Repository inspection | Done |
+| 2 | Foundation: Next.js, Tailwind, Supabase auth, migrations, RLS | In review |
+| 3 | Transaction parser and `/api/ingest` | Not started |
+| 4 | Dashboard, expenses, analytics, budgets, setup, settings | Not started |
+| 5 | PWA and iOS Shortcuts | Not started |
+| 6 | Google Drive backups and 60-day retention | Not started |
+| 7 | QA and production deploy | Not started |
+
+## Docs
+- [Architecture](docs/ARCHITECTURE.md)
+- [Deployment (browser-only)](docs/DEPLOYMENT.md)
+- [Free-tier compliance](docs/FREE_TIER_COMPLIANCE.md)
+
+## Commands
+`npm run dev` · `npm run verify` (typecheck, lint, unit tests, DB isolation tests, production build)
