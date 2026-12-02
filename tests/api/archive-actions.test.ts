@@ -55,7 +55,7 @@ function form(values: Record<string, string | File>) {
 function backupFile() {
   const rows = [expense("u", "2026-09-10T04:00:00Z"), expense("u", "2026-09-11T05:00:00Z", { merchant: "Other Shop", amount: "7.25" })].map(({ user_id: _u, ...r }) => { void _u; return r; });
   const b = buildReportBundle({ ym: { year: 2026, month: 9 }, timezone: "Asia/Kuala_Lumpur", expenses: rows, budgets: [], previous: {}, generatedAt: "2026-12-02T00:00:00Z", preferredCurrency: "MYR" });
-  return { file: new File([b.jsonBytes as BlobPart], "Aturan_Backup_2026-09-01_to_2026-09-30.json", { type: "application/json" }), rows };
+  return { file: new TextDecoder().decode(b.jsonBytes), rows };
 }
 
 beforeEach(() => {
@@ -94,14 +94,14 @@ describe("backupMonthAction", () => {
 describe("restoreAction", () => {
   it("previews without changing anything", async () => {
     const { file } = backupFile();
-    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "preview", file }));
+    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "preview", text: file }));
     expect(r).toMatchObject({ status: "preview", preview: { period: "2026-09", total: 2, newCount: 2, duplicateCount: 0 } });
     expect(state.upserts).toEqual([]);
   });
 
   it("will not restore without the typed confirmation", async () => {
     const { file } = backupFile();
-    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "yes", file }));
+    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "yes", text: file }));
     expect(r.status).toBe("preview");
     expect(state.upserts).toEqual([]);
   });
@@ -109,7 +109,7 @@ describe("restoreAction", () => {
   it("restores only records that are not already there, never overwriting", async () => {
     const { file, rows } = backupFile();
     state.existing = [{ id: rows[0].id, amount: rows[0].amount, currency: "MYR", merchant: rows[0].merchant, transaction_date: rows[0].transaction_date }];
-    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "RESTORE", file }));
+    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "RESTORE", text: file }));
     expect(r.status).toBe("done");
     expect(r.preview).toMatchObject({ newCount: 1, duplicateCount: 1 });
     expect(state.upserts).toHaveLength(1);
@@ -121,14 +121,14 @@ describe("restoreAction", () => {
   it("restoring a month that is fully present does nothing", async () => {
     const { file, rows } = backupFile();
     state.existing = rows.map((r) => ({ id: r.id, amount: r.amount, currency: r.currency, merchant: r.merchant, transaction_date: r.transaction_date }));
-    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "RESTORE", file }));
+    const r = await restoreAction({ status: "idle" }, form({ source: "file", intent: "restore", confirm: "RESTORE", text: file }));
     expect(r.message).toMatch(/Nothing to restore/);
     expect(state.upserts).toEqual([]);
   });
 
   it("rejects files that are not Aturan backups, and empty or missing files", async () => {
-    const junk = new File(["{\"hello\":1}"], "x.json");
-    expect((await restoreAction({ status: "idle" }, form({ source: "file", intent: "preview", file: junk }))).status).toBe("error");
+    const junk = "{\"hello\":1}";
+    expect((await restoreAction({ status: "idle" }, form({ source: "file", intent: "preview", text: junk }))).status).toBe("error");
     expect((await restoreAction({ status: "idle" }, form({ source: "file", intent: "preview" }))).status).toBe("error");
     expect(state.upserts).toEqual([]);
   });

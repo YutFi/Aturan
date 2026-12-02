@@ -9,8 +9,9 @@ import { CATEGORIES } from "@/lib/categories";
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from "@/lib/backup/report";
 import { toCents } from "@/lib/money";
 
-export const MAX_RESTORE_BYTES = 900_000; // stays under the default 1 MB server action limit
-export const MAX_RESTORE_RECORDS = 5000;
+import { MAX_RESTORE_BYTES, MAX_RESTORE_RECORDS } from "@/lib/backup/limits";
+
+export { MAX_RESTORE_BYTES, MAX_RESTORE_RECORDS };
 
 const recordSchema = z.object({
   id: z.uuid(),

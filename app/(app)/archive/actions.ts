@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { safeDiagnosis } from "@/lib/backup/diagnose";
 import { backupMonth } from "@/lib/backup/engine";
 import { allowAction, validPeriod } from "@/lib/backup/guards";
 import { MAX_RESTORE_BYTES, parseArchive, planRestore, toInsertRows } from "@/lib/backup/restore";
@@ -30,8 +31,9 @@ export async function backupMonthAction(_prev: BackupState, formData: FormData):
     if (r.status === "busy") return { status: "error", message: "A backup for this month is already running. Try again in a minute." };
     return { status: "error", message: `${r.reason} Nothing was deleted.` };
   } catch (e) {
-    console.error(`[archive] backup failed: ${e instanceof Error ? e.name : typeof e}`);
-    return { status: "error", message: "Could not back up just now. Nothing was deleted. Please try again." };
+    const why = safeDiagnosis(e);
+    console.error(`[archive] backup failed: ${why}`);
+    return { status: "error", message: `Could not back up just now. Nothing was deleted. ${why}` };
   }
 }
 
@@ -56,10 +58,11 @@ export async function restoreAction(_prev: RestoreState, formData: FormData): Pr
     let text: string;
     const source = formData.get("source");
     if (source === "file") {
-      const file = formData.get("file");
-      if (!(file instanceof File) || file.size === 0) return { status: "error", message: "Choose a backup file first." };
-      if (file.size > MAX_RESTORE_BYTES) return { status: "error", message: "This file is too large to restore in one go." };
-      text = await file.text();
+      // The browser reads the chosen file and sends its text (a File field would be cleared between steps).
+      const sent = formData.get("text");
+      if (typeof sent !== "string" || sent.length === 0) return { status: "error", message: "Choose a backup file first." };
+      if (sent.length > MAX_RESTORE_BYTES) return { status: "error", message: "This file is too large to restore in one go." };
+      text = sent;
     } else {
       const admin = createAdminClient();
       const deps = createDeps(admin);

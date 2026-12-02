@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { restoreAction, type RestoreState } from "@/app/(app)/archive/actions";
 import { Notice } from "@/components/ui/notice";
+import { MAX_RESTORE_BYTES } from "@/lib/backup/limits";
 
 type Option = { period: string; label: string };
 
@@ -13,10 +14,25 @@ export function RestorePanel({ options }: { options: Option[] }) {
   const [state, action, pending] = useActionState<RestoreState, FormData>(restoreAction, { status: "idle" });
   const [source, setSource] = useState<"drive" | "file">(options.length > 0 ? "drive" : "file");
   const [typed, setTyped] = useState("");
+  // React clears a form's fields after it submits, so the chosen month and file are kept in state
+  // and sent as hidden fields. Otherwise the second step (the confirmation) would lose them.
+  const [period, setPeriod] = useState(options[0]?.period ?? "");
+  const [fileText, setFileText] = useState("");
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  async function onFile(file: File | undefined) {
+    setFileError(null);
+    setFileText("");
+    if (!file) return;
+    if (file.size > MAX_RESTORE_BYTES) { setFileError("This file is too large to restore in one go."); return; }
+    setFileText(await file.text());
+  }
   const p = state.preview;
 
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="period" value={period} />
+      <input type="hidden" name="text" value={source === "file" ? fileText : ""} />
       <p className="text-sm text-muted">
         Put records from a monthly backup back into Aturan. You see what would change first. Records already in Aturan are never changed or duplicated.
       </p>
@@ -35,14 +51,15 @@ export function RestorePanel({ options }: { options: Option[] }) {
       {source === "drive" ? (
         <div className="space-y-1.5">
           <label htmlFor="restore-period" className="block text-sm font-medium">Month</label>
-          <select id="restore-period" name="period" className="block h-12 w-full rounded-xl border border-border bg-surface-2 px-4">
+          <select id="restore-period" value={period} onChange={(e) => setPeriod(e.target.value)} className="block h-12 w-full rounded-xl border border-border bg-surface-2 px-4">
             {options.map((o) => <option key={o.period} value={o.period}>{o.label}</option>)}
           </select>
         </div>
       ) : (
         <div className="space-y-1.5">
           <label htmlFor="restore-file" className="block text-sm font-medium">Backup file</label>
-          <input id="restore-file" name="file" type="file" accept="application/json,.json" className="block w-full text-sm" />
+          <input id="restore-file" type="file" accept="application/json,.json" onChange={(e) => void onFile(e.target.files?.[0])} className="block w-full text-sm" />
+          {fileError && <p role="alert" className="text-sm text-danger">{fileError}</p>}
         </div>
       )}
 

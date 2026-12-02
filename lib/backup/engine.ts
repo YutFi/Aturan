@@ -21,6 +21,7 @@ import { GrantRevokedError } from "@/lib/drive/google";
 import {
   addMonths, currentYearMonth, monthKey, monthKeyOf, monthRangeIso, type YearMonth,
 } from "@/lib/dates";
+import { StepError, safeDiagnosis } from "@/lib/backup/diagnose";
 import { buildPdf, buildReportBundle } from "@/lib/backup/bundle";
 import { ARCHIVE_FORMAT, fileNamesFor, folderPathFor, parsePeriod, summarise, type ArchiveExpense, type PreviousTotals } from "@/lib/backup/report";
 import type { BudgetRow } from "@/lib/stats";
@@ -99,6 +100,7 @@ export function describeFailure(e: unknown): { reason: string; stop: boolean } {
     return { reason: e.message, stop: false };
   }
   if (e instanceof VerificationError) return { reason: e.message, stop: false };
+  if (e instanceof StepError) return { reason: `Backup could not finish. ${safeDiagnosis(e)} It will retry.`, stop: false };
   return { reason: "Something unexpected went wrong while backing up. It will retry.", stop: false };
 }
 

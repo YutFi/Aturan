@@ -5,6 +5,7 @@ import { createDriveClient } from "@/lib/drive/client";
 import { decryptSecret } from "@/lib/drive/crypto";
 import { GrantRevokedError, getGoogleConfig, refreshAccessToken } from "@/lib/drive/google";
 import { safeTimeZone } from "@/lib/dates";
+import { StepError } from "@/lib/backup/diagnose";
 import { ARCHIVE_COLUMNS, type ArchiveExpense } from "@/lib/backup/report";
 import type { BackupStore, CleanupEntry, Candidate, Deps, RunRow } from "@/lib/backup/engine";
 import type { BudgetRow } from "@/lib/stats";
@@ -13,10 +14,11 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 const PAGE = 1000;
 
-function fail(what: string, error: { message?: string } | null): never {
-  // Only the operation name is kept: database messages can echo row values.
-  console.error(`[backup] ${what} failed`, error?.message ? "(database error)" : "");
-  throw new Error(`${what} failed`);
+function fail(what: string, error: { message?: string; code?: string } | null): never {
+  // Only the operation name and the short error code are kept: database messages can echo row values.
+  const code = typeof error?.code === "string" && /^[A-Za-z0-9]{1,10}$/.test(error.code) ? error.code : null;
+  console.error(`[backup] ${what} failed`, code ? `(code ${code})` : "");
+  throw new StepError(what, code);
 }
 
 export function createSupabaseStore(db: Admin): BackupStore {

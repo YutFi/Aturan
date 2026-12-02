@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { processUser } from "@/lib/backup/engine";
+import { safeDiagnosis } from "@/lib/backup/diagnose";
 import { allowAction } from "@/lib/backup/guards";
 import { createDeps } from "@/lib/backup/supabase-store";
 import { decryptSecret } from "@/lib/drive/crypto";
@@ -34,8 +35,9 @@ export async function checkBackupsAction(): Promise<CheckResult> {
     if (r.status === "not_connected") return { ...EMPTY, status: "not_connected" };
     return { status: "done", backedUp: r.backedUp.length, deleted: r.cleanup?.deleted ?? 0, problem: r.failed[0]?.reason ?? r.cleanup?.skipped ?? null };
   } catch (e) {
-    console.error(`[drive] check failed: ${e instanceof Error ? e.name : typeof e}`);
-    return { ...EMPTY, problem: "Could not check your backups just now. Nothing was deleted." };
+    const why = safeDiagnosis(e);
+    console.error(`[drive] check failed: ${why}`);
+    return { ...EMPTY, problem: `Could not check your backups just now. Nothing was deleted. ${why}` };
   }
 }
 

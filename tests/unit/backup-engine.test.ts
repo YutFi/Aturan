@@ -216,3 +216,15 @@ describe("retention: nothing is deleted without a verified Drive backup", () => 
     expect(store.connection.get(A)).toBe("reconnect_required");
   });
 });
+
+describe("safe diagnostics", () => {
+  it("names the failing step and error code without leaking messages", async () => {
+    const { StepError, safeDiagnosis } = await import("@/lib/backup/diagnose");
+    const text = safeDiagnosis(new StepError("claim backup", "PGRST202"));
+    expect(text).toContain("claim backup");
+    expect(text).toContain("PGRST202");
+    expect(text).toContain("SQL");
+    expect(safeDiagnosis(new Error("Supabase admin access is not configured on the server."))).toContain("SUPABASE_SECRET_KEY");
+    expect(safeDiagnosis(new Error("secret token abc123"))).not.toContain("abc123");
+  });
+});
