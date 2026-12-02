@@ -32,7 +32,12 @@ Preview URLs are reachable by anyone who has the link unless Vercel Authenticati
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | dev publishable key | prod publishable key |
 | `SUPABASE_SECRET_KEY` | dev secret key | prod secret key |
 | `NEXT_PUBLIC_APP_URL` | *(leave empty)* | `https://<your-production-domain>` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (Phase 6) | from your Google Cloud OAuth client | same |
+| `TOKEN_ENCRYPTION_KEY` (Phase 6) | 32 random bytes, base64 | a different value |
+| `CRON_SECRET` (Phase 6) | *(not needed: cron runs on Production only)* | long random string |
 | `NEXT_PUBLIC_SHORTCUT_URL` (optional) | *(leave empty)* | iCloud share link of your Shortcut template; adds an "Add Shortcut" button on Setup |
+
+The Google and encryption variables are explained step by step in [GOOGLE_DRIVE_INTEGRATION.md](GOOGLE_DRIVE_INTEGRATION.md). Run every new file in `supabase/migrations/` in the matching Supabase project's SQL editor before using the feature.
 
 4. Redeploy so the variables take effect. Each pushed branch gets its own HTTPS preview URL, shown on the pull request and in the Vercel dashboard. Open that URL in Safari on your iPhone.
 
