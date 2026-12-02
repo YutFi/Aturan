@@ -24,27 +24,26 @@ iOS has **no** automation trigger for "any app notification arrived", so Aturan 
 The Transaction trigger passes the merchant and amount to the Shortcut as variables. Which fields appear, and how the amount is written (with or without a currency symbol), depends on your iOS version and bank, so **check your own result with the Test step in section 4** and adjust the text accordingly.
 
 ## 3. Build the Shortcut
-Create a shortcut with these actions (names are as they appear in the Shortcuts app).
+Build one reusable shortcut called **Aturan Send** that sends any text to Aturan, then let your automations call it.
 
-1. **Text** (this is the message sent to Aturan). Examples:
-   - SMS: choose **Shortcut Input** (the message text).
-   - Apple Pay: type `Purchase of RM`, insert the **Amount** variable, type ` at `, insert the **Merchant** variable, type ` using Apple Pay.` If your Amount already includes a currency symbol such as `RM`, leave out the `RM` you typed. Use `S$` for Singapore dollars, and so on. A bare `$` is treated as ambiguous and will not be saved automatically.
-2. **Get Contents of URL**
+### 3a. Aturan Send
+1. Shortcuts tab → **+**, and name it `Aturan Send`.
+2. Add **Get Contents of URL**:
    - URL: the endpoint shown on the **Setup** page (`https://<your-address>/api/ingest`). Use your **production** address once you have one.
-   - Show More → Method: **POST**
-   - Headers: `Content-Type` = `application/json`
-   - Request Body: **JSON**, with three Text fields:
-     - `webhook_secret` = your secret from the Setup page
-     - `raw_text` = the **Text** from step 1
-     - `source` = a label such as `Maybank SMS` or `Apple Pay`
-3. **Get Dictionary Value** for `status` from the previous result.
-4. **Show Notification** with that status, so you can see what happened.
+   - Show More → Method **POST**.
+   - Headers: `Content-Type` = `application/json`.
+   - Request Body **JSON** with three Text fields: `webhook_secret` (your secret from Setup), `raw_text` (the variable **Shortcut Input**) and `source` (for example `iOS Shortcut`).
+3. Add **Get Dictionary Value** for `status` from **Contents of URL**, then **Show Notification** with it.
+4. In the shortcut's details, turn on **Show in Share Sheet** (Text), so you can test by sharing text to it.
 
-Then in the **Automation** tab, create a **Personal Automation** with the trigger from section 2, set it to **Run Immediately**, and make it run your shortcut. If it asks for confirmation each time, switch from "Ask Before Running" to "Run Immediately".
+### 3b. Automations that call it
+In the **Automation** tab create a **Personal Automation**, choose **Run Immediately** (if it asks for confirmation each time, switch from "Ask Before Running"), and add **Run Shortcut → Aturan Send**:
+- **Apple Pay:** trigger **Transaction**, pick your cards. First add a **Text** action: type `Purchase of RM`, insert the **Amount**, type ` at `, insert the **Merchant**, type ` using Apple Pay.` Use that Text as the input to Run Shortcut. If your Amount already includes a currency symbol such as `RM`, leave out the `RM` you typed; use `S$` for Singapore dollars. A bare `$` is ambiguous and is not saved automatically.
+- **SMS:** trigger **Message** (a sender, or **Message Contains** such as `spent`). Use the **Message** as the input to Run Shortcut.
 
 ### Optional: share the Shortcut as a one-tap template
 A website can't create a Shortcut on your iPhone, but it can link to one. To offer an "Add Shortcut" button on the Setup page:
-1. Build the Shortcut as above, but leave the endpoint and secret empty.
+1. Build **Aturan Send** as in 3a, but put a placeholder such as `PASTE-SECRET-HERE` in `webhook_secret` (never your real secret: whatever is in the shortcut when you share it goes into the link).
 2. In the Shortcut's settings, open **Setup** and add **Import Questions** for the endpoint and the secret, so whoever adds it is asked for them and none are stored in the shared copy.
 3. Tap **Share → Copy iCloud Link** and set that link as `NEXT_PUBLIC_SHORTCUT_URL` in Vercel (see `DEPLOYMENT.md`). The button appears on Setup after the next deploy.
 4. The automation (Apple Pay or Message trigger) can't be shared; each person still creates it once in the Automation tab.
@@ -57,7 +56,7 @@ A website can't create a Shortcut on your iPhone, but it can link to one. To off
 ## 4. Test it
 1. On **Setup**, tap **Generate secret** and copy it into your Shortcut.
 2. Still on Setup, tap **Send test request**. You should see a success message and a RM1.00 "Aturan Setup Test" expense marked *test* on the Dashboard.
-3. Run your Shortcut by hand with a made-up message, for example `RM7.00 spent at Test Cafe using card ending 1234.`
+3. In Notes, type a made-up message such as `RM7.00 spent at Test Cafe using card ending 1234.`, select it and use Share → Aturan Send.
 4. Remove the test rows with **Settings → Delete test expenses**.
 
 ### What the answers mean
