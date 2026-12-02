@@ -7,6 +7,7 @@ import type { ExpenseRow } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
 import { confirmedExpenseSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
 import { inputClass } from "@/components/ui/field";
+import { describeDbError } from "@/lib/db-error";
 
 /** "2026-12-02T13:45" in the phone's own time zone, as <input type="datetime-local"> expects. */
 export function toLocalInput(iso?: string): string {
@@ -70,7 +71,7 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       : await supabase.from("expenses").insert({ ...values, source: "Manual" });
     setBusy(false);
     if (error) {
-      setMessage("Could not save. Please check your connection and try again.");
+      setMessage(`Could not save. ${describeDbError(error)}`.trim());
       return;
     }
     onDone();
@@ -82,7 +83,7 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
     const { error } = await createClient().from("expenses").delete().eq("id", expense.id);
     setBusy(false);
     if (error) {
-      setMessage("Could not delete. Please try again.");
+      setMessage(`Could not delete. ${describeDbError(error)}`.trim());
       return;
     }
     onDone();

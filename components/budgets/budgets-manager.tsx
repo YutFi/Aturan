@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BUDGET_CATEGORIES, budgetInputSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
+import { describeDbError } from "@/lib/db-error";
 
 export type BudgetItem = { id: string; category: string; currency: string; amount: string; progress: BudgetProgress };
 
@@ -112,7 +113,7 @@ function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defa
       : await supabase.from("budgets").insert(values);
     setBusy(false);
     if (error) {
-      setMessage(error.code === "23505" ? "You already have a budget for that category and currency. Edit it instead." : "Could not save. Please try again.");
+      setMessage(error.code === "23505" ? "You already have a budget for that category and currency. Edit it instead." : `Could not save. ${describeDbError(error)}`.trim());
       return;
     }
     onDone();
@@ -124,7 +125,7 @@ function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defa
     const { error } = await createClient().from("budgets").delete().eq("id", item.id);
     setBusy(false);
     if (error) {
-      setMessage("Could not delete. Please try again.");
+      setMessage(`Could not delete. ${describeDbError(error)}`.trim());
       return;
     }
     onDone();
