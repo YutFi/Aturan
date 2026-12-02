@@ -16,6 +16,22 @@
   color-scheme: dark;
 }
 
+/* Light theme. Applied with data-theme="light" on <html> (see the inline script in app/layout.tsx). */
+:root[data-theme="light"] {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --border: #d4dce6;
+  --text: #0f1720;
+  --muted: #566475;
+  --accent: #059669;
+  --accent-strong: #047857;
+  --accent-ink: #ffffff;
+  --danger: #c81e1e;
+  --warning: #a15c07;
+  color-scheme: light;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

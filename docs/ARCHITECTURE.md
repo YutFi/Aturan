@@ -39,7 +39,8 @@ Browser / PWA ── Next.js on Vercel ──────┤
 - Deleting an `auth.users` row cascades to the profile, expenses, budgets and secret.
 
 ## Testing
-- `tests/unit`: Vitest unit tests.
+- `tests/unit`: Vitest unit tests (parser, validation, money, dates, stats, CSV).
+- `tests/api`: route and server-action tests with Supabase replaced by fakes (ingest, account deletion).
 - `tests/db`: Vitest against a throwaway local Postgres with a Supabase stub (`tests/db/supabase-stub.sql`). It covers profile creation, two-user isolation, CRUD, constraints, secrets and cascade deletion. Run it with `npm run test:db`.
 - `npm run verify`: typecheck, lint, unit tests, DB tests and production build. It exits non-zero if any step fails. CI runs it on every pull request.
 
@@ -53,3 +54,13 @@ Set in `next.config.ts`: `X-Frame-Options: DENY`, `nosniff`, HSTS, a strict refe
 - Rate limiting: `public.rate_limit_hit()` keeps fixed-window counters in Postgres: 60 requests/minute per address, a 10-failure lockout per address over 10 minutes, and 120 requests/minute per user. Addresses are stored hashed.
 - `POST /api/parser-test` and `/parser-test`: signed-in preview of the parser. It never saves. Saving is a separate step after the person checks and confirms, and it stores `source = "Parser test"` without the pasted text.
 - Synthetic fixtures live in `tests/fixtures/messages.ts`.
+
+## App screens (Phase 4)
+- **Data flow.** Pages are Server Components behind `<Suspense>`. They read through the signed-in user's Supabase client (RLS applies) using `lib/data.ts` (profile, budgets, expenses loaded 1,000 rows at a time). Changes (add, edit, delete, budgets, profile) are made from the browser with the same publishable-key client, which RLS restricts to the person's own rows, followed by `router.refresh()`.
+- **Calculations** live in pure, tested modules: `lib/money.ts` (integer cents, formatting), `lib/dates.ts` (today, month and weekday in the user's time zone, default `Asia/Kuala_Lumpur`), `lib/stats.ts` (per-category, per-merchant, per-day, per-month, month comparison, budget progress). Currencies are never added together: every total is for one currency, and other currencies are listed separately.
+- **Dashboard.** Today, this month (with change against last month), top category and overall budget; a daily bar chart, category breakdown and a transactions list with search, category/method/month filters, and add/edit/delete in a bottom sheet (`components/ui/sheet.tsx`, a native `<dialog>`).
+- **Budgets.** Monthly limit per category or `Overall`, per currency. Shows spent, remaining and percent; over-budget cards are highlighted with text as well as colour.
+- **Analytics.** Month and currency selectors (query string), insights, 6-month trend, weekday pattern, category/payment/merchant breakdowns and a month-to-month table. Charts are inline SVG with text equivalents.
+- **Setup.** Generates or rotates the webhook secret through `rotate_webhook_secret()`. The secret is shown once with a copy button; later only its last 4 characters are shown. A synthetic test request can be sent right after generating a secret and is saved with `source = "Setup test"`.
+- **Settings.** Default currency and time zone, theme (dark, light or system; stored in this browser only, applied by a small inline script to avoid a flash), password change, CSV export (cells starting with `= + - @` are made safe for spreadsheets, and the pasted message text is not exported), delete test expenses, delete all expenses (typed confirmation) and account deletion (`deleteAccountAction`: the user id comes from the verified session and the service-role client deletes the auth user, which cascades to every table).
+- Expenses created by the parser test or setup test are counted in totals and marked with a "test" badge until deleted.

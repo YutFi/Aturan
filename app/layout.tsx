@@ -18,9 +18,15 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
+// Runs before first paint so a saved light theme never flashes dark.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("aturan-theme");var l=t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches);if(l){document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light"}}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

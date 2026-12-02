@@ -1,64 +1,138 @@
+import { nowMs } from "@/lib/clock";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { BarChart } from "@/components/charts/bar-chart";
+import { ShareList } from "@/components/charts/share-list";
+import { Panel } from "@/components/dashboard/panel";
+import { SummaryCard } from "@/components/dashboard/summary-card";
+import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
+import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
+import { currentYearMonth, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
+import {
+  budgetProgress, currenciesByUse, inMonth, spendByCategory, spendByDay, splitByCurrency, totalCents,
+} from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
+import { percentChange } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [{ profile, ok: profileOk }, expenses, budgets] = await Promise.all([
+    loadProfile(supabase, user.id),
+    loadExpenses(supabase),
+    loadBudgets(supabase),
+  ]);
+  const tz = profile.timezone;
+  const now = nowMs();
+  const ym = currentYearMonth(now, tz);
+  const prev = addMonths(ym, -1);
+
+  const monthRows = inMonth(expenses.rows, ym, tz);
+  const prevRows = inMonth(expenses.rows, prev, tz);
+  const today = todayRangeIso(now, tz);
+  const todayRows = expenses.rows.filter((r) => r.transaction_date >= today.from && r.transaction_date < today.to);
+
+  const currencies = currenciesByUse(monthRows.length > 0 ? monthRows : expenses.rows, profile.default_currency);
+  const primary = currencies[0] ?? profile.default_currency;
+  const others = currencies.filter((c) => c !== primary);
+
+  const byCurrency = splitByCurrency(monthRows);
+  const month = byCurrency.get(primary) ?? [];
+  const prevMonth = splitByCurrency(prevRows).get(primary) ?? [];
+  const todayPrimary = splitByCurrency(todayRows).get(primary) ?? [];
+  const categories = spendByCategory(month);
+  const monthTotal = totalCents(month);
+  const change = percentChange(monthTotal, totalCents(prevMonth));
+  const overall = budgets.rows.find((b) => b.category === "Overall" && b.currency === primary);
+  const overallProgress = overall ? budgetProgress(overall, monthRows) : null;
+  const dayOfMonth = partsInZone(now, tz).day;
+
+  const daily = spendByDay(month, ym, tz).map((d) => ({
+    label: String(d.day),
+    value: d.cents,
+    highlight: d.day === dayOfMonth,
+    tooltip: `${d.day} ${monthLabel(ym)}: ${formatMoney(d.cents, primary)}`,
+  }));
+
+  const hadError = expenses.error || budgets.error || !profileOk;
+
+  return (
     <div className="space-y-6">
-      <Suspense fallback={<WelcomeSkeleton />}>
-        <Welcome />
-      </Suspense>
-      <section className="grid gap-3 sm:grid-cols-3" aria-label="Summary">
-        {["Today's spend", "This month", "Top category"].map((label) => (
-          <div key={label} className="rounded-2xl border border-border bg-surface p-4">
-            <div className="text-xs text-muted">{label}</div>
-            <div className="mt-2 text-2xl font-semibold text-muted/60">—</div>
-          </div>
-        ))}
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)} · {primary}</p>
+      </header>
+
+      {hadError && (
+        <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+          Some of your data could not be loaded. Pull to refresh, or check that the database migrations have run.
+        </p>
+      )}
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Summary">
+        <SummaryCard label="Today" value={formatMoney(totalCents(todayPrimary), primary)} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
+        <SummaryCard
+          label="This month"
+          value={formatMoney(monthTotal, primary)}
+          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs last month`}
+          tone={change === null ? undefined : change > 0 ? "bad" : "good"}
+        />
+        <SummaryCard label="Top category" value={categories[0]?.label ?? "—"} sub={categories[0] ? formatMoney(categories[0].cents, primary) : "No spending yet"} />
+        <SummaryCard
+          label="Overall budget"
+          value={overallProgress ? `${overallProgress.percent}%` : "—"}
+          sub={overallProgress ? (overallProgress.exceeded ? `${formatMoney(-overallProgress.remainingCents, primary)} over` : `${formatMoney(overallProgress.remainingCents, primary)} left`) : <Link href="/budgets" className="underline">Set a budget</Link>}
+          tone={overallProgress ? (overallProgress.exceeded ? "bad" : "good") : undefined}
+        />
       </section>
-      <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted">
-        The foundation is in place: sign-in, your private profile and secure database tables.
-        Expense tracking, charts and budgets arrive in the next phases.
-      </p>
+
+      {others.length > 0 && (
+        <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+          Other currencies this month (never added to the totals above):{" "}
+          {others.map((c) => `${c} ${formatMoney(totalCents(byCurrency.get(c) ?? []), c)}`).join(" · ")}
+        </p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Daily spending">
+          <BarChart bars={daily} ariaLabel={`Daily spending in ${monthLabel(ym, true)}`} labelEvery={5} />
+        </Panel>
+        <Panel title="By category" action={<Link href="/analytics" className="text-sm text-accent-strong">Analytics</Link>}>
+          <ShareList slices={categories} currency={primary} byCategory empty="Add an expense to see where your money goes." />
+        </Panel>
+      </div>
+
+      <TransactionsPanel
+        rows={expenses.rows.slice(0, 300)}
+        timeZone={tz}
+        defaultCurrency={profile.default_currency}
+        truncated={expenses.truncated || expenses.rows.length > 300}
+      />
     </div>
   );
 }
 
-async function Welcome() {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("default_currency, timezone")
-    .eq("id", user.id)
-    .maybeSingle();
-
+function DashboardSkeleton() {
   return (
-    <section>
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <p className="mt-1 text-sm text-muted">
-        Signed in as <span className="text-text">{user.email ?? "your account"}</span>
-        {profile && (
-          <> · {profile.default_currency} · {profile.timezone}</>
-        )}
-      </p>
-      {(error || !profile) && (
-        <p role="alert" className="mt-3 text-sm text-warning">
-          Your profile could not be loaded. If you just set up the database, make sure the migration has run.
-        </p>
-      )}
-    </section>
-  );
-}
-
-function WelcomeSkeleton() {
-  return (
-    <div aria-hidden="true" className="space-y-2">
+    <div aria-hidden="true" className="space-y-6">
       <div className="h-8 w-40 animate-pulse rounded-lg bg-surface-2" />
-      <div className="h-4 w-64 animate-pulse rounded bg-surface-2" />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (<div key={i} className="h-24 animate-pulse rounded-2xl bg-surface" />))}
+      </div>
+      <div className="h-48 animate-pulse rounded-2xl bg-surface" />
     </div>
   );
 }
