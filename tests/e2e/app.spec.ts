@@ -75,6 +75,14 @@ test.describe("look and feel", () => {
     await expect(page.getByTestId("splash")).toHaveAttribute("data-hidden", "false");
   });
 
+  test("the splash greets the user by name, and by first name from the email when none is saved", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("splash-greeting")).toContainText(/^(Good morning|Good afternoon|Good evening|Hello), Tester$/);
+    await page.evaluate(() => { localStorage.setItem("aturan-name", "Nur Aisyah"); localStorage.setItem("aturan-name-set", "1"); });
+    await page.reload();
+    await expect(page.getByTestId("splash-greeting")).toContainText(/, Nur Aisyah$/);
+  });
+
   test("switches between light and dark and remembers the choice", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");

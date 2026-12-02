@@ -8,7 +8,7 @@ export function SummaryCard({ label, value, sub, tone, index = 0, hero = false }
     >
       <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
       <div className={`money mt-1.5 truncate font-semibold ${hero ? "text-4xl" : "text-2xl"}`}>{value}</div>
-      {sub && <div className={`mt-1 truncate text-xs ${tone === "bad" ? "text-warning" : tone === "good" ? "text-accent-strong" : "text-muted"}`}>{sub}</div>}
+      {sub && <div className={`mt-1 truncate text-xs ${tone === "bad" ? "text-warning" : tone === "good" ? "text-good" : "text-muted"}`}>{sub}</div>}
     </div>
   );
 }

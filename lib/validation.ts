@@ -20,6 +20,7 @@ export const signInSchema = z.object({
 
 export const signUpSchema = z
   .object({
+    name: z.string().trim().max(40).optional().default(""),
     email: emailSchema,
     password: passwordSchema,
     confirmPassword: z.string(),

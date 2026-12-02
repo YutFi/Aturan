@@ -87,7 +87,7 @@ export function DataTools() {
         </button>
       </div>
 
-      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-strong" : "text-danger"}`}>{message.text}</p>}
+      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-good" : "text-danger"}`}>{message.text}</p>}
     </div>
   );
 }

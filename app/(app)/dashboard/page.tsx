@@ -6,6 +6,7 @@ import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
+import { CountUp } from "@/components/ui/count-up";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
@@ -92,11 +93,11 @@ async function Dashboard() {
           hero
           index={0}
           label="This month"
-          value={formatMoney(monthTotal, primary)}
+          value={<CountUp cents={monthTotal} currency={primary} />}
           sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs last month`}
           tone={change === null ? undefined : change > 0 ? "bad" : "good"}
         />
-        <SummaryCard index={1} label="Today" value={formatMoney(totalCents(todayPrimary), primary)} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
+        <SummaryCard index={1} label="Today" value={<CountUp cents={totalCents(todayPrimary)} currency={primary} />} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
         <SummaryCard index={2} label="Top category" value={categories[0]?.label ?? "—"} sub={categories[0] ? formatMoney(categories[0].cents, primary) : "No spending yet"} />
         <SummaryCard
           index={3}
@@ -120,7 +121,7 @@ async function Dashboard() {
         <Panel title="Daily spending">
           <BarChart bars={daily} ariaLabel={`Daily spending in ${monthLabel(ym, true)}`} labelEvery={5} />
         </Panel>
-        <Panel title="By category" action={<Link href="/analytics" className="text-sm text-accent-strong">Analytics</Link>}>
+        <Panel title="By category" action={<Link href="/analytics" className="inline-flex min-h-11 items-center px-1 text-sm text-accent-strong">Analytics</Link>}>
           <ShareList slices={categories} currency={primary} byCategory empty="Add an expense to see where your money goes." />
         </Panel>
       </div>

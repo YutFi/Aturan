@@ -128,7 +128,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
       </Card>
 
       <details className="card px-4 py-3 text-sm">
-        <summary className="min-h-8 cursor-pointer font-medium">For developers: request format</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">For developers: request format</summary>
         <div className="mt-3 space-y-3">
           <p className="text-muted">Send JSON with the header <code className="rounded bg-surface-2 px-1">Content-Type: application/json</code>.</p>
           <pre className="overflow-x-auto rounded-xl bg-surface-2 p-3 text-xs leading-relaxed"><code>{bodyExample}</code></pre>

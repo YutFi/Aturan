@@ -94,7 +94,7 @@ export function ShortcutGuide({ stepTwo }: { stepTwo: React.ReactNode }) {
       </section>
 
       <details className="card px-4 py-3 text-sm">
-        <summary className="min-h-8 cursor-pointer font-medium">Build the Shortcut yourself instead (advanced)</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">Build the Shortcut yourself instead (advanced)</summary>
         <ol className="mt-3 list-decimal space-y-2 pl-5">
           <li>Create a shortcut named <strong>Aturan Send</strong> with <strong>Get Contents of URL</strong>: your address, Method <strong>POST</strong>, header <code className={code}>Content-Type: application/json</code>, body type <strong>JSON</strong>.</li>
           <li>JSON fields: <code className={code}>webhook_secret</code> (your private key), <code className={code}>raw_text</code> (<em>Shortcut Input</em>), <code className={code}>source</code> (for example “Maybank Notification”).</li>

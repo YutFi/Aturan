@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { BackupCheck } from "@/components/drive/backup-check";
 import { DriveNotice } from "@/components/drive/drive-notice";
 import { AppNav } from "@/components/layout/app-nav";
+import { NameKeeper } from "@/components/ui/name-keeper";
 import { InstallBannerLoader } from "@/components/setup/install-banner-loader";
 import { ThemeButton } from "@/components/layout/theme-button";
-import { LogoMark } from "@/components/ui/logo";
+import { LogoMark, Wordmark } from "@/components/ui/logo";
 import { signOutAction } from "../login/actions";
 import { LogOut } from "lucide-react";
 
@@ -17,8 +18,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <header className="safe-top safe-x sticky top-0 z-20 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <LogoMark size={28} />
-            <span className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">Aturan</span>
+            <LogoMark size={30} animated />
+            <Wordmark className="text-[1.45rem] leading-none" />
           </div>
           <AppNav variant="top" />
           <div className="flex items-center">
@@ -34,6 +35,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </header>
       <Suspense fallback={null}><DriveNotice /></Suspense>
       <Suspense fallback={null}><InstallBannerLoader /></Suspense>
+      <Suspense fallback={null}><NameKeeper /></Suspense>
       <BackupCheck />
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 pt-6 pb-28 md:pb-10">{children}</main>
       <AppNav variant="bottom" />

@@ -37,7 +37,7 @@ export function AuthPanel() {
               type="button"
               aria-selected={mode === m}
               onClick={() => setMode(m)}
-              className={`press h-10 rounded-lg text-sm font-medium ${mode === m ? "bg-bg text-text shadow" : "text-muted"}`}
+              className={`press h-11 rounded-lg text-sm font-medium ${mode === m ? "bg-bg text-text shadow" : "text-muted"}`}
             >
               {m === "signin" ? "Sign in" : "Register"}
             </button>
@@ -70,7 +70,7 @@ function SignInForm({ next, onForgot }: { next: string; onForgot: () => void }) 
       <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state.email} error={state.errors?.email} />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required error={state.errors?.password} />
       <SubmitButton pendingLabel="Signing in…">Sign in</SubmitButton>
-      <button type="button" onClick={onForgot} className="w-full py-2 text-sm text-muted underline-offset-4 hover:text-text hover:underline">
+      <button type="button" onClick={onForgot} className="min-h-11 w-full py-2 text-sm text-muted underline-offset-4 hover:text-text hover:underline">
         Forgot password?
       </button>
     </form>
@@ -83,6 +83,7 @@ function SignUpForm() {
   return (
     <form action={action} className="space-y-4" noValidate>
       {state.message && <Notice tone="error">{state.message}</Notice>}
+      <Field label="Your name (optional)" name="name" autoComplete="given-name" hint="Aturan uses it to say hello when you open the app." maxLength={40} error={state.errors?.name} />
       <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state.email} error={state.errors?.email} />
       <Field label="Password" name="password" type="password" autoComplete="new-password" required minLength={8} hint="At least 8 characters." error={state.errors?.password} />
       <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required error={state.errors?.confirmPassword} />

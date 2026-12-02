@@ -50,7 +50,7 @@ function draftFrom(result: ParseResult): Draft {
 }
 
 const confidenceStyle = {
-  high: "border-accent/40 bg-accent/10 text-accent-strong",
+  high: "border-good/40 bg-good/10 text-good",
   medium: "border-warning/40 bg-warning/10 text-warning",
   low: "border-danger/40 bg-danger/10 text-danger",
 } as const;
@@ -287,7 +287,7 @@ export function ParserTester() {
               {saving ? "Saving…" : "Confirm and save"}
             </button>
             {saveMessage && (
-              <p role={saveMessage.tone === "error" ? "alert" : "status"} className={`flex items-center gap-2 text-sm ${saveMessage.tone === "ok" ? "text-accent-strong" : "text-danger"}`}>
+              <p role={saveMessage.tone === "error" ? "alert" : "status"} className={`flex items-center gap-2 text-sm ${saveMessage.tone === "ok" ? "text-good" : "text-danger"}`}>
                 {saveMessage.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
                 {saveMessage.text}
               </p>

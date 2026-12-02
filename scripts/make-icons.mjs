@@ -5,19 +5,24 @@ import { writeFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-// The wallet mark on a 32-unit grid, scaled by `scale` around the centre.
+// The Aturan mark (an "A" whose crossbar is a ledger line, with a coin on top) on a 64-unit grid.
+// Maskable and Apple icons are full-bleed squares with the mark scaled into the safe zone.
 function svg(size, { maskable }) {
-  const scale = maskable ? 0.62 : 0.78;
-  const t = (32 - 32 * scale) / 2;
-  const bg = maskable
-    ? `<rect width="32" height="32" fill="#121821"/>`
-    : `<rect x="0" y="0" width="32" height="32" rx="7" fill="#121821"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 32 32">
-  ${bg}
+  const scale = maskable ? 0.74 : 1;
+  const t = (64 - 64 * scale) / 2;
+  const gradient = `<linearGradient id="g" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#c026d3"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+  const tile = maskable
+    ? `<rect width="64" height="64" fill="url(#g)"/><rect width="64" height="64" fill="url(#s)"/>`
+    : `<rect x="2" y="2" width="60" height="60" rx="17" fill="url(#g)"/><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#s)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
+  <defs>${gradient}</defs>
+  ${tile}
   <g transform="translate(${t} ${t}) scale(${scale})">
-    <path d="M8 11.5c0-1.4 1.1-2.5 2.5-2.5H22a2 2 0 0 1 2 2v1H10.5" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="8" y="12" width="16" height="11" rx="2.5" fill="none" stroke="#e8edf3" stroke-width="1.8"/>
-    <circle cx="20" cy="17.5" r="1.4" fill="#34d399"/>
+    <path d="M17 49 L32 21 L47 49" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22.5 40 H41.5" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="32" cy="14.5" r="6.2" fill="#fde68a"/>
+    <circle cx="32" cy="14.5" r="3.2" fill="none" stroke="#c026d3" stroke-width="1.6" opacity="0.7"/>
   </g>
 </svg>`;
 }

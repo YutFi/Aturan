@@ -84,7 +84,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
               role="radio"
               aria-checked={kind === value}
               onClick={() => { setKind(value); setVisible(30); }}
-              className={`press h-9 rounded-lg text-sm font-medium ${kind === value ? "bg-bg text-text shadow" : "text-muted"}`}
+              className={`press h-11 rounded-lg text-sm font-medium ${kind === value ? "bg-bg text-text shadow" : "text-muted"}`}
             >
               {label}
             </button>
@@ -172,7 +172,7 @@ function RowIcon({ row }: { row: ExpenseRow }) {
   if (type === "expense") return <CategoryIcon category={row.category} />;
   const Icon = type === "income" ? ArrowDownLeft : Wallet;
   return (
-    <span aria-hidden="true" className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${type === "income" ? "bg-accent/15 text-accent-strong" : "bg-surface-2 text-muted"}`}>
+    <span aria-hidden="true" className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${type === "income" ? "bg-good/15 text-good" : "bg-surface-2 text-muted"}`}>
       <Icon size={20} strokeWidth={2.2} />
     </span>
   );
@@ -191,7 +191,7 @@ function subtitle(r: ExpenseRow, time: string): string {
 function Amount({ row }: { row: ExpenseRow }) {
   const type = entryTypeOf(row);
   const text = formatMoney(Math.round(Number(row.amount) * 100), row.currency);
-  if (type === "income") return <span className="money shrink-0 font-semibold text-accent-strong">+{text}</span>;
+  if (type === "income") return <span className="money shrink-0 font-semibold text-good">+{text}</span>;
   if (type === "topup") return <span className="money shrink-0 font-semibold text-muted">{text}</span>;
   return <span className="money shrink-0 font-semibold">{text}</span>;
 }

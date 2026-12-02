@@ -172,7 +172,7 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
                           <th scope="row" className="py-2 pr-2 text-left font-normal">{c.category}</th>
                           <td className="py-2 pl-3 text-right whitespace-nowrap text-muted">{formatMoney(c.previousCents, currency)}</td>
                           <td className="py-2 pl-3 text-right whitespace-nowrap">{formatMoney(c.currentCents, currency)}</td>
-                          <td className={`py-2 pl-3 text-right whitespace-nowrap ${c.deltaCents > 0 ? "text-warning" : c.deltaCents < 0 ? "text-accent-strong" : "text-muted"}`}>
+                          <td className={`py-2 pl-3 text-right whitespace-nowrap ${c.deltaCents > 0 ? "text-warning" : c.deltaCents < 0 ? "text-good" : "text-muted"}`}>
                             {c.deltaCents > 0 ? "+" : c.deltaCents < 0 ? "−" : ""}{formatMoney(Math.abs(c.deltaCents), currency)}
                           </td>
                         </tr>
