@@ -13,7 +13,7 @@ export default function SetupPage() {
     <div className="space-y-5">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Setup</h1>
-        <p className="mt-1 text-sm text-muted">Follow the four steps below, one at a time. It takes about five minutes and you only do it once.</p>
+        <p className="mt-1 text-sm text-muted">Follow the five steps below, one at a time. It takes about ten minutes and you only do it once.</p>
       </header>
       <ShortcutGuide
         stepTwo={
