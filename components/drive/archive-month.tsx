@@ -28,7 +28,7 @@ const STATE_LABEL = {
 export function ArchiveMonth({ row }: { row: MonthRow }) {
   const [state, action] = useActionState<BackupState, FormData>(backupMonthAction, { status: "idle" });
   return (
-    <li className="rounded-2xl border border-border bg-surface p-4">
+    <li className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{row.label}</h3>
         <StatusBadge label={STATE_LABEL[row.state]} />

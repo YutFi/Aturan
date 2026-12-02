@@ -27,7 +27,7 @@ export function AuthPanel() {
   const linkError = params.get("error") === "link";
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5 shadow-xl shadow-black/30 sm:p-6">
+    <section className="card anim-rise p-5 sm:p-6" style={{ animationDelay: "120ms" }}>
       {mode !== "reset" && (
         <div role="tablist" aria-label="Account" className="mb-6 grid grid-cols-2 rounded-xl bg-surface-2 p-1">
           {(["signin", "signup"] as const).map((m) => (
@@ -37,7 +37,7 @@ export function AuthPanel() {
               type="button"
               aria-selected={mode === m}
               onClick={() => setMode(m)}
-              className={`h-10 rounded-lg text-sm font-medium transition ${mode === m ? "bg-bg text-text shadow" : "text-muted"}`}
+              className={`press h-10 rounded-lg text-sm font-medium ${mode === m ? "bg-bg text-text shadow" : "text-muted"}`}
             >
               {m === "signin" ? "Sign in" : "Register"}
             </button>

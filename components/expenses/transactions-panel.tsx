@@ -7,9 +7,9 @@ import { CATEGORIES, PAYMENT_METHODS } from "@/lib/categories";
 import { dayKeyOf, monthKeyOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { ExpenseRow } from "@/lib/stats";
+import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
-import { colorFor } from "@/components/charts/colors";
 import { ExpenseForm } from "./expense-form";
 
 const TEST_SOURCES = new Set(["Parser test", "Setup test"]);
@@ -68,7 +68,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
     <section aria-labelledby="tx-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id="tx-heading" className="text-lg font-semibold">Transactions</h2>
-        <button type="button" onClick={() => setSheet({ mode: "add" })} className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-strong">
+        <button type="button" onClick={() => setSheet({ mode: "add" })} className="press inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong">
           <Plus size={18} aria-hidden="true" /> Add
         </button>
       </div>
@@ -107,11 +107,11 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
           {groups.map((g) => (
             <div key={g.key}>
               <h3 className="mb-1.5 text-xs font-medium text-muted">{dayFmt.format(new Date(g.rows[0].transaction_date))}</h3>
-              <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+              <ul className="card divide-y divide-border overflow-hidden">
                 {g.rows.map((r) => (
                   <li key={r.id}>
-                    <button type="button" onClick={() => setSheet({ mode: "edit", row: r })} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
-                      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: colorFor(r.category) }} />
+                    <button type="button" onClick={() => setSheet({ mode: "edit", row: r })} className="press flex min-h-[4.25rem] w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 active:scale-[0.99]">
+                      <CategoryIcon category={r.category} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{r.merchant}</span>
                         <span className="block truncate text-xs text-muted">
@@ -120,7 +120,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
                           {TEST_SOURCES.has(r.source) && <span className="ml-1.5 rounded border border-warning/40 px-1 text-warning">test</span>}
                         </span>
                       </span>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatMoney(Math.round(Number(r.amount) * 100), r.currency)}</span>
+                      <span className="money shrink-0 font-semibold">{formatMoney(Math.round(Number(r.amount) * 100), r.currency)}</span>
                     </button>
                   </li>
                 ))}
@@ -128,7 +128,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
             </div>
           ))}
           {filtered.length > visible && (
-            <button type="button" onClick={() => setVisible((v) => v + 30)} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-medium">
+            <button type="button" onClick={() => setVisible((v) => v + 30)} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium">
               Show more ({filtered.length - visible} left)
             </button>
           )}

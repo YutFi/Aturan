@@ -6,7 +6,7 @@ const code = "rounded bg-bg px-1";
 export function ShortcutGuide() {
   const shortcutUrl = getShortcutUrl();
   return (
-    <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <section className="card space-y-4 p-4 sm:p-5">
       <h2 className="text-base font-semibold">5. Add the iPhone Shortcut</h2>
       <p className="text-sm text-muted">
         iOS can&apos;t read every app notification. It can react to <strong className="text-text">Apple Pay</strong> payments

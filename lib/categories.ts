@@ -1,6 +1,8 @@
 export const CATEGORIES = [
   "Food & Drink",
   "Transport",
+  "Fuel",
+  "Tolls & Parking",
   "Groceries",
   "Bills & Utilities",
   "Shopping",
@@ -17,6 +19,9 @@ export const PAYMENT_METHODS = [
   "Auto-Debit",
   "GrabPay",
   "Touch 'n Go eWallet",
+  "Setel",
+  "Boost",
+  "ShopeePay",
   "Card",
   "Bank Transfer",
 ] as const;

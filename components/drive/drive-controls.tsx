@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { checkBackupsAction, disconnectDriveAction } from "@/app/(app)/settings/drive-actions";
 
-const btn = "inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-4 font-medium disabled:opacity-60";
+const btn = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-4 font-medium disabled:opacity-60";
 
 /** "Back up now" and "Disconnect" for a connected Google Drive. */
 export function DriveControls() {

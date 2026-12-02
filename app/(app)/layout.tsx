@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { BackupCheck } from "@/components/drive/backup-check";
 import { DriveNotice } from "@/components/drive/drive-notice";
 import { AppNav } from "@/components/layout/app-nav";
+import { ThemeButton } from "@/components/layout/theme-button";
 import { LogoMark } from "@/components/ui/logo";
 import { signOutAction } from "../login/actions";
 import { LogOut } from "lucide-react";
@@ -12,19 +13,22 @@ export const maxDuration = 60;
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="safe-top safe-x sticky top-0 z-20 border-b border-border/70 bg-bg/90 backdrop-blur">
+      <header className="safe-top safe-x sticky top-0 z-20 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between">
           <div className="flex items-center gap-2.5">
             <LogoMark size={28} />
-            <span className="font-semibold tracking-tight">Aturan</span>
+            <span className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">Aturan</span>
           </div>
           <AppNav variant="top" />
-          <form action={signOutAction}>
-            <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-muted hover:text-text" aria-label="Sign out">
-              <LogOut size={18} aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
-          </form>
+          <div className="flex items-center">
+            <ThemeButton />
+            <form action={signOutAction}>
+              <button type="submit" className="press inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-muted hover:text-text" aria-label="Sign out">
+                <LogOut size={18} aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       <Suspense fallback={null}><DriveNotice /></Suspense>

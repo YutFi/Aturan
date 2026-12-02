@@ -65,14 +65,14 @@ export function DataTools() {
     <div className="space-y-5">
       <div className="space-y-2">
         <p className="text-sm text-muted">Download every expense as a spreadsheet file. Merchant names starting with = + - or @ are made safe for Excel and Numbers.</p>
-        <button type="button" onClick={exportCsv} disabled={busy !== null} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
+        <button type="button" onClick={exportCsv} disabled={busy !== null} className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
           <Download size={18} aria-hidden="true" /> {busy === "export" ? "Preparing…" : "Export expenses (CSV)"}
         </button>
       </div>
 
       <div className="space-y-2 border-t border-border pt-5">
         <p className="text-sm text-muted">Remove the expenses created by the parser test and setup test. Real expenses are not touched.</p>
-        <button type="button" onClick={deleteTests} disabled={busy !== null} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
+        <button type="button" onClick={deleteTests} disabled={busy !== null} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
           {busy === "tests" ? "Deleting…" : "Delete test expenses"}
         </button>
       </div>

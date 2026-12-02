@@ -72,7 +72,7 @@ async function Dashboard() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
         <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)} · {primary}</p>
       </header>
 
@@ -83,15 +83,18 @@ async function Dashboard() {
       )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Summary">
-        <SummaryCard label="Today" value={formatMoney(totalCents(todayPrimary), primary)} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
         <SummaryCard
+          hero
+          index={0}
           label="This month"
           value={formatMoney(monthTotal, primary)}
           sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs last month`}
           tone={change === null ? undefined : change > 0 ? "bad" : "good"}
         />
-        <SummaryCard label="Top category" value={categories[0]?.label ?? "—"} sub={categories[0] ? formatMoney(categories[0].cents, primary) : "No spending yet"} />
+        <SummaryCard index={1} label="Today" value={formatMoney(totalCents(todayPrimary), primary)} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
+        <SummaryCard index={2} label="Top category" value={categories[0]?.label ?? "—"} sub={categories[0] ? formatMoney(categories[0].cents, primary) : "No spending yet"} />
         <SummaryCard
+          index={3}
           label="Overall budget"
           value={overallProgress ? `${overallProgress.percent}%` : "—"}
           sub={overallProgress ? (overallProgress.exceeded ? `${formatMoney(-overallProgress.remainingCents, primary)} over` : `${formatMoney(overallProgress.remainingCents, primary)} left`) : <Link href="/budgets" className="underline">Set a budget</Link>}
@@ -100,7 +103,7 @@ async function Dashboard() {
       </section>
 
       {others.length > 0 && (
-        <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+        <p className="card px-4 py-3 text-sm text-muted">
           Other currencies this month (never added to the totals above):{" "}
           {others.map((c) => `${c} ${formatMoney(totalCents(byCurrency.get(c) ?? []), c)}`).join(" · ")}
         </p>
@@ -128,11 +131,11 @@ async function Dashboard() {
 function DashboardSkeleton() {
   return (
     <div aria-hidden="true" className="space-y-6">
-      <div className="h-8 w-40 animate-pulse rounded-lg bg-surface-2" />
+      <div className="skeleton h-9 w-44 rounded-lg" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (<div key={i} className="h-24 animate-pulse rounded-2xl bg-surface" />))}
+        {[0, 1, 2, 3].map((i) => (<div key={i} className={`skeleton h-24 rounded-2xl ${i === 0 ? "col-span-2" : ""}`} />))}
       </div>
-      <div className="h-48 animate-pulse rounded-2xl bg-surface" />
+      <div className="skeleton h-48 rounded-2xl" />
     </div>
   );
 }

@@ -127,7 +127,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
         <p className="text-sm text-muted">
           Right after generating a secret you can send a harmless made-up message (&ldquo;{TEST_MESSAGE}&rdquo;) to check that everything works end to end.
         </p>
-        <button type="button" onClick={sendTest} disabled={!secret || testing} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={sendTest} disabled={!secret || testing} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:cursor-not-allowed disabled:opacity-50">
           {testing ? "Sending…" : secret ? "Send test request" : "Generate a secret first"}
         </button>
         {testResult && <p role="status" className="text-sm">{testResult}</p>}
@@ -138,7 +138,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <section className="card space-y-3 p-4 sm:p-5">
       <h2 className="text-base font-semibold">{title}</h2>
       {children}
     </section>

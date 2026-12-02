@@ -170,6 +170,7 @@ const MERCHANT_LEADS = [
   String.raw`transaction\s+at`,
   String.raw`charged\s+(?:by|at)`,
   String.raw`(?:used|spent|paid)\s+(?:on|for)\s+(?:a\s+)?purchase\s+at`,
+  String.raw`order(?:ed)?\s+from`,
   String.raw`at`,
   String.raw`merchant\s*:`,
   String.raw`to\s*:`,
@@ -229,6 +230,9 @@ function findPaymentMethod(text: string, source: string): PaymentMethod | null {
   if (/auto[\s-]?debit|standing instruction|direct debit/.test(t)) return "Auto-Debit";
   if (/\bgrab\s*pay\b/.test(t)) return "GrabPay";
   if (/touch\s*['’]?\s*n\s*['’]?\s*go|\btng\b|tng\s*ewallet/.test(t)) return "Touch 'n Go eWallet";
+  if (/\bsetel\b/.test(t)) return "Setel";
+  if (/\bboost\b/.test(t)) return "Boost";
+  if (/\bshopee\s*pay\b/.test(t)) return "ShopeePay";
   if (/\b(?:debit|credit)\s+card\b|\bcard\s+(?:ending|no\.?|number)|\bvisa\b|\bmastercard\b|\bamex\b|\bcard\b/.test(t)) return "Card";
   if (/\bduitnow\b|\bibg\b|\bgiro\b|\bfpx\b|instant transfer|fund transfer|bank transfer|\btransfer(?:red)?\b|\bfast\b transfer/.test(t)) return "Bank Transfer";
   return null;
@@ -241,8 +245,10 @@ function findPaymentMethod(text: string, source: string): PaymentMethod | null {
 const CATEGORY_KEYWORDS: Array<[Category, RegExp]> = [
   // Food first so "GrabFood" isn't read as Transport.
   ["Food & Drink", /\b(?:grab\s?food|food\s?panda|shopee\s?food|mcdonald'?s|mcd|kfc|starbucks|tealive|zus\s?coffee|chagee|secret recipe|subway|domino'?s|pizza hut|burger king|texas chicken|nando'?s|sushi king|oldtown|old town|marry? ?brown|baskin|coffee|kopi|cafe|caf[eé]|restaurant|restoran|bistro|kitchen|bakery|food|mamak|nasi|bubble tea|boba|dining|eatery)\b/i],
-  ["Groceries", /\b(?:lotus'?s|tesco|aeon(?! ?(?:cinema|credit))|jaya grocer|nsk|mydin|giant|cold storage|village grocer|econsave|speedmart|99 speedmart|ntuc|fairprice|sheng siong|giant|hero|grocer(?:y|ies)?|supermarket|hypermarket|pasar|mart)\b/i],
-  ["Transport", /\b(?:grab(?!\s?(?:food|pay|mart))|uber|gojek|bolt|indrive|airasia ride|petrol|petronas|shell|caltex|petron|bhp|esso|parking|park|rapid ?kl|mrt|lrt|ktm|ets|toll|plus highway|smart ?tag|taxi|bus|train|comfortdelgro|ez-?link|simplygo)\b/i],
+  ["Groceries", /\b(?:grab\s?mart|panda\s?mart|lotus'?s|tesco|aeon(?! ?(?:cinema|credit))|jaya grocer|nsk|mydin|giant|cold storage|village grocer|econsave|speedmart|99 speedmart|ntuc|fairprice|sheng siong|giant|hero|grocer(?:y|ies)?|supermarket|hypermarket|pasar|mart)\b/i],
+  ["Fuel", /\b(?:setel|petrol|petronas|petron|shell|caltex|bhp|esso|primax|ron ?9[5-7]|diesel|fuel|gas station|petrol station)\b/i],
+  ["Tolls & Parking", /\b(?:tolls?|plus ?(?:highway|expressway|malaysia)|smart ?tag|rfid|e-?pass|lpt2?|ldp|lde|kesas|nkve|sprint expressway|parking|car ?park|jom ?parking|flexi ?parking)\b/i],
+  ["Transport", /\b(?:grab(?:\s?(?:car|bike|taxi|share|ride|express))?(?!\s?(?:food|pay|mart))|uber|gojek|bolt|indrive|airasia ride|rapid ?kl|mrt|lrt|ktm|ets|taxi|bus|train|comfortdelgro|ez-?link|simplygo)\b/i],
   ["Bills & Utilities", /\b(?:tnb|tenaga|unifi|tm net|telekom|maxis|celcom|digi|celcomdigi|u ?mobile|yes 4g|time dotcom|astro|indah water|syabas|air selangor|water|electric(?:ity)?|utilit(?:y|ies)|insurance|takaful|prepaid|postpaid|reload|bill|singtel|starhub|m1|sp services)\b/i],
   ["Entertainment", /\b(?:netflix|spotify|disney\+?|disney plus|youtube premium|apple music|hbo|viu|iqiyi|cinema|gsc|tgv|mbo|golden screen|steam|playstation|psn|xbox|nintendo|concert|ticket(?:s)?|karaoke|bowling|game|games)\b/i],
   ["Shopping", /\b(?:shopee(?!\s?food)|lazada|ikea|zalora|uniqlo|h&m|zara|amazon|taobao|temu|shein|mr\.? ?diy|watsons|guardian|decathlon|courts|harvey norman|apple store|mall|store|shop|boutique)\b/i],
@@ -268,7 +274,7 @@ const PROMO = /\b(?:win|winner|won|cashback|cash back|voucher|promo(?:tion)?|pro
 
 const DEBIT = /\b(?:spent|paid|payment(?:\s+of|\s+to|\s+made|\s+successful)?|purchase[ds]?|debited|charged|deducted|withdrawn|withdrawal|transferred|transfer(?:\s+of|\s+to)|sent|transaction(?:\s+of|\s+at|\s+approved|\s+successful)|used\s+(?:at|for)|auto[\s-]?debit)\b/i;
 
-const CREDIT = /\b(?:received|credited|refund(?:ed)?|reversal|reversed|cash ?back credited|incoming|deposit(?:ed)?|top[\s-]?up(?:ped)?\s+(?:to|into)\s+your|has been (?:added|credited))\b/i;
+const CREDIT = /\b(?:received|credited|refund(?:ed)?|reversal|reversed|cash ?back credited|incoming|deposit(?:ed)?|top(?:ped)?[\s-]?up\b|has been (?:added|credited))\b/i;
 
 const FAILED = /\b(?:declined|failed|unsuccessful|rejected|cancel(?:led|ed))\b/i;
 

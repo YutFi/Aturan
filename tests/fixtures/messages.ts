@@ -74,7 +74,14 @@ export const FIXTURES: Fixture[] = [
     label: "Touch 'n Go eWallet: parking",
     source: "Touch 'n Go eWallet",
     text: "Touch 'n Go eWallet: Payment of RM3.00 to Pavilion Parking successful.",
-    expect: { kind: "transaction", amount: "3.00", currency: "MYR", merchant: "Pavilion Parking", paymentMethod: "Touch 'n Go eWallet", category: "Transport", canAutoSave: true },
+    expect: { kind: "transaction", amount: "3.00", currency: "MYR", merchant: "Pavilion Parking", paymentMethod: "Touch 'n Go eWallet", category: "Tolls & Parking", canAutoSave: true },
+  },
+  {
+    id: "setel",
+    label: "Setel: fuel payment",
+    source: "Setel",
+    text: "Your Setel payment of RM60.00 at PETRONAS Seksyen 7 is successful.",
+    expect: { kind: "transaction", amount: "60.00", currency: "MYR", merchant: "PETRONAS Seksyen 7", paymentMethod: "Setel", category: "Fuel", canAutoSave: true },
   },
   // --- Singapore ---
   {

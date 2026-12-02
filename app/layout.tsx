@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { Splash } from "@/components/ui/splash";
 
 export const metadata: Metadata = {
   title: { default: "Aturan", template: "%s · Aturan" },
@@ -19,12 +20,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0f14",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0a0e13" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f3ee" },
+  ],
+  colorScheme: "dark light",
 };
 
 // Runs before first paint so a saved light theme never flashes dark.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("aturan-theme");var l=t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches);if(l){document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light"}}catch(e){}`;
+// With no saved choice the look follows the phone's setting.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("aturan-theme");var l=t==="light"||((t===null||t==="system")&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark";document.documentElement.style.colorScheme=l?"light":"dark"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -33,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
+        <Splash />
         {children}
         <RegisterServiceWorker />
       </body>

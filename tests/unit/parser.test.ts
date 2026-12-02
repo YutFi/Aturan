@@ -137,7 +137,7 @@ describe("category detection", () => {
     expect(cat("Foodpanda")).toBe("Food & Drink");
     expect(cat("Grab")).toBe("Transport");
     expect(cat("Uber")).toBe("Transport");
-    expect(cat("Petronas")).toBe("Transport");
+    expect(cat("Petronas")).toBe("Fuel");
     expect(cat("Lotus's")).toBe("Groceries");
     expect(cat("AEON Big")).toBe("Groceries");
     expect(cat("Jaya Grocer")).toBe("Groceries");
@@ -153,6 +153,29 @@ describe("category detection", () => {
     expect(cat("Spotify")).toBe("Entertainment");
     expect(cat("GSC Cinema")).toBe("Entertainment");
     expect(cat("Steam")).toBe("Entertainment");
+  });
+  it("recognises Malaysian everyday merchants (synthetic messages)", () => {
+    expect(cat("Setel")).toBe("Fuel");
+    expect(cat("Shell Seksyen 7")).toBe("Fuel");
+    expect(cat("Petron Kajang")).toBe("Fuel");
+    expect(cat("PLUS Highway toll")).toBe("Tolls & Parking");
+    expect(cat("MBPJ parking")).toBe("Tolls & Parking");
+    expect(cat("JomPARKING")).toBe("Tolls & Parking");
+    expect(cat("GrabMart")).toBe("Groceries");
+    expect(cat("pandamart")).toBe("Groceries");
+    expect(cat("foodpanda")).toBe("Food & Drink");
+    expect(cat("GrabCar")).toBe("Transport");
+    expect(cat("Disney Plus")).toBe("Entertainment");
+  });
+  it("reads Setel, Touch 'n Go and foodpanda style messages", () => {
+    const setel = parseTransaction("Your Setel payment of RM60.00 at PETRONAS Seksyen 7 is successful.", { source: "Setel" });
+    expect(setel).toMatchObject({ kind: "transaction", amount: "60.00", currency: "MYR", category: "Fuel", paymentMethod: "Setel" });
+    const toll = parseTransaction("Touch 'n Go eWallet: You paid RM3.40 at PLUS Highway toll.");
+    expect(toll).toMatchObject({ kind: "transaction", amount: "3.40", category: "Tolls & Parking", paymentMethod: "Touch 'n Go eWallet" });
+    const topup = parseTransaction("Touch 'n Go eWallet: You have topped up RM50.00 into your wallet.");
+    expect(topup.kind).toBe("not_expense");
+    const food = parseTransaction("foodpanda: You paid RM25.90 for your order from KFC Bangi.");
+    expect(food).toMatchObject({ kind: "transaction", amount: "25.90", category: "Food & Drink" });
   });
   it("keeps GrabFood out of Transport", () => {
     expect(cat("GrabFood")).toBe("Food & Drink");
