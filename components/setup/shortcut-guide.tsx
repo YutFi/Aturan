@@ -1,67 +1,106 @@
+import { InstallSteps } from "@/components/setup/install-banner";
 import { getShortcutUrl } from "@/lib/shortcut-link";
 
-const code = "rounded bg-bg px-1";
+const code = "rounded bg-surface-2 px-1.5 py-0.5 text-[0.85em]";
 
-/** In-app version of docs/IOS_SHORTCUTS.md, kept on the Setup page so the steps are at hand on the phone. */
-export function ShortcutGuide() {
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent-strong">{n}</span>
+      <div className="min-w-0 space-y-1 text-sm">
+        <h4 className="text-base font-semibold">{title}</h4>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** Setup help written for someone who has never used Shortcuts. Same content as docs/IOS_SHORTCUTS.md, in plain words. */
+export function ShortcutGuide({ stepTwo }: { stepTwo: React.ReactNode }) {
   const shortcutUrl = getShortcutUrl();
   return (
-    <section className="card space-y-4 p-4 sm:p-5">
-      <h2 className="text-base font-semibold">5. Add the iPhone Shortcut</h2>
-      <p className="text-sm text-muted">
-        iOS can&apos;t read every app notification. It can react to <strong className="text-text">Apple Pay</strong> payments
-        (trigger: Transaction) and to <strong className="text-text">SMS</strong> messages (trigger: Message). Anything else you can add by hand.
-        Do this on your iPhone, with this page open in Safari.
-      </p>
-
-      {shortcutUrl && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Easy way: add the ready-made shortcut</h3>
-          <ol className="list-decimal space-y-2 pl-5 text-sm">
-            <li>Copy your <strong>endpoint</strong> (step 1) and your <strong>secret</strong> (step 2, after Generate secret). Keep this page open.</li>
-            <li>Tap the button below. The Shortcuts app opens and shows <strong>Aturan Send</strong>.</li>
-            <li>Tap <strong>Set Up Shortcut</strong> (or <strong>Add Shortcut</strong>). It asks two questions:
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-muted">
-                <li><em>Endpoint / URL</em>: paste the endpoint you copied.</li>
-                <li><em>Webhook secret</em>: paste your secret, replacing <code className={code}>PASTE-SECRET-HERE</code>.</li>
-              </ul>
-            </li>
-            <li>Tap <strong>Add Shortcut</strong> to finish.</li>
-            <li><strong>Test it:</strong> type this invented message in Notes, select it, tap Share, then <strong>Aturan Send</strong> (scroll to the bottom of the share sheet and tap <em>Edit Actions</em> if it isn&apos;t listed): <code className={code}>RM7.00 spent at Test Cafe using card ending 1234.</code> You should get a <strong>success</strong> notification and see the expense on the Dashboard.</li>
-          </ol>
-          <a href={shortcutUrl} rel="noopener noreferrer" className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong">
-            Add Shortcut to my iPhone
-          </a>
-          <p className="text-xs text-muted">
-            If the Shortcut doesn&apos;t ask for the endpoint and secret, open <strong>Aturan Send</strong> in the Shortcuts app, tap its
-            <strong> Get contents of</strong> step and fill in the URL and the <code className={code}>webhook_secret</code> field by hand.
-            If the notification says <em>unauthorized</em>, the secret is wrong; if it shows a Vercel login page, preview protection is blocking it (see the guide).
-          </p>
+    <div className="space-y-5">
+      <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="install-heading">
+        <div>
+          <h2 id="install-heading" className="text-lg font-semibold">Step 1. Install the Shortcut</h2>
+          <p className="mt-1 text-sm text-muted">The Shortcut is a free helper from Apple that is already on your iPhone. Aturan gives you a ready-made one, so you do not build anything.</p>
         </div>
-      )}
+        <InstallSteps url={shortcutUrl} onSetupPage />
+      </section>
 
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold">Then: make it run automatically</h3>
-        <p className="text-sm text-muted">In the Shortcuts app open the <strong className="text-text">Automation</strong> tab, tap <strong className="text-text">+</strong>, and create a Personal Automation:</p>
-        <ul className="list-disc space-y-2 pl-5 text-sm">
-          <li><strong>Apple Pay:</strong> trigger <strong>Transaction</strong>, pick your cards, choose <strong>Run Immediately</strong>. Add a <strong>Text</strong> action: type <em>Purchase of RM</em>, insert the <em>Amount</em>, type <em> at </em>, insert the <em>Merchant</em>, type <em> using Apple Pay.</em> Then add <strong>Run Shortcut → Aturan Send</strong> with that Text as input.</li>
-          <li><strong>SMS:</strong> trigger <strong>Message</strong>. Set <strong>Sender</strong> to your bank&apos;s SMS sender and <strong>Message Contains</strong> to a word from its purchase alerts. Choose <strong>Run Immediately</strong>, then add <strong>Run Shortcut → Aturan Send</strong> with the <em>Message</em> as input.</li>
+      {stepTwo}
+
+      <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="connect-heading">
+        <div>
+          <h2 id="connect-heading" className="text-lg font-semibold">Step 3. Connect the Shortcut to Aturan</h2>
+          <p className="mt-1 text-sm text-muted">After you tap “Set Up Shortcut”, it asks two questions. Come back to this page, copy the answers from below, and paste them in.</p>
+        </div>
+        <ol className="space-y-4">
+          <Step n={1} title="Copy your address">
+            <p className="text-muted">Use the “Your Aturan address” box in Step 2. Tap <strong className="text-text">Copy</strong>.</p>
+          </Step>
+          <Step n={2} title="Paste it into the Shortcut">
+            <p className="text-muted">Switch to the Shortcuts app. Where it says <em>URL</em> or <em>Endpoint</em>, press and hold, then tap <strong className="text-text">Paste</strong>.</p>
+          </Step>
+          <Step n={3} title="Do the same with your private key">
+            <p className="text-muted">Tap <strong className="text-text">Make my private key</strong> in Step 2, then <strong className="text-text">Copy</strong>. Paste it where the Shortcut says <code className={code}>PASTE-SECRET-HERE</code>.</p>
+          </Step>
+          <Step n={4} title="Tap “Add Shortcut”">
+            <p className="text-muted">That is it. The Shortcut is ready.</p>
+          </Step>
+        </ol>
+        <p className="rounded-xl bg-surface-2 px-4 py-3 text-xs text-muted">
+          Your private key is like a password for the Shortcut. Never send it to anyone or put it in a screenshot. If you think someone saw it, tap <strong className="text-text">Make a new key</strong> in Step 2 and paste the new one into the Shortcut.
+        </p>
+      </section>
+
+      <section className="card space-y-4 p-4 sm:p-5" aria-labelledby="auto-heading">
+        <div>
+          <h2 id="auto-heading" className="text-lg font-semibold">Step 4. Make it run by itself</h2>
+          <p className="mt-1 text-sm text-muted">An iPhone can only watch two things on its own: <strong className="text-text">Apple Pay payments</strong> and <strong className="text-text">text messages (SMS)</strong>. Notifications from other apps cannot be read, so add those by hand with the Add button on Home.</p>
+        </div>
+
+        <h3 className="text-base font-semibold">For text messages from your bank</h3>
+        <ol className="space-y-4">
+          <Step n={1} title="Open the Shortcuts app and tap “Automation”"><p className="text-muted">It is the tab at the bottom, next to “Shortcuts”.</p></Step>
+          <Step n={2} title="Tap the + button, then “Message”">
+            <p className="text-muted">Under <strong className="text-text">Sender</strong>, choose your bank. Under <strong className="text-text">Message Contains</strong>, type a word that is in its alerts, such as <code className={code}>RM</code>.</p>
+          </Step>
+          <Step n={3} title="Choose “Run Immediately”, then tap Next">
+            <p className="text-muted">This lets it work without asking you every time.</p>
+          </Step>
+          <Step n={4} title="Add the action “Run Shortcut” and pick “Aturan Send”">
+            <p className="text-muted">Tap <strong className="text-text">Input</strong> and choose <strong className="text-text">Message</strong>. Tap Done.</p>
+          </Step>
+        </ol>
+
+        <h3 className="text-base font-semibold">For Apple Pay</h3>
+        <p className="text-sm text-muted">Same as above, but in step 2 choose <strong className="text-text">Transaction</strong> and pick your cards. Then add a <strong className="text-text">Text</strong> action that says <em>Purchase of RM</em>, the <em>Amount</em>, <em> at </em> and the <em>Merchant</em>, and give that text to Aturan Send.</p>
+
+        <div className="rounded-xl border border-border bg-surface-2 p-4 text-sm">
+          <p className="font-semibold">Tell Aturan which bank it came from</p>
+          <p className="mt-1 text-muted">Aturan reads where the money came from and where it went. If you type the bank name in square brackets in front of the message, it uses that name. For example <code className={code}>[Maybank] RM12.50 spent at Test Cafe</code>. In the automation, add a <strong className="text-text">Text</strong> action: type <code className={code}>[Maybank] </code> then insert <em>Message</em>.</p>
+        </div>
+      </section>
+
+      <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="know-heading">
+        <h2 id="know-heading" className="text-lg font-semibold">What Aturan can tell apart</h2>
+        <ul className="space-y-2 text-sm">
+          <li><strong>Spent</strong> <span className="text-muted">like “RM12.50 spent at Test Cafe”. Counted in your spending, budgets and charts.</span></li>
+          <li><strong>Received</strong> <span className="text-muted">like “RM250.00 received from Ali”. Shown as money in, never as spending.</span></li>
+          <li><strong>Top-up</strong> <span className="text-muted">like “topped up RM50 into Touch &apos;n Go eWallet”. Your own money moving into a wallet, so it is not spending.</span></li>
         </ul>
-      </div>
+        <p className="text-xs text-muted">Offers and adverts are ignored. If a message is unclear, Aturan keeps it out instead of guessing. You can add it by hand.</p>
+      </section>
 
-      <details className="rounded-xl border border-border bg-surface-2 px-4 py-3">
-        <summary className="min-h-8 cursor-pointer font-medium">Build the shortcut yourself instead</summary>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm">
-          <li>Create a shortcut named <strong>Aturan Send</strong> with <strong>Get Contents of URL</strong>: the endpoint above, Method <strong>POST</strong>, header <code className={code}>Content-Type: application/json</code>, body type <strong>JSON</strong>.</li>
-          <li>JSON fields: <code className={code}>webhook_secret</code> (your secret), <code className={code}>raw_text</code> (the variable <em>Shortcut Input</em>), <code className={code}>source</code> (for example &ldquo;iOS Shortcut&rdquo;).</li>
-          <li>Add <strong>Get Dictionary Value</strong> for <code className={code}>status</code>, then <strong>Show Notification</strong> with it.</li>
+      <details className="card px-4 py-3 text-sm">
+        <summary className="min-h-8 cursor-pointer font-medium">Build the Shortcut yourself instead (advanced)</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5">
+          <li>Create a shortcut named <strong>Aturan Send</strong> with <strong>Get Contents of URL</strong>: your address, Method <strong>POST</strong>, header <code className={code}>Content-Type: application/json</code>, body type <strong>JSON</strong>.</li>
+          <li>JSON fields: <code className={code}>webhook_secret</code> (your private key), <code className={code}>raw_text</code> (<em>Shortcut Input</em>), <code className={code}>source</code> (for example “Maybank Notification”).</li>
+          <li>Add <strong>Get Dictionary Value</strong> for <code className={code}>status</code>, then <strong>Show Notification</strong>.</li>
         </ol>
       </details>
-
-      <p className="text-xs text-muted">
-        Keep the secret private: never share your own copy of the shortcut or post screenshots showing the secret. If it leaks, rotate it above and update the shortcut.
-        Full guide: <code>docs/IOS_SHORTCUTS.md</code> in the repository.
-      </p>
-    </section>
+    </div>
   );
 }

@@ -22,6 +22,8 @@ function seed() {
       row(3, "89.50", "MYR", "Sample Online Shop", "Shopping", "Card", 1),
       row(4, "9.99", "USD", "Demo Streaming", "Entertainment", "Card", 1),
       row(5, "42.30", "MYR", "Test Grocer", "Groceries", "Card", 2),
+      { ...row(6, "250.00", "MYR", "TEST PERSON", "Other", null, 0), entry_type: "income", from_account: "TEST PERSON", to_account: "Maybank" },
+      { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
     ],
     budgets: [{ id: "b1", category: "Overall", amount: "1500.00", currency: "MYR", period: "monthly" }],
     log: [],
@@ -101,10 +103,10 @@ const server = http.createServer((req, res) => {
         }
         case "rate_limit_hit": return send(res, 200, !db.rateLimited);
         case "ingest_expense": {
-          const dup = db.expenses.find((e) => e.amount === Number(body.p_amount).toFixed(2) && e.currency === body.p_currency && e.merchant.toLowerCase() === body.p_merchant.toLowerCase() && Math.abs(Date.parse(e.transaction_date) - Date.parse(body.p_transaction_date)) <= 60_000);
+          const dup = db.expenses.find((e) => e.amount === Number(body.p_amount).toFixed(2) && e.currency === body.p_currency && e.merchant.toLowerCase() === body.p_merchant.toLowerCase() && (e.entry_type ?? "expense") === (body.p_entry_type ?? "expense") && Math.abs(Date.parse(e.transaction_date) - Date.parse(body.p_transaction_date)) <= 60_000);
           if (dup) return send(res, 200, [{ result_status: "duplicate", expense_id: dup.id }]);
           const id = `00000000-0000-4000-8000-${String(900 + db.expenses.length).padStart(12, "0")}`;
-          db.expenses.push({ id, amount: Number(body.p_amount).toFixed(2), currency: body.p_currency, merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date });
+          db.expenses.push({ id, amount: Number(body.p_amount).toFixed(2), currency: body.p_currency, merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date, entry_type: body.p_entry_type ?? "expense", from_account: body.p_from_account ?? null, to_account: body.p_to_account ?? null });
           return send(res, 200, [{ result_status: "created", expense_id: id }]);
         }
         case "drive_connection_status":

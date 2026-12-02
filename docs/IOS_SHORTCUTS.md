@@ -65,6 +65,19 @@ A website can't create a Shortcut on your iPhone, but it can link to one. To off
 - If it leaks, open **Setup → Rotate secret**, then update the Shortcut. The old secret stops working immediately.
 - Aturan stores only a hash of the secret, so it can't show it to you again.
 
+## What Aturan tells apart (Phase 8)
+Aturan reads each message as one of three things, and keeps them apart:
+
+| Type | Example (invented) | Counted as spending? |
+| --- | --- | --- |
+| Spent | `RM12.50 spent at Test Cafe using card ending 1234.` | Yes |
+| Received | `RM250.00 received from Test Person.` | No. Shown as money in. |
+| Top-up | `You have topped up RM50.00 into your Touch 'n Go eWallet from Maybank.` | No. It is your own money moving into a wallet. |
+
+For each one Aturan also saves **from** and **to**: where the money came from and where it went. It gets the bank or app name from the Shortcut's `source` field. If your Shortcut doesn't name the bank, type it in square brackets in front of the message, for example `[Maybank] RM12.50 spent at Test Cafe`. A message that is unclear is never saved by guessing; add it by hand with the Add button (choose Spent, Received or Top-up).
+
+Setel, Petronas and Shell go to **Fuel**. Touch 'n Go toll and parking payments go to **Tolls & Parking**. GrabFood and foodpanda go to **Food & Drink**, GrabMart and pandamart to **Groceries**, and Grab rides to **Transport**.
+
 ## 4. Test it
 1. On **Setup**, tap **Generate secret** and copy it into your Shortcut.
 2. Still on Setup, tap **Send test request**. You should see a success message and a RM1.00 "Aturan Setup Test" expense marked *test* on the Dashboard.

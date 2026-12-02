@@ -41,7 +41,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
     setBusy(false);
     setConfirmRotate(false);
     if (rpcError || typeof data !== "string") {
-      setError("Could not generate a secret. Make sure the database migrations have run, then try again.");
+      setError("Could not generate a secret. Please try again in a moment.");
       return;
     }
     setSecret(data);
@@ -74,64 +74,70 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
   return (
     <div className="space-y-5">
-      <Card title="1. Endpoint">
-        <p className="text-sm text-muted">Your iOS Shortcut sends each notification to this address with a POST request.</p>
-        <CopyRow text={endpoint || "…"} onCopy={() => copy(endpoint, "url")} done={copied === "url"} label="Copy endpoint URL" />
-        <p className="text-xs text-muted">Use your production address in the Shortcut once you go live. A preview address changes with every branch.</p>
-      </Card>
+      <Card title="Step 2. Get your address and private key">
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Your Aturan address</h3>
+          <p className="text-sm text-muted">This tells the Shortcut where to send your payment messages. Tap the green button to copy it.</p>
+          <CopyRow text={endpoint || "…"} onCopy={() => copy(endpoint, "url")} done={copied === "url"} label="Copy my Aturan address" fieldLabel="Your Aturan address" />
+        </div>
 
-      <Card title="2. Webhook secret">
-        {status.has_secret ? (
-          <p className="text-sm text-muted">
-            A secret is active (ends in <span className="font-mono text-text">{status.secret_hint}</span>)
-            {status.last_used_at ? `, last used ${new Date(status.last_used_at).toLocaleString()}` : ", not used yet"}. For safety it can&apos;t be shown again.
-          </p>
-        ) : (
-          <p className="text-sm text-muted">You don&apos;t have a secret yet. Generate one to let the Shortcut save expenses to your account only.</p>
-        )}
+        <div className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Your private key</h3>
+          {status.has_secret ? (
+            <p className="text-sm text-muted">
+              You already have a key (it ends in <span className="font-mono text-text">{status.secret_hint}</span>)
+              {status.last_used_at ? `, last used ${new Date(status.last_used_at).toLocaleString()}` : ", not used yet"}. For safety it cannot be shown again. If you lost it, make a new one.
+            </p>
+          ) : (
+            <p className="text-sm text-muted">The private key proves to Aturan that a message really came from your phone. Tap the button to make yours.</p>
+          )}
 
-        {secret && (
-          <div className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-3">
-            <p className="flex gap-2 text-sm text-warning"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Copy it now. It&apos;s shown only this once and anyone holding it can add expenses to your account.</p>
-            <CopyRow text={secret} mono onCopy={() => copy(secret, "secret")} done={copied === "secret"} label="Copy secret" />
-          </div>
-        )}
-
-        {confirmRotate ? (
-          <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3">
-            <p className="text-sm">The current secret will stop working straight away, so you&apos;ll need to update your Shortcut. Continue?</p>
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setConfirmRotate(false)} disabled={busy} className="h-12 rounded-xl border border-border font-medium">Cancel</button>
-              <button type="button" onClick={generate} disabled={busy} className="h-12 rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-60">{busy ? "Working…" : "Replace secret"}</button>
+          {secret && (
+            <div className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-3">
+              <p className="flex gap-2 text-sm text-warning"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Copy it now. It is shown only once, and anyone who has it can add expenses to your account.</p>
+              <CopyRow text={secret} mono onCopy={() => copy(secret, "secret")} done={copied === "secret"} label="Copy my private key" fieldLabel="Your private key" />
             </div>
-          </div>
-        ) : (
-          <button type="button" onClick={status.has_secret ? () => setConfirmRotate(true) : generate} disabled={busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">
-            <KeyRound size={18} aria-hidden="true" />
-            {busy ? "Generating…" : status.has_secret ? "Rotate secret" : "Generate secret"}
-          </button>
-        )}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          )}
+
+          {confirmRotate ? (
+            <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3">
+              <p className="text-sm">Your old key will stop working straight away, so you will need to paste the new one into the Shortcut. Continue?</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={() => setConfirmRotate(false)} disabled={busy} className="press h-12 rounded-xl border border-border font-medium">Cancel</button>
+                <button type="button" onClick={generate} disabled={busy} className="press h-12 rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-60">{busy ? "Working…" : "Make a new key"}</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={status.has_secret ? () => setConfirmRotate(true) : generate} disabled={busy} className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">
+              <KeyRound size={18} aria-hidden="true" />
+              {busy ? "Making your key…" : status.has_secret ? "Make a new key" : "Make my private key"}
+            </button>
+          )}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        </div>
       </Card>
 
-      <Card title="3. Request format">
-        <p className="text-sm text-muted">Send JSON with the header <code className="rounded bg-surface-2 px-1">Content-Type: application/json</code>.</p>
-        <pre className="overflow-x-auto rounded-xl bg-surface-2 p-3 text-xs leading-relaxed"><code>{bodyExample}</code></pre>
-        <button type="button" onClick={() => copy(bodyExample, "body")} className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm">
-          {copied === "body" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} Copy example
-        </button>
-        <p className="text-xs text-muted">Possible answers: success, ignored_promotional_message, ignored_duplicate_transaction, invalid_transaction, unauthorized.</p>
-      </Card>
-
-      <Card title="4. Send a test request">
+      <Card title="Check that it works">
         <p className="text-sm text-muted">
-          Right after generating a secret you can send a harmless made-up message (&ldquo;{TEST_MESSAGE}&rdquo;) to check that everything works end to end.
+          After you make your key, you can send a made-up message (&ldquo;{TEST_MESSAGE}&rdquo;) to check that everything is connected. You can delete the test later in Settings.
         </p>
         <button type="button" onClick={sendTest} disabled={!secret || testing} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:cursor-not-allowed disabled:opacity-50">
-          {testing ? "Sending…" : secret ? "Send test request" : "Generate a secret first"}
+          {testing ? "Sending…" : secret ? "Send a test message" : "Make your private key first"}
         </button>
         {testResult && <p role="status" className="text-sm">{testResult}</p>}
       </Card>
+
+      <details className="card px-4 py-3 text-sm">
+        <summary className="min-h-8 cursor-pointer font-medium">For developers: request format</summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-muted">Send JSON with the header <code className="rounded bg-surface-2 px-1">Content-Type: application/json</code>.</p>
+          <pre className="overflow-x-auto rounded-xl bg-surface-2 p-3 text-xs leading-relaxed"><code>{bodyExample}</code></pre>
+          <button type="button" onClick={() => copy(bodyExample, "body")} className="press inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm">
+            {copied === "body" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} Copy example
+          </button>
+          <p className="text-xs text-muted">Possible answers: success, ignored_promotional_message, ignored_duplicate_transaction, invalid_transaction, unauthorized.</p>
+        </div>
+      </details>
     </div>
   );
 }
@@ -145,10 +151,10 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function CopyRow({ text, onCopy, done, label, mono }: { text: string; onCopy: () => void; done: boolean; label: string; mono?: boolean }) {
+function CopyRow({ text, onCopy, done, label, fieldLabel, mono }: { text: string; onCopy: () => void; done: boolean; label: string; fieldLabel: string; mono?: boolean }) {
   return (
     <div className="flex items-stretch gap-2">
-      <input readOnly value={text} aria-label={mono ? "Webhook secret" : "Endpoint URL"} onFocus={(e) => e.currentTarget.select()} className={`block h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 text-sm ${mono ? "font-mono" : ""}`} />
+      <input readOnly value={text} aria-label={fieldLabel} onFocus={(e) => e.currentTarget.select()} className={`block h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 text-sm ${mono ? "font-mono" : ""}`} />
       <button type="button" onClick={onCopy} aria-label={label} className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink hover:bg-accent-strong">
         {done ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
       </button>

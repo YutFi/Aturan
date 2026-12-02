@@ -4,9 +4,10 @@
  */
 import { toCsv } from "@/lib/csv";
 import { addMonths, monthKey, monthRangeIso, type YearMonth } from "@/lib/dates";
+import { ENTRY_TYPE_LABELS } from "@/lib/categories";
 import { toCents } from "@/lib/money";
 import {
-  budgetProgress, spendByCategory, spendByDay, spendByPaymentMethod, splitByCurrency, topMerchants,
+  budgetProgress, entryTypeOf, moneyFlow, spendingOnly, spendByCategory, spendByDay, spendByPaymentMethod, splitByCurrency, topMerchants,
   type BudgetProgress, type BudgetRow, type ExpenseRow, type Slice,
 } from "@/lib/stats";
 
@@ -15,7 +16,7 @@ export const ARCHIVE_VERSION = 1;
 
 /** Columns saved in the backup. `user_id` is deliberately left out: a backup is portable. */
 export const ARCHIVE_COLUMNS =
-  "id, amount, currency, merchant, category, payment_method, raw_text, source, transaction_date, created_at, updated_at";
+  "id, amount, currency, merchant, category, payment_method, entry_type, from_account, to_account, raw_text, source, transaction_date, created_at, updated_at";
 
 export type ArchiveExpense = ExpenseRow & {
   raw_text: string | null;
@@ -100,12 +101,15 @@ export function buildCsv(expenses: ArchiveExpense[], timezone: string): string {
     timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
   return toCsv(
-    ["Date", "Amount", "Currency", "Merchant", "Category", "Payment method", "Source", "Transaction ID"],
+    ["Date", "Type", "Amount", "Currency", "Merchant", "From", "To", "Category", "Payment method", "Source", "Transaction ID"],
     sortExpenses(expenses).map((e) => [
       fmt.format(new Date(e.transaction_date)),
+      ENTRY_TYPE_LABELS[entryTypeOf(e)],
       Number(e.amount).toFixed(2),
       e.currency,
       e.merchant,
+      e.from_account ?? "",
+      e.to_account ?? "",
       e.category,
       e.payment_method ?? "",
       e.source,
@@ -118,7 +122,11 @@ export type PreviousTotals = Record<string, Record<string, number>>; // monthKey
 
 export type CurrencyReport = {
   currency: string;
+  /** Spending only. */
   totalCents: number;
+  /** Money received and wallet top-ups in the month: reported next to spending, never inside it. */
+  receivedCents: number;
+  toppedUpCents: number;
   count: number;
   averageCents: number;
   highest: { merchant: string; cents: number; date: string } | null;
@@ -141,9 +149,10 @@ export type MonthReport = {
   currencies: CurrencyReport[];
 };
 
+/** Spending per currency. Money received and top-ups are not spending. */
 export function summarise(expenses: ExpenseRow[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const [cur, rows] of splitByCurrency(expenses)) out[cur] = rows.reduce((s, r) => s + toCents(r.amount), 0);
+  for (const [cur, rows] of splitByCurrency(spendingOnly(expenses))) out[cur] = rows.reduce((s, r) => s + toCents(r.amount), 0);
   return out;
 }
 
@@ -156,15 +165,17 @@ export function buildMonthReport(o: {
   generatedAt: string;
   preferredCurrency: string;
 }): MonthReport {
-  const byCur = splitByCurrency(o.expenses);
-  const order = [...byCur.keys()].sort((a, b) =>
-    a === o.preferredCurrency ? -1 : b === o.preferredCurrency ? 1 : (byCur.get(b)?.length ?? 0) - (byCur.get(a)?.length ?? 0),
+  const byCur = splitByCurrency(spendingOnly(o.expenses));
+  const flowByCur = splitByCurrency(o.expenses);
+  const order = [...flowByCur.keys()].sort((a, b) =>
+    a === o.preferredCurrency ? -1 : b === o.preferredCurrency ? 1 : (flowByCur.get(b)?.length ?? 0) - (flowByCur.get(a)?.length ?? 0),
   );
   // A budget in a currency with no spending still deserves a line.
   for (const b of o.budgets) if (!byCur.has(b.currency) && !order.includes(b.currency)) order.push(b.currency);
 
   const currencies: CurrencyReport[] = order.map((currency) => {
     const rows = byCur.get(currency) ?? [];
+    const flow = moneyFlow(flowByCur.get(currency) ?? []);
     const cents = rows.map((r) => ({ r, c: toCents(r.amount) }));
     const total = cents.reduce((s, x) => s + x.c, 0);
     const max = cents.reduce<(typeof cents)[number] | null>((m, x) => (!m || x.c > m.c ? x : m), null);
@@ -180,6 +191,8 @@ export function buildMonthReport(o: {
     return {
       currency,
       totalCents: total,
+      receivedCents: flow.receivedCents,
+      toppedUpCents: flow.toppedUpCents,
       count: rows.length,
       averageCents: rows.length ? Math.round(total / rows.length) : 0,
       highest: max ? { merchant: max.r.merchant, cents: max.c, date: max.r.transaction_date } : null,

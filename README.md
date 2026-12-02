@@ -15,6 +15,7 @@ Aturan is a mobile-first personal expense tracker (PWA). Work happens on feature
 | 5 | PWA and iOS Shortcuts | Done |
 | 6 | Google Drive backups and 60-day retention | Done |
 | 7 | QA and production deploy | In review |
+| 8 | Malaysian merchants, money in and top-ups, light/dark design, splash, plain-language setup | In review |
 
 ## Docs
 - [Architecture](docs/ARCHITECTURE.md)

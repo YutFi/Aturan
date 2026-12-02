@@ -62,7 +62,7 @@ export function safeNextPath(value: unknown, fallback = "/dashboard"): string {
 // Transaction ingestion and expense forms
 // ---------------------------------------------------------------------------
 
-import { CATEGORIES, CURRENCIES, PAYMENT_METHODS } from "@/lib/categories";
+import { CATEGORIES, CURRENCIES, ENTRY_TYPES, PAYMENT_METHODS } from "@/lib/categories";
 
 /** Largest request body the ingestion API reads, in bytes. A notification is a few hundred bytes. */
 export const MAX_INGEST_BODY_BYTES = 8 * 1024;
@@ -93,6 +93,9 @@ export const confirmedExpenseSchema = z.object({
   merchant: z.string().trim().min(1, "Enter a merchant.").max(200),
   category: z.enum(CATEGORIES),
   paymentMethod: z.enum(PAYMENT_METHODS).nullable(),
+  entryType: z.enum(ENTRY_TYPES).default("expense"),
+  fromAccount: z.string().trim().max(100).nullable().default(null),
+  toAccount: z.string().trim().max(100).nullable().default(null),
   transactionDate: z.iso.datetime({ offset: true, error: "Enter a valid date and time." }),
 });
 export type ConfirmedExpense = z.infer<typeof confirmedExpenseSchema>;

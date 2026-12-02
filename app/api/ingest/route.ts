@@ -122,6 +122,9 @@ export async function POST(request: Request) {
       p_raw_text: raw_text,
       p_source: source,
       p_transaction_date: transactionDate,
+      p_entry_type: parsed.entryType,
+      p_from_account: parsed.fromAccount,
+      p_to_account: parsed.toAccount,
     });
     if (saved.error) throw saved.error;
     const row = (saved.data as Array<{ result_status: string; expense_id: string }> | null)?.[0];
@@ -138,6 +141,9 @@ export async function POST(request: Request) {
         merchant: parsed.merchant,
         category: parsed.category,
         payment_method: parsed.paymentMethod,
+        entry_type: parsed.entryType,
+        from_account: parsed.fromAccount,
+        to_account: parsed.toAccount,
         transaction_date: transactionDate,
       },
       confidence: parsed.confidence,

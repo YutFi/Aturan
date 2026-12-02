@@ -32,3 +32,22 @@ export const CURRENCIES = ["MYR", "SGD", "USD", "IDR"] as const;
 export type SupportedCurrency = (typeof CURRENCIES)[number];
 
 export const UNKNOWN_MERCHANT = "Unknown Merchant";
+
+/** expense = money spent, income = money received, topup = money moved into your own wallet (not spending). */
+export const ENTRY_TYPES = ["expense", "income", "topup"] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+
+export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
+  expense: "Spent",
+  income: "Received",
+  topup: "Top-up",
+};
+
+/** E-wallets that can be topped up. The label is what is shown and stored. */
+export const WALLETS = [
+  { label: "Touch 'n Go eWallet", re: /touch\s*['’]?\s*n\s*['’]?\s*go|\btng\b/i },
+  { label: "Setel", re: /\bsetel\b/i },
+  { label: "GrabPay", re: /\bgrab\s*pay\b/i },
+  { label: "Boost", re: /\bboost\b/i },
+  { label: "ShopeePay", re: /\bshopee\s*pay\b/i },
+] as const;

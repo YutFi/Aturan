@@ -85,9 +85,9 @@ export async function restoreAction(_prev: RestoreState, formData: FormData): Pr
     const pad = 60_000;
     const existing = times.length
       ? await loadExpenses(db, { from: new Date(Math.min(...times) - pad).toISOString(), to: new Date(Math.max(...times) + pad).toISOString() })
-      : { rows: [], error: false, truncated: false };
+      : { entries: [], rows: [], error: false, truncated: false };
     if (existing.error || existing.truncated) return { status: "error", message: "Could not check your current records. Nothing was changed." };
-    const plan = planRestore(parsed, existing.rows);
+    const plan = planRestore(parsed, existing.entries);
     const preview = {
       period: parsed.period,
       total: plan.total,

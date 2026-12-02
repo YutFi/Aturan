@@ -37,7 +37,7 @@ Preview URLs are reachable by anyone who has the link unless Vercel Authenticati
 | `CRON_SECRET` (Phase 6) | *(not needed: cron runs on Production only)* | long random string |
 | `NEXT_PUBLIC_SHORTCUT_URL` (optional) | *(leave empty)* | iCloud share link of your Shortcut template; adds an "Add Shortcut" button on Setup |
 
-The Google and encryption variables are explained step by step in [GOOGLE_DRIVE_INTEGRATION.md](GOOGLE_DRIVE_INTEGRATION.md). Run every new file in `supabase/migrations/` in the matching Supabase project's SQL editor before using the feature.
+The Google and encryption variables are explained step by step in [GOOGLE_DRIVE_INTEGRATION.md](GOOGLE_DRIVE_INTEGRATION.md). Run every new file in `supabase/migrations/` in the matching Supabase project's SQL editor before using the feature. Phase 8 adds `20261202040000_malaysian_money_flow.sql` (new categories, money received, wallet top-ups).
 
 4. Redeploy so the variables take effect. Each pushed branch gets its own HTTPS preview URL, shown on the pull request and in the Vercel dashboard. Open that URL in Safari on your iPhone.
 

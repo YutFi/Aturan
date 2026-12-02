@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
+import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
@@ -12,7 +13,7 @@ import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
 import { currentYearMonth, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
-  budgetProgress, currenciesByUse, inMonth, spendByCategory, spendByDay, splitByCurrency, totalCents,
+  budgetProgress, currenciesByUse, inMonth, spendByCategory, spendByDay, splitByCurrency, totalCents, moneyFlow,
 } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 import { percentChange } from "@/lib/money";
@@ -40,6 +41,7 @@ async function Dashboard() {
   const ym = currentYearMonth(now, tz);
   const prev = addMonths(ym, -1);
 
+  const monthEntries = inMonth(expenses.entries, ym, tz);
   const monthRows = inMonth(expenses.rows, ym, tz);
   const prevRows = inMonth(expenses.rows, prev, tz);
   const today = todayRangeIso(now, tz);
@@ -66,6 +68,9 @@ async function Dashboard() {
     highlight: d.day === dayOfMonth,
     tooltip: `${d.day} ${monthLabel(ym)}: ${formatMoney(d.cents, primary)}`,
   }));
+
+  const flow = moneyFlow(monthEntries.filter((r) => r.currency === primary));
+  const hasFlow = flow.receivedCents > 0 || flow.toppedUpCents > 0;
 
   const hadError = expenses.error || budgets.error || !profileOk;
 
@@ -102,6 +107,8 @@ async function Dashboard() {
         />
       </section>
 
+      {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
+
       {others.length > 0 && (
         <p className="card px-4 py-3 text-sm text-muted">
           Other currencies this month (never added to the totals above):{" "}
@@ -119,10 +126,10 @@ async function Dashboard() {
       </div>
 
       <TransactionsPanel
-        rows={expenses.rows.slice(0, 300)}
+        rows={expenses.entries.slice(0, 300)}
         timeZone={tz}
         defaultCurrency={profile.default_currency}
-        truncated={expenses.truncated || expenses.rows.length > 300}
+        truncated={expenses.truncated || expenses.entries.length > 300}
       />
     </div>
   );

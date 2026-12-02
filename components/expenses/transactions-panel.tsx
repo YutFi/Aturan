@@ -1,12 +1,12 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { ArrowDownLeft, Plus, Search, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { CATEGORIES, PAYMENT_METHODS } from "@/lib/categories";
+import { CATEGORIES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import { dayKeyOf, monthKeyOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import type { ExpenseRow } from "@/lib/stats";
+import { entryTypeOf, type ExpenseRow } from "@/lib/stats";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
@@ -27,6 +27,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
   const [category, setCategory] = useState("");
   const [method, setMethod] = useState("");
   const [month, setMonth] = useState("");
+  const [kind, setKind] = useState<"" | EntryType>("");
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; row: ExpenseRow } | null>(null);
   const [visible, setVisible] = useState(30);
 
@@ -37,11 +38,12 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
     return rows.filter(
       (r) =>
         (!q || r.merchant.toLowerCase().includes(q)) &&
+        (!kind || entryTypeOf(r) === kind) &&
         (!category || r.category === category) &&
         (!method || (method === "none" ? !r.payment_method : r.payment_method === method)) &&
         (!month || monthKeyOf(r.transaction_date, timeZone) === month),
     );
-  }, [rows, query, category, method, month, timeZone]);
+  }, [rows, query, kind, category, method, month, timeZone]);
 
   const shown = filtered.slice(0, visible);
   const groups = useMemo(() => {
@@ -57,7 +59,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }), [timeZone]);
   const dayFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", year: "numeric" }), [timeZone]);
-  const filtering = Boolean(query || category || method || month);
+  const filtering = Boolean(query || kind || category || method || month);
 
   function done() {
     setSheet(null);
@@ -74,6 +76,20 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
       </div>
 
       <div className="space-y-2">
+        <div role="radiogroup" aria-label="Show" className="grid grid-cols-4 rounded-xl bg-surface-2 p-1">
+          {([["", "All"], ["expense", "Spent"], ["income", "Received"], ["topup", "Top-ups"]] as const).map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={kind === value}
+              onClick={() => { setKind(value); setVisible(30); }}
+              className={`press h-9 rounded-lg text-sm font-medium ${kind === value ? "bg-bg text-text shadow" : "text-muted"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="relative">
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
           <input type="search" aria-label="Search merchants" placeholder="Search merchants" value={query} onChange={(e) => { setQuery(e.target.value); setVisible(30); }} className={`${inputClass} pl-10`} />
@@ -111,16 +127,15 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
                 {g.rows.map((r) => (
                   <li key={r.id}>
                     <button type="button" onClick={() => setSheet({ mode: "edit", row: r })} className="press flex min-h-[4.25rem] w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 active:scale-[0.99]">
-                      <CategoryIcon category={r.category} />
+                      <RowIcon row={r} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{r.merchant}</span>
                         <span className="block truncate text-xs text-muted">
-                          {r.category} · {timeFmt.format(new Date(r.transaction_date))}
-                          {r.payment_method ? ` · ${r.payment_method}` : ""}
+                          {subtitle(r, timeFmt.format(new Date(r.transaction_date)))}
                           {TEST_SOURCES.has(r.source) && <span className="ml-1.5 rounded border border-warning/40 px-1 text-warning">test</span>}
                         </span>
                       </span>
-                      <span className="money shrink-0 font-semibold">{formatMoney(Math.round(Number(r.amount) * 100), r.currency)}</span>
+                      <Amount row={r} />
                     </button>
                   </li>
                 ))}
@@ -149,4 +164,34 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
       </Sheet>
     </section>
   );
+}
+
+
+function RowIcon({ row }: { row: ExpenseRow }) {
+  const type = entryTypeOf(row);
+  if (type === "expense") return <CategoryIcon category={row.category} />;
+  const Icon = type === "income" ? ArrowDownLeft : Wallet;
+  return (
+    <span aria-hidden="true" className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${type === "income" ? "bg-accent/15 text-accent-strong" : "bg-surface-2 text-muted"}`}>
+      <Icon size={20} strokeWidth={2.2} />
+    </span>
+  );
+}
+
+/** "Food & Drink · 13:45 · Maybank card" for spending; "Received · 13:45 · TEST PERSON → Maybank" for the rest. */
+function subtitle(r: ExpenseRow, time: string): string {
+  const type = entryTypeOf(r);
+  if (type === "expense") {
+    return [r.category, time, r.from_account ?? r.payment_method].filter(Boolean).join(" · ");
+  }
+  const path = r.from_account || r.to_account ? `${r.from_account ?? "?"} → ${r.to_account ?? "?"}` : null;
+  return [ENTRY_TYPE_LABELS[type], time, path].filter(Boolean).join(" · ");
+}
+
+function Amount({ row }: { row: ExpenseRow }) {
+  const type = entryTypeOf(row);
+  const text = formatMoney(Math.round(Number(row.amount) * 100), row.currency);
+  if (type === "income") return <span className="money shrink-0 font-semibold text-accent-strong">+{text}</span>;
+  if (type === "topup") return <span className="money shrink-0 font-semibold text-muted">{text}</span>;
+  return <span className="money shrink-0 font-semibold">{text}</span>;
 }
