@@ -21,6 +21,17 @@ export type AuthFormState = {
   email?: string;
 };
 
+const UNAVAILABLE: AuthFormState = {
+  status: "error",
+  message: "Aturan can't reach its server right now. Please try again in a minute.",
+};
+
+/** Logs only the error type and message (never form data) so failures show up in Vercel logs. */
+function logAuthFailure(step: string, error: unknown) {
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  console.error(`[auth] ${step} failed: ${detail}`);
+}
+
 async function appOrigin() {
   const h = await headers();
   return getAppUrl(h.get("origin") ?? undefined);
@@ -34,8 +45,14 @@ export async function signInAction(_prev: AuthFormState, formData: FormData): Pr
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), email };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  let error;
+  try {
+    const supabase = await createClient();
+    ({ error } = await supabase.auth.signInWithPassword(parsed.data));
+  } catch (e) {
+    logAuthFailure("sign-in", e);
+    return { ...UNAVAILABLE, email };
+  }
   if (error) {
     const unconfirmed = error.code === "email_not_confirmed";
     return {
@@ -58,13 +75,21 @@ export async function signUpAction(_prev: AuthFormState, formData: FormData): Pr
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), email };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: { emailRedirectTo: `${await appOrigin()}/auth/confirm?next=/dashboard` },
-  });
+  let result;
+  try {
+    const supabase = await createClient();
+    result = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: { emailRedirectTo: `${await appOrigin()}/auth/confirm?next=/dashboard` },
+    });
+  } catch (e) {
+    logAuthFailure("sign-up", e);
+    return { ...UNAVAILABLE, email };
+  }
+  const { data, error } = result;
   if (error) {
+    logAuthFailure("sign-up", `${error.code ?? "unknown"} (${error.status ?? "?"})`);
     if (error.code === "over_email_send_rate_limit") {
       return { status: "error", email, message: "Too many emails sent recently. Please wait an hour and try again." };
     }
@@ -87,10 +112,16 @@ export async function requestPasswordResetAction(_prev: AuthFormState, formData:
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), email };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${await appOrigin()}/auth/confirm?next=/reset-password`,
-  });
+  let error;
+  try {
+    const supabase = await createClient();
+    ({ error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      redirectTo: `${await appOrigin()}/auth/confirm?next=/reset-password`,
+    }));
+  } catch (e) {
+    logAuthFailure("password reset request", e);
+    return { ...UNAVAILABLE, email };
+  }
   if (error?.code === "over_email_send_rate_limit") {
     return { status: "error", email, message: "Too many emails sent recently. Please wait an hour and try again." };
   }
