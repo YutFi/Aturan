@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAppUrl } from "@/lib/env";
+import { cleanDisplayName } from "@/lib/greeting";
 import { createClient } from "@/lib/supabase/server";
 import {
   fieldErrors,
@@ -68,6 +69,7 @@ export async function signInAction(_prev: AuthFormState, formData: FormData): Pr
 
 export async function signUpAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = signUpSchema.safeParse({
+    name: formData.get("name") ?? "",
     email: formData.get("email"),
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
@@ -81,7 +83,11 @@ export async function signUpAction(_prev: AuthFormState, formData: FormData): Pr
     result = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: { emailRedirectTo: `${await appOrigin()}/auth/confirm?next=/dashboard` },
+      options: {
+        emailRedirectTo: `${await appOrigin()}/auth/confirm?next=/dashboard`,
+        // Only used to greet the person on the welcome screen.
+        data: { display_name: cleanDisplayName(parsed.data.name) },
+      },
     });
   } catch (e) {
     logAuthFailure("sign-up", e);

@@ -53,6 +53,26 @@ run("ingestion functions", () => {
   });
 
 describe("ingest_expense", () => {
+  it("stores money received and wallet top-ups with their own type, from and to", async () => {
+    const userC = await newUser();
+    const income = await admin.query(
+      `select * from public.ingest_expense($1, '250.00', 'MYR', 'TEST PERSON', 'Other', null, 'synthetic', 'Test', '2026-12-02T10:00:00Z'::timestamptz, 'income', 'TEST PERSON', 'Maybank')`,
+      [userC],
+    );
+    expect(income.rows[0].result_status).toBe("created");
+    const topup = await admin.query(
+      `select * from public.ingest_expense($1, '250.00', 'MYR', 'TEST PERSON', 'Other', null, 'synthetic', 'Test', '2026-12-02T10:00:00Z'::timestamptz, 'topup', 'Maybank', 'Touch ''n Go eWallet')`,
+      [userC],
+    );
+    // Same amount, name and time but a different entry type is a different entry, not a duplicate.
+    expect(topup.rows[0].result_status).toBe("created");
+    const { rows } = await admin.query("select entry_type, from_account, to_account from public.expenses where id = $1", [income.rows[0].expense_id]);
+    expect(rows[0]).toEqual({ entry_type: "income", from_account: "TEST PERSON", to_account: "Maybank" });
+    await expect(
+      admin.query(`select * from public.ingest_expense($1, '1.00', 'MYR', 'X', 'Other', null, 's', 'Test', now(), 'gift', null, null)`, [userC]),
+    ).rejects.toThrow();
+  });
+
   it("creates an expense and returns its id", async () => {
     const r = await ingest(admin, userA);
     expect(r.result_status).toBe("created");

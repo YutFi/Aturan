@@ -3,11 +3,12 @@
 import { Download } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ENTRY_TYPE_LABELS, type EntryType } from "@/lib/categories";
 import { toCsv } from "@/lib/csv";
 import { createClient } from "@/lib/supabase/client";
 
 const TEST_SOURCES = ["Parser test", "Setup test"];
-const COLUMNS = "transaction_date, amount, currency, merchant, category, payment_method, source";
+const COLUMNS = "transaction_date, entry_type, amount, currency, merchant, from_account, to_account, category, payment_method, source";
 
 export function DataTools() {
   const router = useRouter();
@@ -23,10 +24,10 @@ export function DataTools() {
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from("expenses").select(COLUMNS).order("transaction_date", { ascending: false }).order("id").range(from, from + 999);
       if (error) { setBusy(null); setMessage({ ok: false, text: "Could not export. Please try again." }); return; }
-      for (const r of data) rows.push([r.transaction_date, r.amount, r.currency, r.merchant, r.category, r.payment_method, r.source]);
+      for (const r of data) rows.push([r.transaction_date, ENTRY_TYPE_LABELS[(r.entry_type as EntryType) ?? "expense"], r.amount, r.currency, r.merchant, r.from_account, r.to_account, r.category, r.payment_method, r.source]);
       if (data.length < 1000) break;
     }
-    const csv = toCsv(["transaction_date", "amount", "currency", "merchant", "category", "payment_method", "source"], rows);
+    const csv = toCsv(["transaction_date", "type", "amount", "currency", "merchant", "from", "to", "category", "payment_method", "source"], rows);
     const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
@@ -65,14 +66,14 @@ export function DataTools() {
     <div className="space-y-5">
       <div className="space-y-2">
         <p className="text-sm text-muted">Download every expense as a spreadsheet file. Merchant names starting with = + - or @ are made safe for Excel and Numbers.</p>
-        <button type="button" onClick={exportCsv} disabled={busy !== null} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
+        <button type="button" onClick={exportCsv} disabled={busy !== null} className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
           <Download size={18} aria-hidden="true" /> {busy === "export" ? "Preparing…" : "Export expenses (CSV)"}
         </button>
       </div>
 
       <div className="space-y-2 border-t border-border pt-5">
         <p className="text-sm text-muted">Remove the expenses created by the parser test and setup test. Real expenses are not touched.</p>
-        <button type="button" onClick={deleteTests} disabled={busy !== null} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
+        <button type="button" onClick={deleteTests} disabled={busy !== null} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
           {busy === "tests" ? "Deleting…" : "Delete test expenses"}
         </button>
       </div>
@@ -86,7 +87,7 @@ export function DataTools() {
         </button>
       </div>
 
-      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-strong" : "text-danger"}`}>{message.text}</p>}
+      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-good" : "text-danger"}`}>{message.text}</p>}
     </div>
   );
 }

@@ -177,6 +177,13 @@ export function buildReportPdf(report: MonthReport): Uint8Array {
     stat("Transactions", String(c.count), MARGIN + 170, y);
     stat("Average", formatMoney(c.averageCents, c.currency), MARGIN + 290, y);
     y -= 40;
+    if (c.receivedCents > 0 || c.toppedUpCents > 0) {
+      need(46);
+      stat("Money received", formatMoney(c.receivedCents, c.currency), MARGIN, y);
+      stat("Wallet top-ups (not spending)", formatMoney(c.toppedUpCents, c.currency), MARGIN + 170, y);
+      stat("Received minus spent", formatMoney(c.receivedCents - c.totalCents, c.currency), MARGIN + 380, y);
+      y -= 40;
+    }
     if (c.highest && c.lowest) {
       need(30);
       pdf.text(MARGIN, y, `Highest: ${formatMoney(c.highest.cents, c.currency)} at ${fit(c.highest.merchant, 9.5, 180)} (${c.highest.date.slice(0, 10)})`, { size: 9.5 });

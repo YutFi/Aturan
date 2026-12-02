@@ -13,7 +13,10 @@ export type Fixture = {
   source: string;
   text: string;
   expect: {
-    kind: "transaction" | "promotional" | "not_expense" | "unrecognised";
+    kind: "transaction" | "income" | "topup" | "promotional" | "not_expense" | "unrecognised";
+    entryType?: "expense" | "income" | "topup";
+    fromAccount?: string | null;
+    toAccount?: string | null;
     amount?: string | null;
     currency?: SupportedCurrency | null;
     merchant?: string;
@@ -74,7 +77,14 @@ export const FIXTURES: Fixture[] = [
     label: "Touch 'n Go eWallet: parking",
     source: "Touch 'n Go eWallet",
     text: "Touch 'n Go eWallet: Payment of RM3.00 to Pavilion Parking successful.",
-    expect: { kind: "transaction", amount: "3.00", currency: "MYR", merchant: "Pavilion Parking", paymentMethod: "Touch 'n Go eWallet", category: "Transport", canAutoSave: true },
+    expect: { kind: "transaction", amount: "3.00", currency: "MYR", merchant: "Pavilion Parking", paymentMethod: "Touch 'n Go eWallet", category: "Tolls & Parking", canAutoSave: true },
+  },
+  {
+    id: "setel",
+    label: "Setel: fuel payment",
+    source: "Setel",
+    text: "Your Setel payment of RM60.00 at PETRONAS Seksyen 7 is successful.",
+    expect: { kind: "transaction", amount: "60.00", currency: "MYR", merchant: "PETRONAS Seksyen 7", paymentMethod: "Setel", category: "Fuel", canAutoSave: true },
   },
   // --- Singapore ---
   {
@@ -158,13 +168,42 @@ export const FIXTURES: Fixture[] = [
     text: "RM45.00 spent at Starbucks using card ending 1234. You earned 45 reward points!",
     expect: { kind: "transaction", amount: "45.00", currency: "MYR", merchant: "Starbucks", category: "Food & Drink", canAutoSave: true },
   },
+  // --- Money in and wallet top-ups ---
+  {
+    id: "tng-topup",
+    label: "Touch 'n Go eWallet: top-up from a bank",
+    source: "Touch 'n Go eWallet",
+    text: "You have topped up RM50.00 into your Touch 'n Go eWallet from Maybank.",
+    expect: { kind: "topup", entryType: "topup", amount: "50.00", currency: "MYR", merchant: "Touch 'n Go eWallet", fromAccount: "Maybank", toAccount: "Touch 'n Go eWallet", canAutoSave: true },
+  },
+  {
+    id: "setel-topup",
+    label: "Setel: wallet top-up",
+    source: "Setel",
+    text: "Setel: Your top up of RM100.00 was successful.",
+    expect: { kind: "topup", entryType: "topup", amount: "100.00", merchant: "Setel", toAccount: "Setel", canAutoSave: true },
+  },
+  {
+    id: "bank-to-tng",
+    label: "Bank: transfer to Touch 'n Go eWallet",
+    source: "Maybank Notification",
+    text: "RM30.00 transferred to Touch 'n Go eWallet successful.",
+    expect: { kind: "topup", entryType: "topup", amount: "30.00", fromAccount: "Maybank", toAccount: "Touch 'n Go eWallet", canAutoSave: true },
+  },
+  {
+    id: "money-received",
+    label: "Bank: money received",
+    source: "Maybank Notification",
+    text: "RM250.00 received from TEST PERSON via DuitNow on 02/12/2026.",
+    expect: { kind: "income", entryType: "income", amount: "250.00", currency: "MYR", merchant: "TEST PERSON", fromAccount: "TEST PERSON", toAccount: "Maybank", canAutoSave: true },
+  },
   // --- Not spending ---
   {
     id: "refund",
     label: "Refund received",
     source: "Bank Notification",
     text: "RM20.00 refund credited to your account from Shopee.",
-    expect: { kind: "not_expense", canAutoSave: false },
+    expect: { kind: "income", entryType: "income", amount: "20.00", fromAccount: "Shopee", canAutoSave: true },
   },
   {
     id: "declined",

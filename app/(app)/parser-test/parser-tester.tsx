@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
-import { CATEGORIES, CURRENCIES, PAYMENT_METHODS } from "@/lib/categories";
+import { CATEGORIES, CURRENCIES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import type { ParseResult } from "@/lib/parser";
 import { createClient } from "@/lib/supabase/client";
 import { confirmedExpenseSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
@@ -20,6 +20,9 @@ type Draft = {
   merchant: string;
   category: string;
   paymentMethod: string;
+  entryType: EntryType;
+  fromAccount: string;
+  toAccount: string;
   date: string; // datetime-local value
 };
 
@@ -39,18 +42,23 @@ function draftFrom(result: ParseResult): Draft {
     merchant: result.merchantFound ? result.merchant : "",
     category: result.category,
     paymentMethod: result.paymentMethod ?? "",
+    entryType: result.entryType,
+    fromAccount: result.fromAccount ?? "",
+    toAccount: result.toAccount ?? "",
     date: toLocalInput(result.transactionDate),
   };
 }
 
 const confidenceStyle = {
-  high: "border-accent/40 bg-accent/10 text-accent-strong",
+  high: "border-good/40 bg-good/10 text-good",
   medium: "border-warning/40 bg-warning/10 text-warning",
   low: "border-danger/40 bg-danger/10 text-danger",
 } as const;
 
 const kindLabel: Record<ParseResult["kind"], string> = {
   transaction: "Looks like a purchase",
+  income: "Money received",
+  topup: "Wallet top-up (not spending)",
   promotional: "Promotional message",
   not_expense: "Not an expense",
   unrecognised: "Not recognised",
@@ -121,6 +129,9 @@ export function ParserTester() {
       merchant: draft.merchant,
       category: draft.category,
       paymentMethod: draft.paymentMethod || null,
+      entryType: draft.entryType,
+      fromAccount: draft.fromAccount || null,
+      toAccount: draft.toAccount || null,
       transactionDate: Number.isNaN(date.getTime()) ? "" : date.toISOString(),
     });
     if (!parsed.success) {
@@ -138,6 +149,9 @@ export function ParserTester() {
       merchant: d.merchant,
       category: d.category,
       payment_method: d.paymentMethod,
+      entry_type: d.entryType,
+      from_account: d.fromAccount,
+      to_account: d.toAccount,
       source: "Parser test",
       transaction_date: d.transactionDate,
       // The pasted text is deliberately not stored for parser tests.
@@ -208,6 +222,9 @@ export function ParserTester() {
             <Detected label="Currency" value={result.currency} />
             <Detected label="Merchant" value={result.merchantFound ? result.merchant : null} />
             <Detected label="Payment method" value={result.paymentMethod} />
+            <Detected label="Type" value={ENTRY_TYPE_LABELS[result.entryType]} />
+            <Detected label="From" value={result.fromAccount} />
+            <Detected label="To" value={result.toAccount} />
             <Detected label="Category" value={result.category} />
             <Detected label="Date in message" value={result.transactionDate ? new Date(result.transactionDate).toLocaleString() : null} />
           </dl>
@@ -270,7 +287,7 @@ export function ParserTester() {
               {saving ? "Saving…" : "Confirm and save"}
             </button>
             {saveMessage && (
-              <p role={saveMessage.tone === "error" ? "alert" : "status"} className={`flex items-center gap-2 text-sm ${saveMessage.tone === "ok" ? "text-accent-strong" : "text-danger"}`}>
+              <p role={saveMessage.tone === "error" ? "alert" : "status"} className={`flex items-center gap-2 text-sm ${saveMessage.tone === "ok" ? "text-good" : "text-danger"}`}>
                 {saveMessage.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
                 {saveMessage.text}
               </p>

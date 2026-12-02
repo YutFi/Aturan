@@ -5,7 +5,7 @@
  * skipped as a duplicate, and invalid records are reported, not guessed at.
  */
 import { z } from "zod";
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, ENTRY_TYPES } from "@/lib/categories";
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from "@/lib/backup/report";
 import { toCents } from "@/lib/money";
 
@@ -20,6 +20,10 @@ const recordSchema = z.object({
   merchant: z.string().min(1).max(200),
   category: z.enum(CATEGORIES),
   payment_method: z.string().max(50).nullable().optional(),
+  // Backups made before money-in existed have none of these: they are plain spending.
+  entry_type: z.enum(ENTRY_TYPES).optional().default("expense"),
+  from_account: z.string().max(100).nullable().optional(),
+  to_account: z.string().max(100).nullable().optional(),
   raw_text: z.string().max(2000).nullable().optional(),
   source: z.string().min(1).max(100),
   transaction_date: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "bad date"),
@@ -61,11 +65,11 @@ export function parseArchive(text: string): ParsedArchive {
   return { ok: true, period: head.data.period, records, invalid };
 }
 
-export type ExistingRow = { id: string; amount: string | number; currency: string; merchant: string; transaction_date: string };
+export type ExistingRow = { id: string; amount: string | number; currency: string; merchant: string; transaction_date: string; entry_type?: string };
 
 const normalise = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const fingerprint = (r: { amount: string | number; currency: string; merchant: string; transaction_date: string }) =>
-  `${toCents(r.amount)}|${r.currency}|${normalise(r.merchant)}|${new Date(r.transaction_date).getTime()}`;
+const fingerprint = (r: { amount: string | number; currency: string; merchant: string; transaction_date: string; entry_type?: string }) =>
+  `${r.entry_type ?? "expense"}|${toCents(r.amount)}|${r.currency}|${normalise(r.merchant)}|${new Date(r.transaction_date).getTime()}`;
 
 export type RestorePlan = {
   total: number;
@@ -100,6 +104,9 @@ export function toInsertRows(records: RestoreRecord[]) {
     merchant: r.merchant,
     category: r.category,
     payment_method: r.payment_method ?? null,
+    entry_type: r.entry_type,
+    from_account: r.from_account ?? null,
+    to_account: r.to_account ?? null,
     raw_text: r.raw_text ?? null,
     source: r.source,
     transaction_date: new Date(r.transaction_date).toISOString(),

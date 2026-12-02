@@ -2,7 +2,7 @@
  * Pure spending calculations. Nothing here adds different currencies together:
  * callers pass rows that are already for one currency (see `splitByCurrency`).
  */
-import { CATEGORIES } from "@/lib/categories";
+import { CATEGORIES, type EntryType } from "@/lib/categories";
 import {
   addMonths, daysInMonth, dayKeyOf, monthKey, monthKeyOf, partsInZone, type YearMonth,
 } from "@/lib/dates";
@@ -17,7 +17,31 @@ export type ExpenseRow = {
   payment_method: string | null;
   source: string;
   transaction_date: string;
+  /** Missing on rows from before money-in existed: those are all spending. */
+  entry_type?: EntryType;
+  from_account?: string | null;
+  to_account?: string | null;
 };
+
+export const entryTypeOf = (r: Pick<ExpenseRow, "entry_type">): EntryType => r.entry_type ?? "expense";
+
+/** Only the rows that count as spending (not money received, not wallet top-ups). */
+export const spendingOnly = (rows: ExpenseRow[]): ExpenseRow[] => rows.filter((r) => entryTypeOf(r) === "expense");
+
+export type MoneyFlow = { spentCents: number; receivedCents: number; toppedUpCents: number; netCents: number };
+
+/** Spent vs received vs topped up for rows that are already in one currency. Net = received - spent. */
+export function moneyFlow(rows: ExpenseRow[]): MoneyFlow {
+  let spentCents = 0, receivedCents = 0, toppedUpCents = 0;
+  for (const r of rows) {
+    const c = toCents(r.amount);
+    const t = entryTypeOf(r);
+    if (t === "expense") spentCents += c;
+    else if (t === "income") receivedCents += c;
+    else toppedUpCents += c;
+  }
+  return { spentCents, receivedCents, toppedUpCents, netCents: receivedCents - spentCents };
+}
 
 export type BudgetRow = {
   id: string;

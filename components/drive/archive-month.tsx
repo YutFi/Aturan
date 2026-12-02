@@ -28,7 +28,7 @@ const STATE_LABEL = {
 export function ArchiveMonth({ row }: { row: MonthRow }) {
   const [state, action] = useActionState<BackupState, FormData>(backupMonthAction, { status: "idle" });
   return (
-    <li className="rounded-2xl border border-border bg-surface p-4">
+    <li className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{row.label}</h3>
         <StatusBadge label={STATE_LABEL[row.state]} />
@@ -42,7 +42,7 @@ export function ArchiveMonth({ row }: { row: MonthRow }) {
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {row.files.map((f) =>
             f.link ? (
-              <a key={f.kind} href={f.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-strong underline">
+              <a key={f.kind} href={f.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 px-1 text-accent-strong underline">
                 {f.kind} <ExternalLink size={13} aria-hidden="true" />
                 <span className="sr-only">(opens in Google Drive)</span>
               </a>
@@ -61,7 +61,7 @@ export function ArchiveMonth({ row }: { row: MonthRow }) {
         </form>
       )}
       {state.status !== "idle" && (
-        <p role={state.status === "ok" ? "status" : "alert"} className={`mt-2 text-sm ${state.status === "ok" ? "text-accent-strong" : "text-danger"}`}>{state.message}</p>
+        <p role={state.status === "ok" ? "status" : "alert"} className={`mt-2 text-sm ${state.status === "ok" ? "text-good" : "text-danger"}`}>{state.message}</p>
       )}
     </li>
   );

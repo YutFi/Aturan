@@ -7,7 +7,7 @@ describe("fixtures", () => {
     it(`${f.id}: ${f.label}`, () => {
       const r = parseTransaction(f.text, { source: f.source });
       expect(r.kind).toBe(f.expect.kind);
-      for (const key of ["amount", "currency", "merchant", "paymentMethod", "category", "confidence", "canAutoSave"] as const) {
+      for (const key of ["amount", "currency", "merchant", "paymentMethod", "category", "confidence", "canAutoSave", "entryType", "fromAccount", "toAccount"] as const) {
         if (key in f.expect) expect(r[key], key).toEqual(f.expect[key]);
       }
     });
@@ -137,7 +137,7 @@ describe("category detection", () => {
     expect(cat("Foodpanda")).toBe("Food & Drink");
     expect(cat("Grab")).toBe("Transport");
     expect(cat("Uber")).toBe("Transport");
-    expect(cat("Petronas")).toBe("Transport");
+    expect(cat("Petronas")).toBe("Fuel");
     expect(cat("Lotus's")).toBe("Groceries");
     expect(cat("AEON Big")).toBe("Groceries");
     expect(cat("Jaya Grocer")).toBe("Groceries");
@@ -153,6 +153,29 @@ describe("category detection", () => {
     expect(cat("Spotify")).toBe("Entertainment");
     expect(cat("GSC Cinema")).toBe("Entertainment");
     expect(cat("Steam")).toBe("Entertainment");
+  });
+  it("recognises Malaysian everyday merchants (synthetic messages)", () => {
+    expect(cat("Setel")).toBe("Fuel");
+    expect(cat("Shell Seksyen 7")).toBe("Fuel");
+    expect(cat("Petron Kajang")).toBe("Fuel");
+    expect(cat("PLUS Highway toll")).toBe("Tolls & Parking");
+    expect(cat("MBPJ parking")).toBe("Tolls & Parking");
+    expect(cat("JomPARKING")).toBe("Tolls & Parking");
+    expect(cat("GrabMart")).toBe("Groceries");
+    expect(cat("pandamart")).toBe("Groceries");
+    expect(cat("foodpanda")).toBe("Food & Drink");
+    expect(cat("GrabCar")).toBe("Transport");
+    expect(cat("Disney Plus")).toBe("Entertainment");
+  });
+  it("reads Setel, Touch 'n Go and foodpanda style messages", () => {
+    const setel = parseTransaction("Your Setel payment of RM60.00 at PETRONAS Seksyen 7 is successful.", { source: "Setel" });
+    expect(setel).toMatchObject({ kind: "transaction", amount: "60.00", currency: "MYR", category: "Fuel", paymentMethod: "Setel" });
+    const toll = parseTransaction("Touch 'n Go eWallet: You paid RM3.40 at PLUS Highway toll.");
+    expect(toll).toMatchObject({ kind: "transaction", amount: "3.40", category: "Tolls & Parking", paymentMethod: "Touch 'n Go eWallet" });
+    const topup = parseTransaction("Touch 'n Go eWallet: You have topped up RM50.00 into your wallet.");
+    expect(topup).toMatchObject({ kind: "topup", entryType: "topup", toAccount: "Touch 'n Go eWallet", canAutoSave: true });
+    const food = parseTransaction("foodpanda: You paid RM25.90 for your order from KFC Bangi.");
+    expect(food).toMatchObject({ kind: "transaction", amount: "25.90", category: "Food & Drink" });
   });
   it("keeps GrabFood out of Transport", () => {
     expect(cat("GrabFood")).toBe("Food & Drink");
@@ -186,10 +209,24 @@ describe("promotional filtering", () => {
 });
 
 describe("non-expense and unclear messages", () => {
-  it("never auto-saves incoming money", () => {
-    const r = parseTransaction("RM100.00 received from Test Person.");
-    expect(r.kind).toBe("not_expense");
-    expect(r.canAutoSave).toBe(false);
+  it("keeps incoming money apart from spending", () => {
+    const r = parseTransaction("RM100.00 received from Test Person.", { source: "Maybank Notification" });
+    expect(r).toMatchObject({ kind: "income", entryType: "income", amount: "100.00", fromAccount: "Test Person", toAccount: "Maybank", canAutoSave: true });
+  });
+  it("does not treat a prepaid top-up (no wallet named) as a wallet top-up or as income", () => {
+    const r = parseTransaction("RM10.00 top up to Maxis prepaid successful.");
+    expect(r.entryType).toBe("expense");
+    expect(r.category).toBe("Bills & Utilities");
+  });
+  it("reads a [Bank] label typed before the message as the source", () => {
+    const r = parseTransaction("[CIMB] RM250.00 received from TEST PERSON.", { source: "iOS Shortcut" });
+    expect(r).toMatchObject({ kind: "income", fromAccount: "TEST PERSON", toAccount: "CIMB" });
+    const withSource = parseTransaction("[CIMB] RM5.00 spent at TEST CAFE.", { source: "Maybank Notification" });
+    expect(withSource.fromAccount).toBe("Maybank");
+  });
+  it("records where spending came from and where it went", () => {
+    const r = parseTransaction("RM12.50 spent at TEST CAFE using card ending 1234.", { source: "Maybank Notification" });
+    expect(r).toMatchObject({ entryType: "expense", fromAccount: "Maybank", toAccount: "TEST CAFE" });
   });
   it("never auto-saves failed transactions", () => {
     expect(parseTransaction("Payment of RM10.00 to X failed.").canAutoSave).toBe(false);

@@ -17,6 +17,35 @@ test.describe("dashboard", () => {
     await expect(page.getByText("RM 50.79")).toHaveCount(0);
   });
 
+  test("keeps money received and top-ups apart from spending", async ({ page }) => {
+    await page.goto("/dashboard");
+    const flow = page.getByRole("region", { name: "Money in and out this month" });
+    await expect(flow).toBeVisible();
+    await expect(flow.getByText("RM 250.00")).toBeVisible();
+    await expect(flow.getByText("RM 50.00")).toBeVisible();
+    // Spending today is still only the two ringgit purchases: received money and top-ups never count.
+    await expect(page.getByText("RM 40.80").first()).toBeVisible();
+    await expect(page.getByText("+RM 250.00")).toBeVisible();
+    await expect(page.getByText("TEST PERSON → Maybank")).toBeVisible();
+    await expect(page.getByText("Maybank → Touch 'n Go eWallet")).toBeVisible();
+    await page.getByRole("radio", { name: "Top-ups" }).click();
+    await expect(page.getByText("Synthetic Cafe")).toHaveCount(0);
+    await expect(page.locator("li").getByText("Touch 'n Go eWallet").first()).toBeVisible();
+  });
+
+  test("adds money received from the sheet", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("dialog").getByRole("radio", { name: "Received" }).click();
+    await page.getByLabel("Amount").fill("75");
+    await page.getByLabel("Received from").fill("E2E Sender");
+    await page.getByLabel("Into account (optional)").fill("CIMB");
+    await page.locator("button[type=submit]", { hasText: "Add money received" }).click();
+    await expect(page.getByText("E2E Sender").first()).toBeVisible();
+    const saved = (await state()).expenses.find((e) => e.merchant === "E2E Sender");
+    expect(saved).toMatchObject({ entry_type: "income", from_account: "E2E Sender", to_account: "CIMB", category: "Other" });
+  });
+
   test("adds an expense from the sheet", async ({ page }) => {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -33,6 +62,61 @@ test.describe("dashboard", () => {
       await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
       expect(await noHorizontalOverflow(page)).toBe(true);
     }
+  });
+});
+
+test.describe("look and feel", () => {
+  test("shows the welcome splash on every open, then reveals the app", async ({ page }) => {
+    await page.goto("/dashboard");
+    const splash = page.getByTestId("splash");
+    await expect(splash).toHaveAttribute("data-hidden", "false");
+    await expect(splash).toHaveAttribute("data-hidden", "true", { timeout: 5000 });
+    await page.reload();
+    await expect(page.getByTestId("splash")).toHaveAttribute("data-hidden", "false");
+  });
+
+  test("the splash greets the user by name, and by first name from the email when none is saved", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("splash-greeting")).toContainText(/^(Good morning|Good afternoon|Good evening|Hello), Tester$/);
+    await page.evaluate(() => { localStorage.setItem("aturan-name", "Nur Aisyah"); localStorage.setItem("aturan-name-set", "1"); });
+    await page.reload();
+    await expect(page.getByTestId("splash-greeting")).toContainText(/, Nur Aisyah$/);
+  });
+
+  test("switches between light and dark and remembers the choice", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/dashboard");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("follows the phone's setting until a choice is made", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  });
+
+  test("asks to install the Shortcut until a message has arrived, and explains how", async ({ page }) => {
+    await page.goto("/dashboard");
+    const banner = page.getByRole("region", { name: "Install the Shortcut" });
+    await expect(banner).toBeVisible();
+    await banner.getByRole("button", { name: "Install now" }).click();
+    const dialog = page.getByRole("dialog", { name: "Install the Aturan Shortcut" });
+    await expect(dialog.getByRole("link", { name: /Add Shortcut to my iPhone/ })).toHaveAttribute("href", /^https:\/\/www\.icloud\.com\/shortcuts\//);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await banner.getByRole("button", { name: "Not now" }).click();
+    await expect(banner).toHaveCount(0);
+  });
+
+  test("the Setup page walks through four plain steps", async ({ page }) => {
+    await page.goto("/setup");
+    for (const heading of [/Step 1\. Install the Shortcut/, /Step 2\. Get your address and private key/, /Step 3\. Connect the Shortcut/, /Step 4\. Make it run by itself/]) {
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    }
+    expect(await noHorizontalOverflow(page)).toBe(true);
   });
 });
 

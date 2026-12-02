@@ -56,7 +56,7 @@ function BudgetCard({ item, onEdit }: { item: BudgetItem; onEdit: () => void }) 
   const state = p.exceeded ? "exceeded" : p.percent >= 80 ? "near" : "ok";
   const bar = state === "exceeded" ? "var(--danger)" : state === "near" ? "var(--warning)" : "var(--accent)";
   return (
-    <li className={`rounded-2xl border bg-surface p-4 ${state === "exceeded" ? "border-danger/50" : "border-border"}`}>
+    <li className={`card p-4 ${state === "exceeded" ? "!border-danger/50" : ""}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-semibold">{item.category === "Overall" ? "Overall" : item.category}</h3>

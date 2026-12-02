@@ -40,13 +40,14 @@ vi.mock("@/lib/supabase/admin", () => ({
         const dup = fake.expenses.find(
           (e) =>
             e.user_id === args.p_user_id && e.amount === args.p_amount && e.currency === args.p_currency &&
-            String(e.merchant).toLowerCase() === String(args.p_merchant).toLowerCase() &&
+            String(e.merchant).toLowerCase() === String(args.p_merchant).toLowerCase() && e.entry_type === args.p_entry_type &&
             Math.abs(Date.parse(String(e.transaction_date)) - at) <= 60_000,
         );
         if (dup) return { data: [{ result_status: "duplicate", expense_id: dup.id }], error: null };
         const row = { id: `exp-${fake.expenses.length + 1}`, user_id: args.p_user_id, amount: args.p_amount,
           currency: args.p_currency, merchant: args.p_merchant, category: args.p_category,
-          payment_method: args.p_payment_method, raw_text: args.p_raw_text, source: args.p_source, transaction_date: args.p_transaction_date };
+          payment_method: args.p_payment_method, raw_text: args.p_raw_text, source: args.p_source, transaction_date: args.p_transaction_date,
+          entry_type: args.p_entry_type, from_account: args.p_from_account, to_account: args.p_to_account };
         fake.expenses.push(row);
         return { data: [{ result_status: "created", expense_id: row.id }], error: null };
       }
@@ -166,7 +167,6 @@ describe("POST /api/ingest", () => {
     for (const raw_text of [
       "Your card was used at Test Shop.",
       "You spent $15.00 at Test Shop.",
-      "RM100.00 received from Test Person.",
       "Payment of RM10.00 to Test Shop was declined.",
     ]) {
       const res = await post({ ...valid, raw_text });
@@ -176,6 +176,17 @@ describe("POST /api/ingest", () => {
       expect(Array.isArray(json.reasons)).toBe(true);
     }
     expect(fake.expenses).toHaveLength(0);
+  });
+
+  it("saves money received and wallet top-ups as their own entry types, with from and to", async () => {
+    const income = await post({ ...valid, source: "Maybank Notification", raw_text: "RM100.00 received from Test Person." });
+    expect(income.status).toBe(201);
+    expect((await income.json()).expense).toMatchObject({ entry_type: "income", from_account: "Test Person", to_account: "Maybank" });
+
+    const topup = await post({ ...valid, source: "Touch 'n Go eWallet", raw_text: "You have topped up RM50.00 into your Touch 'n Go eWallet from Maybank." });
+    expect(topup.status).toBe(201);
+    expect((await topup.json()).expense).toMatchObject({ entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" });
+    expect(fake.expenses.map((e) => e.entry_type)).toEqual(["income", "topup"]);
   });
 
   it("returns a generic 500 when the database insert fails, without leaking details", async () => {

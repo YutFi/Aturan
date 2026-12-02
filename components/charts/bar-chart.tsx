@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 /** Vertical bar chart in plain SVG. Server-safe: no state, no browser APIs. */
 export type Bar = { label: string; value: number; tooltip: string; highlight?: boolean };
 
@@ -32,7 +34,7 @@ export function BarChart({
             <g key={`${b.label}-${i}`}>
               <title>{b.tooltip}</title>
               {h > 0 && (
-                <rect x={x} y={plotH - h} width={barW} height={h} rx={Math.min(4, barW / 2)} fill={b.highlight ? "var(--accent-strong)" : "var(--accent)"} opacity={b.highlight ? 1 : 0.8} />
+                <rect className="bar-grow" style={{ "--i": i } as CSSProperties} x={x} y={plotH - h} width={barW} height={h} rx={Math.min(4, barW / 2)} fill={b.highlight ? "var(--accent-strong)" : "var(--accent)"} opacity={b.highlight ? 1 : 0.8} />
               )}
               {i % labelEvery === 0 && (
                 <text x={i * slot + slot / 2} y={height - 5} textAnchor="middle" fontSize="10" fill="var(--muted)">{b.label}</text>

@@ -5,7 +5,7 @@ export function Notice({ tone, children }: { tone: "error" | "success" | "info";
     tone === "error"
       ? "border-danger/40 bg-danger/10 text-danger"
       : tone === "success"
-        ? "border-accent/40 bg-accent/10 text-accent-strong"
+        ? "border-good/40 bg-good/10 text-good"
         : "border-border bg-surface-2 text-muted";
   return (
     <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl border px-4 py-3 text-sm ${toneClass}`}>
