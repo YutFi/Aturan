@@ -7,7 +7,9 @@
  */
 import {
   UNKNOWN_MERCHANT,
+  WALLETS,
   type Category,
+  type EntryType,
   type PaymentMethod,
   type SupportedCurrency,
 } from "@/lib/categories";
@@ -15,8 +17,16 @@ import {
 export type Confidence = "high" | "medium" | "low";
 
 export type ParseResult = {
-  /** "transaction": looks like money leaving the account. "promotional": marketing. "not_expense": refund/credit/etc. "unrecognised": no usable amount. */
-  kind: "transaction" | "promotional" | "not_expense" | "unrecognised";
+  /**
+   * "transaction": money you spent. "income": money you received. "topup": money moved into your own wallet.
+   * "promotional": marketing. "not_expense": failed or cancelled. "unrecognised": no usable amount.
+   */
+  kind: "transaction" | "income" | "topup" | "promotional" | "not_expense" | "unrecognised";
+  /** What to store: spending, money received, or a wallet top-up. */
+  entryType: EntryType;
+  /** Where the money came from and where it went, when the message says. Never invented. */
+  fromAccount: string | null;
+  toAccount: string | null;
   /** Decimal string with 2 places (e.g. "1250.00"), or null if not found. IDR may have 0 decimals in the text but is still normalised to 2 places. */
   amount: string | null;
   currency: SupportedCurrency | null;
@@ -170,6 +180,7 @@ const MERCHANT_LEADS = [
   String.raw`transaction\s+at`,
   String.raw`charged\s+(?:by|at)`,
   String.raw`(?:used|spent|paid)\s+(?:on|for)\s+(?:a\s+)?purchase\s+at`,
+  String.raw`order(?:ed)?\s+from`,
   String.raw`at`,
   String.raw`merchant\s*:`,
   String.raw`to\s*:`,
@@ -229,6 +240,9 @@ function findPaymentMethod(text: string, source: string): PaymentMethod | null {
   if (/auto[\s-]?debit|standing instruction|direct debit/.test(t)) return "Auto-Debit";
   if (/\bgrab\s*pay\b/.test(t)) return "GrabPay";
   if (/touch\s*['’]?\s*n\s*['’]?\s*go|\btng\b|tng\s*ewallet/.test(t)) return "Touch 'n Go eWallet";
+  if (/\bsetel\b/.test(t)) return "Setel";
+  if (/\bboost\b/.test(t)) return "Boost";
+  if (/\bshopee\s*pay\b/.test(t)) return "ShopeePay";
   if (/\b(?:debit|credit)\s+card\b|\bcard\s+(?:ending|no\.?|number)|\bvisa\b|\bmastercard\b|\bamex\b|\bcard\b/.test(t)) return "Card";
   if (/\bduitnow\b|\bibg\b|\bgiro\b|\bfpx\b|instant transfer|fund transfer|bank transfer|\btransfer(?:red)?\b|\bfast\b transfer/.test(t)) return "Bank Transfer";
   return null;
@@ -241,8 +255,10 @@ function findPaymentMethod(text: string, source: string): PaymentMethod | null {
 const CATEGORY_KEYWORDS: Array<[Category, RegExp]> = [
   // Food first so "GrabFood" isn't read as Transport.
   ["Food & Drink", /\b(?:grab\s?food|food\s?panda|shopee\s?food|mcdonald'?s|mcd|kfc|starbucks|tealive|zus\s?coffee|chagee|secret recipe|subway|domino'?s|pizza hut|burger king|texas chicken|nando'?s|sushi king|oldtown|old town|marry? ?brown|baskin|coffee|kopi|cafe|caf[eé]|restaurant|restoran|bistro|kitchen|bakery|food|mamak|nasi|bubble tea|boba|dining|eatery)\b/i],
-  ["Groceries", /\b(?:lotus'?s|tesco|aeon(?! ?(?:cinema|credit))|jaya grocer|nsk|mydin|giant|cold storage|village grocer|econsave|speedmart|99 speedmart|ntuc|fairprice|sheng siong|giant|hero|grocer(?:y|ies)?|supermarket|hypermarket|pasar|mart)\b/i],
-  ["Transport", /\b(?:grab(?!\s?(?:food|pay|mart))|uber|gojek|bolt|indrive|airasia ride|petrol|petronas|shell|caltex|petron|bhp|esso|parking|park|rapid ?kl|mrt|lrt|ktm|ets|toll|plus highway|smart ?tag|taxi|bus|train|comfortdelgro|ez-?link|simplygo)\b/i],
+  ["Groceries", /\b(?:grab\s?mart|panda\s?mart|lotus'?s|tesco|aeon(?! ?(?:cinema|credit))|jaya grocer|nsk|mydin|giant|cold storage|village grocer|econsave|speedmart|99 speedmart|ntuc|fairprice|sheng siong|giant|hero|grocer(?:y|ies)?|supermarket|hypermarket|pasar|mart)\b/i],
+  ["Fuel", /\b(?:setel|petrol|petronas|petron|shell|caltex|bhp|esso|primax|ron ?9[5-7]|diesel|fuel|gas station|petrol station)\b/i],
+  ["Tolls & Parking", /\b(?:tolls?|plus ?(?:highway|expressway|malaysia)|smart ?tag|rfid|e-?pass|lpt2?|ldp|lde|kesas|nkve|sprint expressway|parking|car ?park|jom ?parking|flexi ?parking)\b/i],
+  ["Transport", /\b(?:grab(?:\s?(?:car|bike|taxi|share|ride|express))?(?!\s?(?:food|pay|mart))|uber|gojek|bolt|indrive|airasia ride|rapid ?kl|mrt|lrt|ktm|ets|taxi|bus|train|comfortdelgro|ez-?link|simplygo)\b/i],
   ["Bills & Utilities", /\b(?:tnb|tenaga|unifi|tm net|telekom|maxis|celcom|digi|celcomdigi|u ?mobile|yes 4g|time dotcom|astro|indah water|syabas|air selangor|water|electric(?:ity)?|utilit(?:y|ies)|insurance|takaful|prepaid|postpaid|reload|bill|singtel|starhub|m1|sp services)\b/i],
   ["Entertainment", /\b(?:netflix|spotify|disney\+?|disney plus|youtube premium|apple music|hbo|viu|iqiyi|cinema|gsc|tgv|mbo|golden screen|steam|playstation|psn|xbox|nintendo|concert|ticket(?:s)?|karaoke|bowling|game|games)\b/i],
   ["Shopping", /\b(?:shopee(?!\s?food)|lazada|ikea|zalora|uniqlo|h&m|zara|amazon|taobao|temu|shein|mr\.? ?diy|watsons|guardian|decathlon|courts|harvey norman|apple store|mall|store|shop|boutique)\b/i],
@@ -261,14 +277,58 @@ function categorise(merchant: string | null, text: string): Category {
 }
 
 // ---------------------------------------------------------------------------
+// Accounts (where the money came from / went to) and wallets
+// ---------------------------------------------------------------------------
+
+/** "Maybank Notification" -> "Maybank". Generic labels such as "iOS Shortcut" give nothing. */
+export function accountFromSource(source: string): string | null {
+  const cleaned = source
+    .replace(/\b(?:notifications?|sms|messages?|alerts?|ios shortcut|shortcuts?|manual|test)\b/gi, " ")
+    .replace(/[:\-–]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned.length >= 2 ? cleaned.slice(0, 100) : null;
+}
+
+/** The e-wallet named in the text or the notification source, if any. */
+function findWallet(text: string, source: string): string | null {
+  for (const w of WALLETS) if (w.re.test(text)) return w.label;
+  for (const w of WALLETS) if (w.re.test(source)) return w.label;
+  return null;
+}
+
+function walletOf(name: string | null): string | null {
+  if (!name) return null;
+  for (const w of WALLETS) if (w.re.test(name)) return w.label;
+  return null;
+}
+
+/** "received RM10 from AHMAD", "credited by X", "transfer from X" -> the sender. */
+function findSender(text: string): string | null {
+  const m = /(?:^|[\s,(])(?:received|credited|transfer(?:red)?|deposit(?:ed)?|payment|sent|incoming(?:\s+\w+)?)\s+(?:\S+\s+){0,4}?(?:from|by)\s+(.+)/i.exec(text)
+    ?? /(?:^|[\s,(])from\s+(.+)/i.exec(text);
+  return m ? cleanMerchant(m[1]) : null;
+}
+
+/** "...from Maybank" / "from your Maybank account" in a top-up message. */
+function findFundingAccount(text: string): string | null {
+  const m = /\bfrom\s+(?:your\s+)?(.+)/i.exec(text);
+  if (!m) return null;
+  const cleaned = cleanMerchant(m[1].replace(/\s+(?:account|acct|a\/c|card)\b.*/i, ""));
+  return cleaned && !/^(?:wallet|e-?wallet)$/i.test(cleaned) ? cleaned : null;
+}
+
+// ---------------------------------------------------------------------------
 // Promotional / debit / credit signals
 // ---------------------------------------------------------------------------
 
 const PROMO = /\b(?:win|winner|won|cashback|cash back|voucher|promo(?:tion)?|promo code|lucky draw|claim now|claim your|reward points?|bonus points?|redeem|limited time|exclusive offer|special offer|sign up|apply now|t&c apply|deal|deals|sale|giveaway|free gift)\b|\d+\s?%\s?off\b/i;
 
-const DEBIT = /\b(?:spent|paid|payment(?:\s+of|\s+to|\s+made|\s+successful)?|purchase[ds]?|debited|charged|deducted|withdrawn|withdrawal|transferred|transfer(?:\s+of|\s+to)|sent|transaction(?:\s+of|\s+at|\s+approved|\s+successful)|used\s+(?:at|for)|auto[\s-]?debit)\b/i;
+const DEBIT = /\b(?:reload(?:ed)?|top(?:ped)?[\s-]?up|spent|paid|payment(?:\s+of|\s+to|\s+made|\s+successful)?|purchase[ds]?|debited|charged|deducted|withdrawn|withdrawal|transferred|transfer(?:\s+of|\s+to)|sent|transaction(?:\s+of|\s+at|\s+approved|\s+successful)|used\s+(?:at|for)|auto[\s-]?debit)\b/i;
 
-const CREDIT = /\b(?:received|credited|refund(?:ed)?|reversal|reversed|cash ?back credited|incoming|deposit(?:ed)?|top[\s-]?up(?:ped)?\s+(?:to|into)\s+your|has been (?:added|credited))\b/i;
+const CREDIT = /\b(?:received|credited|refund(?:ed)?|reversal|reversed|cash ?back credited|incoming|deposit(?:ed)?|has been (?:added|credited))\b/i;
+
+const TOPUP = /\b(?:top(?:ped)?[\s-]?up|reload(?:ed)?)\b/i;
 
 const FAILED = /\b(?:declined|failed|unsuccessful|rejected|cancel(?:led|ed))\b/i;
 
@@ -340,9 +400,14 @@ function findDate(text: string, timeZone: string): { iso: string | null; hadTime
 // ---------------------------------------------------------------------------
 
 export function parseTransaction(rawText: string, options: ParseOptions = {}): ParseResult {
-  const source = options.source ?? "";
   const timeZone = options.timeZone ?? "Asia/Kuala_Lumpur";
-  const text = normaliseText(rawText);
+  // A label typed in square brackets before the message, e.g. "[Maybank] RM5 spent at...", says where it
+  // came from. It is used when the Shortcut did not already name the app or bank.
+  const normalised = normaliseText(rawText);
+  const tag = /^\[([^\]\n]{2,40})\]\s*/.exec(normalised);
+  const text = tag ? normalised.slice(tag[0].length) : normalised;
+  const givenSource = options.source ?? "";
+  const source = tag && accountFromSource(givenSource) === null ? tag[1].trim() : givenSource;
   const warnings: string[] = [];
 
   const isPromo = hasWord(text, PROMO);
@@ -394,13 +459,20 @@ export function parseTransaction(rawText: string, options: ParseOptions = {}): P
   if (date.iso && !date.hadTime) warnings.push("The message has a date but no time.");
 
   // --- classification ---
+  const wallet = findWallet(text, source);
+  const hasTopupVerb = TOPUP.test(text);
+  const merchantWallet = walletOf(merchantFound);
+  const toWalletByTransfer = merchantWallet !== null && /\b(?:transfer(?:red)?|duitnow|ibg|fpx)\b/i.test(text) && isDebit;
+  const sourceAccount = accountFromSource(source);
+
   let kind: ParseResult["kind"];
   if (isFailed) {
     kind = "not_expense";
     warnings.push("The message says the transaction failed or was cancelled.");
+  } else if ((hasTopupVerb && wallet) || toWalletByTransfer) {
+    kind = "topup";
   } else if (isCredit && !isDebit) {
-    kind = "not_expense";
-    warnings.push("This looks like money coming in (refund, credit or transfer received), not spending.");
+    kind = "income";
   } else if (isPromo && !isDebit) {
     kind = "promotional";
   } else if (!amount && !currency && candidates.length === 0) {
@@ -411,9 +483,46 @@ export function parseTransaction(rawText: string, options: ParseOptions = {}): P
     if (!isDebit) warnings.push("The message doesn't clearly say money was spent.");
   }
 
+  // --- what to store, and where the money came from / went to ---
+  let entryType: EntryType = "expense";
+  let outMerchant = merchant;
+  let outMerchantFound = merchantFound !== null;
+  let fromAccount: string | null = null;
+  let toAccount: string | null = null;
+  let outCategory: Category = category;
+
+  if (kind === "topup") {
+    entryType = "topup";
+    const target = merchantWallet ?? wallet;
+    toAccount = target;
+    const funding = findFundingAccount(text);
+    fromAccount = funding && !walletOf(funding) ? funding : sourceAccount && !walletOf(sourceAccount) ? sourceAccount : null;
+    outMerchant = target ?? "E-wallet top-up";
+    outMerchantFound = target !== null;
+    outCategory = "Other";
+    if (!fromAccount) warnings.push("The message doesn't say which account the top-up came from.");
+  } else if (kind === "income") {
+    entryType = "income";
+    const sender = findSender(text);
+    fromAccount = sender;
+    toAccount = walletOf(sourceAccount) ?? sourceAccount ?? wallet;
+    outMerchant = sender ?? "Money received";
+    outMerchantFound = sender !== null;
+    outCategory = "Other";
+    if (!sender) warnings.push("The message doesn't say who the money came from.");
+  } else {
+    fromAccount = sourceAccount ?? (paymentMethod ? paymentMethod : null);
+    toAccount = merchantFound;
+  }
+
   // --- confidence ---
+  const complete = amount !== null && currency !== null && !ambiguousAmount;
   let confidence: Confidence;
-  if (kind !== "transaction" || !amount || !currency || ambiguousAmount) {
+  if (!complete) {
+    confidence = "low";
+  } else if (kind === "topup" || kind === "income") {
+    confidence = "high";
+  } else if (kind !== "transaction") {
     confidence = "low";
   } else if (merchantFound && isDebit && !warnings.some((w) => w.startsWith('"$"'))) {
     confidence = "high";
@@ -421,16 +530,19 @@ export function parseTransaction(rawText: string, options: ParseOptions = {}): P
     confidence = "medium";
   }
 
-  const canAutoSave = kind === "transaction" && amount !== null && currency !== null && !ambiguousAmount && isDebit;
+  const canAutoSave = complete && ((kind === "transaction" && isDebit) || kind === "income" || kind === "topup");
 
   return {
     kind,
+    entryType,
+    fromAccount,
+    toAccount,
     amount,
     currency,
-    merchant,
-    merchantFound: merchantFound !== null,
-    paymentMethod,
-    category,
+    merchant: outMerchant,
+    merchantFound: outMerchantFound,
+    paymentMethod: kind === "topup" || kind === "income" ? null : paymentMethod,
+    category: outCategory,
     transactionDate: date.iso,
     confidence,
     warnings,

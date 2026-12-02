@@ -57,7 +57,7 @@ Sources: https://developers.google.com/workspace/drive/api/guides/api-specific-a
 
 - The Drive API itself is free. Each user's files count against **their own** Google storage (15 GB free, shared with Gmail and Photos).
 - Aturan will request only `drive.file`, which Google classes as **non-sensitive** and recommends for most apps. It lets Aturan see only the files Aturan created.
-- While the OAuth app's publishing status is **Testing**, Google issues refresh tokens that **expire in 7 days** for apps requesting Drive scopes (only apps limited to name, email and profile are exempt; source: https://developers.google.com/identity/protocols/oauth2). Set the status to **In production** so the connection lasts. A refresh token also stops working if the user revokes access or does not use it for six months. See `docs/GOOGLE_DRIVE_INTEGRATION.md` for the setup.
+- While the OAuth app's publishing status is **Testing**, Google issues refresh tokens that **expire in 7 days** for apps requesting Drive scopes (only apps limited to name, email and profile are exempt; source: https://developers.google.com/identity/protocols/oauth2). Publishing to **In production** needs a domain you own, which a free personal project may not have. So Aturan stays in **Testing** with the owner as a test user: the connection must be renewed about once a week (Settings shows a reconnect banner, and nothing is deleted while it is expired). A refresh token also stops working if the user revokes access or does not use it for six months. See `docs/GOOGLE_DRIVE_INTEGRATION.md` for the setup.
 - Vercel Cron runs at most **once per day** on Hobby, so Aturan also checks for missing months whenever the app is opened.
 
 ## Paid services deliberately avoided

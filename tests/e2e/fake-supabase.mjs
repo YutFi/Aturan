@@ -1,0 +1,158 @@
+// In-memory stand-in for the Supabase REST + auth endpoints Aturan uses, for end-to-end tests.
+// Synthetic data only. Never talks to a real Supabase project.
+import { createHash } from "node:crypto";
+import http from "node:http";
+
+const PORT = Number(process.env.FAKE_SUPABASE_PORT ?? 9998);
+const DAY = 86_400_000;
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+export const KNOWN_SECRET = `atr_${"a".repeat(64)}`;
+
+const iso = (daysAgo, hours = 0) => new Date(Date.now() - daysAgo * DAY - hours * 3_600_000).toISOString();
+const row = (n, amount, currency, merchant, category, pm, daysAgo, source = "iOS Shortcut") => ({
+  id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, amount, currency, merchant, category,
+  payment_method: pm, source, transaction_date: iso(daysAgo, n % 5),
+});
+
+function seed() {
+  return {
+    expenses: [
+      row(1, "25.90", "MYR", "Synthetic Cafe", "Food & Drink", "Card", 0),
+      row(2, "14.90", "MYR", "Demo Ride", "Transport", "GrabPay", 0),
+      row(3, "89.50", "MYR", "Sample Online Shop", "Shopping", "Card", 1),
+      row(4, "9.99", "USD", "Demo Streaming", "Entertainment", "Card", 1),
+      row(5, "42.30", "MYR", "Test Grocer", "Groceries", "Card", 2),
+      { ...row(6, "250.00", "MYR", "TEST PERSON", "Other", null, 0), entry_type: "income", from_account: "TEST PERSON", to_account: "Maybank" },
+      { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
+    ],
+    budgets: [{ id: "b1", category: "Overall", amount: "1500.00", currency: "MYR", period: "monthly" }],
+    log: [],
+    mode: { status: "connected", failedMonth: false },
+    secretUsed: 0,
+    rateLimited: false,
+  };
+}
+let db = seed();
+
+const run = (period, count, ago) => ({
+  period, status: "verified", expense_count: count,
+  files: ["pdf", "csv", "json"].reduce((o, k) => ({ ...o, [k]: { id: `${k}-${period}`, name: `Aturan_${k}_${period}`, md5: "x", bytes: 1, link: `https://drive.example.test/${k}-${period}` } }), {}),
+  summary: {}, error: null, attempts: 1, started_at: iso(ago), finished_at: iso(ago), verified_at: iso(ago),
+});
+
+function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("content-type", "application/json");
+  res.end(body === undefined ? "" : JSON.stringify(body));
+}
+
+function applyFilters(rows, query) {
+  let out = rows;
+  for (const [col, raw] of Object.entries(query)) {
+    if (["select", "order", "limit", "offset"].includes(col)) continue;
+    for (const cond of [].concat(raw)) {
+      const dot = cond.indexOf(".");
+      const op = cond.slice(0, dot);
+      const val = cond.slice(dot + 1);
+      out = out.filter((r) => {
+        const v = r[col];
+        if (op === "eq") return String(v) === val;
+        if (op === "gte") return String(v) >= val;
+        if (op === "lt") return String(v) < val;
+        if (op === "in") return val.replace(/[()]/g, "").split(",").includes(String(v));
+        return true;
+      });
+    }
+  }
+  return out;
+}
+
+const server = http.createServer((req, res) => {
+  let raw = "";
+  req.on("data", (d) => (raw += d));
+  req.on("end", () => {
+    const url = new URL(req.url, `http://localhost:${PORT}`);
+    const path = url.pathname;
+    const query = Object.fromEntries([...new Set(url.searchParams.keys())].map((k) => [k, url.searchParams.getAll(k).length > 1 ? url.searchParams.getAll(k) : url.searchParams.get(k)]));
+    const body = raw ? JSON.parse(raw) : null;
+    res.setHeader("access-control-allow-origin", "*");
+    res.setHeader("access-control-allow-headers", "*");
+    res.setHeader("access-control-allow-methods", "*");
+    if (req.method === "OPTIONS") return send(res, 204);
+
+    // test controls
+    if (path === "/__reset") { db = seed(); return send(res, 200, { ok: true }); }
+    if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
+    if (path === "/__state") return send(res, 200, { expenses: db.expenses, secretUsed: db.secretUsed });
+    if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
+
+    if (path.startsWith("/auth/v1/user")) {
+      return send(res, 200, { id: USER_ID, email: "tester@example.test", aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: iso(5) });
+    }
+    if (path.startsWith("/auth/v1/")) return send(res, 404, {});
+
+    if (path.startsWith("/rest/v1/rpc/")) {
+      const fn = path.slice("/rest/v1/rpc/".length);
+      switch (fn) {
+        case "webhook_secret_status": return send(res, 200, [{ has_secret: true, secret_hint: "aaaa", created_at: iso(2), last_used_at: null }]);
+        case "rotate_webhook_secret": return send(res, 200, KNOWN_SECRET);
+        case "resolve_webhook_secret": {
+          const ok = createHash("sha256").update(body.p_secret).digest("hex") === createHash("sha256").update(KNOWN_SECRET).digest("hex");
+          if (ok) db.secretUsed++;
+          return send(res, 200, ok ? USER_ID : null);
+        }
+        case "rate_limit_hit": return send(res, 200, !db.rateLimited);
+        case "ingest_expense": {
+          const dup = db.expenses.find((e) => e.amount === Number(body.p_amount).toFixed(2) && e.currency === body.p_currency && e.merchant.toLowerCase() === body.p_merchant.toLowerCase() && (e.entry_type ?? "expense") === (body.p_entry_type ?? "expense") && Math.abs(Date.parse(e.transaction_date) - Date.parse(body.p_transaction_date)) <= 60_000);
+          if (dup) return send(res, 200, [{ result_status: "duplicate", expense_id: dup.id }]);
+          const id = `00000000-0000-4000-8000-${String(900 + db.expenses.length).padStart(12, "0")}`;
+          db.expenses.push({ id, amount: Number(body.p_amount).toFixed(2), currency: body.p_currency, merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date, entry_type: body.p_entry_type ?? "expense", from_account: body.p_from_account ?? null, to_account: body.p_to_account ?? null });
+          return send(res, 200, [{ result_status: "created", expense_id: id }]);
+        }
+        case "drive_connection_status":
+          return send(res, 200, [{ is_connected: db.mode.status !== "none", status: db.mode.status === "none" ? null : db.mode.status, google_email: "tester@example.test", connected_at: iso(3), last_error: db.mode.status === "reconnect_required" ? "Google access was revoked or expired." : null }]);
+        case "retention_summary": return send(res, 200, [{ total_count: db.expenses.length, old_count: 4, old_archived_count: 4, archived_months: 2 }]);
+        case "backup_candidate_months": return send(res, 200, [{ period: "2026-08", expense_count: 12, unarchived_old: 12 }]);
+        default: return send(res, 200, null);
+      }
+    }
+
+    const table = path.slice("/rest/v1/".length);
+    if (table === "profiles") {
+      if (req.method === "PATCH") return send(res, 204);
+      return send(res, 200, { default_currency: "MYR", timezone: "Asia/Kuala_Lumpur" });
+    }
+    if (table === "backup_runs") {
+      return send(res, 200, [run("2026-10", 31, 31), run("2026-09", 28, 61), ...(db.mode.failedMonth ? [{ ...run("2026-07", 0, 100), status: "failed", files: {}, verified_at: null, error: "Your Google Drive storage is full. Free some space, then it will retry." }] : [])].filter((r) => applyFilters([r], query).length));
+    }
+    if (table === "cleanup_log") return send(res, 200, []);
+    if (table === "expenses" || table === "budgets") {
+      const list = table === "expenses" ? db.expenses : db.budgets;
+      if (req.method === "GET") {
+        let rows = applyFilters(list, query);
+        if (table === "expenses") rows = [...rows].sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+        const range = req.headers["range"];
+        if (range) { const [a, b] = range.split("-").map(Number); rows = rows.slice(a, b + 1); }
+        return send(res, 200, rows);
+      }
+      if (req.method === "POST") {
+        const items = [].concat(body);
+        const ignore = /ignore-duplicates/.test(req.headers.prefer ?? "");
+        const inserted = [];
+        for (const b of items) {
+          if (ignore && list.some((r) => r.id === b.id)) continue;
+          const r = { id: b.id ?? `n${Math.random().toString(36).slice(2, 9)}`, source: "Manual", payment_method: null, period: "monthly", ...b };
+          list.push(r);
+          inserted.push(r);
+        }
+        return send(res, 201, /return=representation/.test(req.headers.prefer ?? "") ? inserted : undefined);
+      }
+      const id = String(query.id ?? "").replace("eq.", "");
+      if (req.method === "PATCH") { const r = list.find((x) => x.id === id); if (r) Object.assign(r, body); return send(res, 204); }
+      if (req.method === "DELETE") { const i = list.findIndex((x) => x.id === id); if (i >= 0) list.splice(i, 1); return send(res, 204); }
+    }
+    return send(res, 404, {});
+  });
+});
+
+server.listen(PORT, "127.0.0.1", () => console.log(`fake supabase on ${PORT}`));

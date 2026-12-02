@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/dates";
-import type { BudgetRow, ExpenseRow } from "@/lib/stats";
+import { spendingOnly, type BudgetRow, type ExpenseRow } from "@/lib/stats";
 import type { createClient } from "@/lib/supabase/server";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -21,24 +21,35 @@ const PAGE = 1000;
 /** A personal tracker will not get near this; it only stops a runaway query. */
 const MAX_ROWS = 20000;
 
-export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date";
+export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date, entry_type, from_account, to_account";
 
-/** Loads expenses newest first, 1,000 rows at a time (the API's per-request cap). */
-export async function loadExpenses(
-  db: Db,
-  range?: { from?: string; to?: string },
-): Promise<{ rows: ExpenseRow[]; truncated: boolean; error: boolean }> {
+export type LoadedExpenses = {
+  /** Spending only. Every total, chart and budget uses this, so money received never inflates them. */
+  rows: ExpenseRow[];
+  /** Everything: spending, money received and wallet top-ups, for the list and the money-in summary. */
+  entries: ExpenseRow[];
+  truncated: boolean;
+  error: boolean;
+};
+
+/** Loads entries newest first, 1,000 rows at a time (the API's per-request cap). */
+export async function loadExpenses(db: Db, range?: { from?: string; to?: string }): Promise<LoadedExpenses> {
+  const all = await loadEntries(db, range);
+  return { ...all, rows: spendingOnly(all.entries) };
+}
+
+async function loadEntries(db: Db, range?: { from?: string; to?: string }): Promise<{ entries: ExpenseRow[]; truncated: boolean; error: boolean }> {
   const rows: ExpenseRow[] = [];
   for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
     let q = db.from("expenses").select(EXPENSE_COLUMNS).order("transaction_date", { ascending: false }).order("id");
     if (range?.from) q = q.gte("transaction_date", range.from);
     if (range?.to) q = q.lt("transaction_date", range.to);
     const { data, error } = await q.range(offset, offset + PAGE - 1);
-    if (error) return { rows, truncated: false, error: true };
+    if (error) return { entries: rows, truncated: false, error: true };
     rows.push(...(data as ExpenseRow[]));
-    if (data.length < PAGE) return { rows, truncated: false, error: false };
+    if (data.length < PAGE) return { entries: rows, truncated: false, error: false };
   }
-  return { rows, truncated: true, error: false };
+  return { entries: rows, truncated: true, error: false };
 }
 
 export async function loadBudgets(db: Db): Promise<{ rows: BudgetRow[]; error: boolean }> {

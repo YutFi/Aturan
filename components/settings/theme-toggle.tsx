@@ -9,9 +9,9 @@ const listeners = new Set<() => void>();
 function read(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY);
-    return v === "light" || v === "system" ? v : "dark";
+    return v === "light" || v === "dark" ? v : "system";
   } catch {
-    return "dark";
+    return "system";
   }
 }
 
@@ -25,7 +25,7 @@ export function ThemeToggle() {
   const choice = useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; },
     read,
-    () => "dark" as ThemeChoice,
+    () => "system" as ThemeChoice,
   );
 
   function pick(next: ThemeChoice) {
@@ -36,10 +36,10 @@ export function ThemeToggle() {
 
   return (
     <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
-      {(["dark", "light", "system"] as const).map((t) => (
+      {(["light", "dark", "system"] as const).map((t) => (
         <button
           key={t} type="button" role="radio" aria-checked={choice === t} onClick={() => pick(t)}
-          className={`h-12 rounded-xl border text-sm font-medium capitalize ${choice === t ? "border-accent bg-accent/10 text-accent-strong" : "border-border bg-surface-2 text-muted"}`}
+          className={`press h-12 rounded-xl border text-sm font-medium capitalize ${choice === t ? "border-accent bg-accent/10 text-accent-strong" : "border-border bg-surface-2 text-muted"}`}
         >
           {t}
         </button>

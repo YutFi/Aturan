@@ -12,20 +12,23 @@ export default function SetupPage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Setup</h1>
-        <p className="mt-1 text-sm text-muted">Connect your iPhone so bank and wallet notifications become expenses automatically.</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Setup</h1>
+        <p className="mt-1 text-sm text-muted">Follow the four steps below, one at a time. It takes about five minutes and you only do it once.</p>
       </header>
-      <Suspense fallback={<div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-surface" />}>
-        <Webhook />
-      </Suspense>
-      <Link href="/parser-test" className="flex min-h-14 items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 hover:border-accent/60">
+      <ShortcutGuide
+        stepTwo={
+          <Suspense fallback={<div aria-hidden="true" className="skeleton h-64 rounded-2xl" />}>
+            <Webhook />
+          </Suspense>
+        }
+      />
+      <Link href="/parser-test" className="card press flex min-h-14 items-center justify-between px-4 py-3 hover:border-accent/60">
         <span>
           <span className="block font-medium">Test the parser</span>
           <span className="block text-sm text-muted">Paste a synthetic notification and preview how it&apos;s read.</span>
         </span>
         <span aria-hidden="true" className="text-muted">→</span>
       </Link>
-      <ShortcutGuide />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
-import { CATEGORIES, CURRENCIES, PAYMENT_METHODS } from "@/lib/categories";
+import { CATEGORIES, CURRENCIES, ENTRY_TYPES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import type { ExpenseRow } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
 import { confirmedExpenseSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
@@ -31,6 +31,9 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
   const [merchant, setMerchant] = useState(expense?.merchant ?? "");
   const [category, setCategory] = useState(expense?.category ?? "Other");
   const [paymentMethod, setPaymentMethod] = useState(expense?.payment_method ?? "");
+  const [entryType, setEntryType] = useState<EntryType>(expense?.entry_type ?? "expense");
+  // The one account the person fills in: where the money came from (spent, top-up) or went to (received).
+  const [account, setAccount] = useState((expense?.entry_type === "income" ? expense.to_account : expense?.from_account) ?? "");
   const [date, setDate] = useState(toLocalInput(expense?.transaction_date));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -44,8 +47,11 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       amount: amount.trim(),
       currency,
       merchant,
-      category,
-      paymentMethod: paymentMethod || null,
+      category: entryType === "expense" ? category : "Other",
+      paymentMethod: entryType === "expense" ? paymentMethod || null : null,
+      entryType,
+      fromAccount: entryType === "income" ? merchant.trim() || null : account.trim() || null,
+      toAccount: entryType === "expense" ? merchant.trim() || null : entryType === "topup" ? merchant.trim() || null : account.trim() || null,
       transactionDate: Number.isNaN(when.getTime()) ? "" : when.toISOString(),
     });
     if (!parsed.success) {
@@ -63,6 +69,9 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       merchant: d.merchant,
       category: d.category,
       payment_method: d.paymentMethod,
+      entry_type: d.entryType,
+      from_account: d.fromAccount,
+      to_account: d.toAccount,
       transaction_date: d.transactionDate,
     };
     const supabase = createClient();
@@ -91,6 +100,20 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
+      <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 rounded-xl bg-surface-2 p-1">
+        {ENTRY_TYPES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={entryType === t}
+            onClick={() => setEntryType(t)}
+            className={`press h-10 rounded-lg text-sm font-medium ${entryType === t ? "bg-bg text-text shadow" : "text-muted"}`}
+          >
+            {ENTRY_TYPE_LABELS[t]}
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Labeled id={`${uid}-amount`} label="Amount" error={errors.amount}>
           <input id={`${uid}-amount`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={errors.amount ? true : undefined} className={inputClass} />
@@ -101,9 +124,13 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
           </select>
         </Labeled>
       </div>
-      <Labeled id={`${uid}-merchant`} label="Merchant" error={errors.merchant}>
+      <Labeled id={`${uid}-merchant`} label={entryType === "income" ? "Received from" : entryType === "topup" ? "Top-up to (wallet)" : "Merchant"} error={errors.merchant}>
         <input id={`${uid}-merchant`} autoComplete="off" maxLength={200} value={merchant} onChange={(e) => setMerchant(e.target.value)} aria-invalid={errors.merchant ? true : undefined} className={inputClass} />
       </Labeled>
+      <Labeled id={`${uid}-account`} label={entryType === "income" ? "Into account (optional)" : entryType === "topup" ? "From account (optional)" : "Paid from (optional)"} error={errors.fromAccount ?? errors.toAccount}>
+        <input id={`${uid}-account`} autoComplete="off" maxLength={100} value={account} onChange={(e) => setAccount(e.target.value)} placeholder="e.g. Maybank" className={inputClass} />
+      </Labeled>
+      {entryType === "expense" && (
       <div className="grid gap-4 sm:grid-cols-2">
         <Labeled id={`${uid}-category`} label="Category" error={errors.category}>
           <select id={`${uid}-category`} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
@@ -117,14 +144,15 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
           </select>
         </Labeled>
       </div>
+      )}
       <Labeled id={`${uid}-date`} label="Date and time" error={errors.transactionDate}>
         <input id={`${uid}-date`} type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={errors.transactionDate ? true : undefined} className={inputClass} />
       </Labeled>
 
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
 
-      <button type="submit" disabled={busy} className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-ink transition hover:bg-accent-strong disabled:opacity-60">
-        {busy ? "Saving…" : editing ? "Save changes" : "Add expense"}
+      <button type="submit" disabled={busy} className="press inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong disabled:opacity-60">
+        {busy ? "Saving…" : editing ? "Save changes" : entryType === "income" ? "Add money received" : entryType === "topup" ? "Add top-up" : "Add expense"}
       </button>
 
       {editing && (

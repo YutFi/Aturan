@@ -38,7 +38,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
           {!ok && <p role="alert" className="mt-2 text-sm text-warning">Your profile could not be loaded. Saving preferences may not work until the database migrations have run.</p>}
         </Panel>
         <Panel title="Preferences">
-          <ProfileForm currency={profile.default_currency} timeZone={profile.timezone} />
+          <ProfileForm currency={profile.default_currency} timeZone={profile.timezone} name={user.chosenName ?? ""} />
         </Panel>
         <Panel title="Appearance"><ThemeToggle /></Panel>
         <Panel title="Password"><PasswordForm /></Panel>

@@ -91,12 +91,12 @@ Restored records stay in Aturan for **60 days after the restore** before they ar
 
 ## Setup (one time, no installs, browser only)
 
-1. **Supabase (dev project)** → SQL editor → run `supabase/migrations/20261202020000_drive_backup.sql`.
+1. **Supabase (dev project)** → SQL editor → run `supabase/migrations/20261202020000_drive_backup.sql` and then `20261202030000_service_role_grants.sql`.
 2. **Google Cloud Console** (https://console.cloud.google.com), signed in with the Google account that owns the app:
    1. Create a project (for example "Aturan").
    2. *APIs & Services → Library* → enable **Google Drive API**.
    3. *Google Auth Platform* (OAuth consent screen): app name, support email, audience **External**. Under *Data access* add the scope `https://www.googleapis.com/auth/drive.file`.
-   4. **Publish the app** (*Audience → Publish app → In production*). While the status is *Testing*, Google gives refresh tokens a **7-day** lifetime for apps using Drive scopes, so backups would stop working every week and need reconnecting. `drive.file` is non-sensitive, so it does not need Google's sensitive-scope review, but Google may still show basic app information; check Google's page for your account.
+   4. **Keep the app in Testing** (*Audience → Add users*: add your own Google account as a test user). Publishing to *In production* needs a domain you own, so this project stays in Testing. Google gives refresh tokens a **7-day** lifetime in Testing, so you reconnect about once a week (Settings shows a banner). Nothing is deleted while the connection is expired.
    5. *Clients → Create client → Web application*. Add **Authorized redirect URIs**: `https://<your-production-domain>/api/google/callback` and the preview URL you test with, `https://<branch-preview-url>/api/google/callback`. Copy the client ID and secret.
 3. **Vercel → Project → Environment Variables** (Preview, and Production when it exists):
 

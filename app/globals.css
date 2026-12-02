@@ -1,34 +1,55 @@
 @import "tailwindcss";
 
-/* Aturan palette: dark charcoal/navy with emerald accents. Dark is the default look. */
+/*
+ * Aturan design tokens.
+ *
+ * Night: deep violet-black with a vivid purple accent.
+ * Day: soft lavender-white with a deeper purple accent.
+ * The look follows the phone's setting until the person picks Light or Dark in Settings or with the
+ * sun/moon button (see the inline script in app/layout.tsx, which also runs before first paint).
+ */
 :root {
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-2: #19212c;
-  --border: #243040;
-  --text: #e8edf3;
-  --muted: #8a97a8;
-  --accent: #10b981;
-  --accent-strong: #34d399;
-  --accent-ink: #04221a;
+  --bg: #0b0914;
+  --bg-glow: rgb(139 92 246 / 0.16);
+  --surface: #141122;
+  --surface-2: #1d1930;
+  --border: #2b2545;
+  --text: #f1edfb;
+  --muted: #9d95b8;
+  --accent: #8b5cf6;
+  --accent-strong: #b79cff;
+  --accent-ink: #ffffff;
+  --good: #7dd3ae;
   --danger: #f87171;
   --warning: #fbbf24;
+  --grad: linear-gradient(135deg, #8b5cf6 0%, #c026d3 100%);
+  --grad-text: linear-gradient(100deg, #c4b5fd 0%, #f0abfc 45%, #a78bfa 100%);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.65);
+  --shadow-lg: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+  --glow: 0 8px 28px -8px rgb(139 92 246 / 0.55);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
-/* Light theme. Applied with data-theme="light" on <html> (see the inline script in app/layout.tsx). */
 :root[data-theme="light"] {
-  --bg: #f5f7fa;
+  --bg: #f8f6fd;
+  --bg-glow: rgb(124 58 237 / 0.10);
   --surface: #ffffff;
-  --surface-2: #eef2f6;
-  --border: #d4dce6;
-  --text: #0f1720;
-  --muted: #566475;
-  --accent: #059669;
-  --accent-strong: #047857;
+  --surface-2: #f0ecfa;
+  --border: #e0d9f1;
+  --text: #1b1530;
+  --muted: #625a7d;
+  --accent: #6d28d9;
+  --accent-strong: #5b21b6;
   --accent-ink: #ffffff;
-  --danger: #c81e1e;
-  --warning: #a15c07;
+  --good: #1b7f55;
+  --danger: #c0262d;
+  --warning: #9a5b00;
+  --grad: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%);
+  --grad-text: linear-gradient(100deg, #5b21b6 0%, #c026d3 50%, #6d28d9 100%);
+  --shadow: 0 1px 2px rgb(60 30 120 / 0.05), 0 10px 28px -14px rgb(60 30 120 / 0.22);
+  --shadow-lg: 0 24px 60px -24px rgb(60 30 120 / 0.38);
+  --glow: 0 8px 24px -10px rgb(124 58 237 / 0.5);
   color-scheme: light;
 }
 
@@ -42,22 +63,31 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html {
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(60rem 28rem at 50% -12rem, var(--bg-glow), transparent 70%),
+    var(--bg);
+  background-repeat: no-repeat;
   color: var(--text);
   font-family: var(--font-sans);
   min-height: 100dvh;
+  transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
 }
+
+h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
 
 /* iPhone safe areas (used with viewport-fit=cover). */
 .safe-top { padding-top: max(env(safe-area-inset-top), 0.75rem); }
@@ -73,4 +103,225 @@ input, select, textarea { font-size: 16px; }
 :focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
+}
+
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* ------------------------------------------------------------------ surfaces */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+  transition: border-color 0.25s var(--ease), background-color 0.35s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+/* Money figures: even-width digits and the rounded display face. */
+.money {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ------------------------------------------------------------------ motion */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes sheet-pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Content eases in; --i staggers a list or a row of cards (set style={{ "--i": n }}). */
+.anim-rise {
+  animation: rise 0.55s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.anim-fade { animation: fade 0.4s var(--ease) both; }
+.anim-pop { animation: pop 0.45s var(--ease) both; }
+
+.bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow 0.7s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 14ms + 150ms);
+}
+
+/* Anything pressable gives a small, quick response. */
+.press { transition: transform 0.18s var(--ease), background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s; }
+.press:active { transform: scale(0.97); }
+
+.skeleton {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Sheets slide up on phones and pop in on larger screens. */
+dialog[open] { animation: sheet-up 0.38s var(--ease); }
+dialog[open]::backdrop { animation: fade 0.3s ease; }
+@media (min-width: 640px) {
+  dialog[open] { animation: sheet-pop 0.3s var(--ease); }
+}
+
+/* ------------------------------------------------------------------ splash */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg);
+  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), visibility 0s linear 0.6s;
+  /* If scripts never run, the splash still gets out of the way. */
+  animation: splash-failsafe 0.01s linear 5s forwards;
+}
+.splash[data-hidden="true"] { opacity: 0; transform: scale(1.04); visibility: hidden; pointer-events: none; }
+@keyframes splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  opacity: 0.55;
+  animation: float 9s ease-in-out infinite;
+}
+.orb-a { width: 18rem; height: 18rem; top: 8%; left: -4rem; background: #8b5cf6; }
+.orb-b { width: 16rem; height: 16rem; bottom: 6%; right: -3rem; background: #c026d3; animation-delay: -4s; }
+:root[data-theme="light"] .orb { opacity: 0.35; }
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(28px, -34px) scale(1.14); }
+}
+
+.splash-mark { animation: pop 0.8s var(--ease) 0.1s both; }
+.splash-ring {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  border: 2px dashed color-mix(in srgb, var(--accent-strong) 55%, transparent);
+  animation: spin 9s linear infinite, fade 0.6s ease 0.5s both;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.splash-title { font-size: clamp(3.25rem, 17vw, 5.5rem); line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
+.letter {
+  display: inline-block;
+  animation: letter-in 0.8s var(--ease) both, shine 5s linear 1.4s infinite;
+  animation-delay: calc(var(--i, 0) * 80ms + 350ms), 1.4s;
+}
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(0.7em) scale(0.5) rotate(-10deg); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.splash-greet { animation: rise 0.7s var(--ease) 1s both; }
+.splash-tag { animation: rise 0.7s var(--ease) 1.15s both; }
+.splash-line {
+  height: 3px;
+  width: 5rem;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  animation: fade 0.4s ease 1.2s both;
+}
+.splash-line::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: 3px;
+  background: var(--grad);
+  animation: splash-slide 1s var(--ease) 1.2s infinite;
+}
+@keyframes splash-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* ------------------------------------------------------------------ brand */
+
+/* The word "Aturan" in the brand gradient, slowly shimmering. */
+.wordmark {
+  background: var(--grad-text);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  animation: shine 6s linear infinite;
+}
+@keyframes shine { to { background-position: -220% 0; } }
+
+/* The logo's coin bobs and its ledger line glides in. */
+.logo-animated .logo-coin { transform-box: fill-box; transform-origin: center; animation: coin-bob 3.2s ease-in-out infinite; }
+.logo-animated .logo-rule { transform-box: fill-box; transform-origin: center; animation: rule-draw 0.9s var(--ease) 0.5s both; }
+@keyframes coin-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
+@keyframes rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Primary buttons carry the brand gradient and a soft glow. */
+button.bg-accent, a.bg-accent {
+  background-image: var(--grad);
+  box-shadow: var(--glow);
+  transition: transform 0.18s var(--ease), filter 0.2s, box-shadow 0.2s;
+}
+button.bg-accent:hover, a.bg-accent:hover { filter: brightness(1.1) saturate(1.05); }
+button.bg-accent:disabled { box-shadow: none; }
+
+/* Cards that can be tapped lift a little. */
+.lift { transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s; }
+.lift:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+
+/* A soft sheen sweeps over the hero figure once when it appears. */
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.12) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sheen 1.4s var(--ease) 0.8s 1 forwards;
+  pointer-events: none;
+}
+@keyframes sheen { to { transform: translateX(120%); } }
+
+/* People who ask their phone for less motion get no movement, only gentle fades. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .splash-line::after, .orb, .splash-ring { animation: none; }
+  .splash { animation-duration: 0.01ms !important; animation-delay: 5s !important; }
 }

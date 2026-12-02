@@ -32,8 +32,8 @@ export function PasswordForm() {
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field label="New password" name="password" type="password" autoComplete="new-password" error={errors.password} hint="At least 8 characters." />
       <Field label="Confirm new password" name="confirmPassword" type="password" autoComplete="new-password" error={errors.confirmPassword} />
-      <button type="submit" disabled={busy} className="h-12 w-full rounded-xl border border-border bg-surface-2 font-semibold disabled:opacity-60">{busy ? "Changing…" : "Change password"}</button>
-      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-accent-strong" : "text-danger"}`}>{message.text}</p>}
+      <button type="submit" disabled={busy} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-semibold disabled:opacity-60">{busy ? "Changing…" : "Change password"}</button>
+      {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-good" : "text-danger"}`}>{message.text}</p>}
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { LABEL_TONE, type DriveLabel } from "@/lib/backup/status";
 
 const tones = {
-  good: "border-accent/40 bg-accent/10 text-accent-strong",
+  good: "border-good/40 bg-good/10 text-good",
   warn: "border-warning/40 bg-warning/10 text-warning",
   bad: "border-danger/40 bg-danger/10 text-danger",
   neutral: "border-border bg-surface-2 text-muted",

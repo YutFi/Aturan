@@ -24,7 +24,7 @@ export function AppNav({ variant }: { variant: "top" | "bottom" }) {
             key={href}
             href={href}
             aria-current={isActive(href) ? "page" : undefined}
-            className={`rounded-lg px-3 py-2 text-sm transition ${isActive(href) ? "bg-surface-2 text-text" : "text-muted hover:text-text"}`}
+            className={`press rounded-lg px-3 py-2 text-sm font-medium ${isActive(href) ? "bg-surface-2 text-text" : "text-muted hover:text-text"}`}
           >
             {label}
           </Link>
@@ -34,20 +34,23 @@ export function AppNav({ variant }: { variant: "top" | "bottom" }) {
   }
 
   return (
-    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg/95 backdrop-blur md:hidden">
-      <ul className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5">
-        {items.map(({ href, label, icon: Icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              aria-current={isActive(href) ? "page" : undefined}
-              className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] ${isActive(href) ? "text-accent-strong" : "text-muted"}`}
-            >
-              <Icon size={22} aria-hidden="true" />
-              {label}
-            </Link>
-          </li>
-        ))}
+    <nav aria-label="Main" className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 md:hidden">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.75rem] border border-border bg-surface/85 p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-xl">
+        {items.map(({ href, label, icon: Icon }) => {
+          const active = isActive(href);
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`press flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[11px] font-medium ${active ? "bg-accent/15 text-accent-strong" : "text-muted"}`}
+              >
+                <Icon size={21} strokeWidth={active ? 2.4 : 1.9} aria-hidden="true" className={`transition-transform duration-300 ${active ? "-translate-y-px scale-110" : ""}`} />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
