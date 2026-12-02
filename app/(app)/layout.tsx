@@ -1,7 +1,13 @@
+import { Suspense } from "react";
+import { BackupCheck } from "@/components/drive/backup-check";
+import { DriveNotice } from "@/components/drive/drive-notice";
 import { AppNav } from "@/components/layout/app-nav";
 import { LogoMark } from "@/components/ui/logo";
 import { signOutAction } from "../login/actions";
 import { LogOut } from "lucide-react";
+
+// The on-open backup check can take a while when several months are waiting.
+export const maxDuration = 60;
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -21,6 +27,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </form>
         </div>
       </header>
+      <Suspense fallback={null}><DriveNotice /></Suspense>
+      <BackupCheck />
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 pt-6 pb-28 md:pb-10">{children}</main>
       <AppNav variant="bottom" />
     </div>

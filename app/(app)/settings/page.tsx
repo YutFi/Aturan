@@ -6,27 +6,30 @@ import { PasswordForm } from "@/components/settings/password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { Panel } from "@/components/dashboard/panel";
+import { DrivePanel } from "@/components/drive/drive-panel";
+import { loadDriveOverview } from "@/lib/backup/overview";
 import { requireUser } from "@/lib/auth";
 import { loadProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default function SettingsPage() {
+export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <Suspense fallback={<div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-surface" />}>
-        <SettingsContent />
+        <SettingsContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function SettingsContent() {
+async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const user = await requireUser();
   const supabase = await createClient();
-  const { profile, ok } = await loadProfile(supabase, user.id);
+  const [{ profile, ok }, overview, params] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams]);
+  const flash = typeof params.drive === "string" ? params.drive : undefined;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-4">
@@ -41,6 +44,7 @@ async function SettingsContent() {
         <Panel title="Password"><PasswordForm /></Panel>
       </div>
       <div className="space-y-4">
+        <Panel title="Google Drive backup"><DrivePanel overview={overview} timeZone={profile.timezone} flash={flash} /></Panel>
         <Panel title="Your data"><DataTools /></Panel>
         <section className="rounded-2xl border border-danger/40 bg-surface p-4 sm:p-5">
           <h2 className="mb-3 text-base font-semibold text-danger">Delete account</h2>

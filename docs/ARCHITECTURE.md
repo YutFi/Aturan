@@ -70,3 +70,12 @@ Set in `next.config.ts`: `X-Frame-Options: DENY`, `nosniff`, HSTS, a strict refe
 - `public/sw.js` is an **offline shell only**. Page navigations always go to the network and fall back to `/offline` when that fails. Only hashed build files (`/_next/static/`) and icons are cached. It never touches `/api/`, `/auth/`, non-GET requests or other origins (Supabase), and never stores a page, so no account data can be read from the phone's cache. `tests/unit/service-worker.test.ts` runs the file in a sandbox and checks these rules.
 - `components/pwa/register-sw.tsx` registers it in production builds only. `next.config.ts` serves `sw.js` with `no-cache` so updates are picked up.
 - Offline writes are not queued: adding data needs a connection. Installing and Shortcut set-up are described in `IOS_SHORTCUTS.md`.
+
+## Google Drive backup and retention (Phase 6)
+Full description: [GOOGLE_DRIVE_INTEGRATION.md](GOOGLE_DRIVE_INTEGRATION.md). In short:
+- `supabase/migrations/20261202020000_drive_backup.sql` adds the encrypted Google connection (`private.google_connections`), per-month `backup_runs`, the verified-archive register (`private.archived_expenses`), `cleanup_log`, and the only retention delete path, `purge_archived_expenses()`, which refuses any row without a verified archive entry for the same version.
+- `lib/backup/engine.ts` (backup, verify, cleanup, per-user run) depends only on small interfaces (`BackupStore`, `DriveApi`), so all failure paths are tested with fakes. `lib/backup/supabase-store.ts` is the real database implementation.
+- `lib/drive/*`: AES-256-GCM token encryption, OAuth with PKCE over plain `fetch`, and a minimal Drive v3 client. `lib/backup/{report,pdf,bundle,restore,status}.ts` build the PDF (hand-written, no dependency), CSV and JSON, parse restores and label status.
+- Routes: `/api/google/connect`, `/api/google/callback`, `/api/cron/backup` (bearer `CRON_SECRET`). Server actions: `settings/drive-actions.ts` (check, disconnect), `archive/actions.ts` (generate month, restore). Pages: Settings panel and `/archive`.
+- `<BackupCheck />` runs the missing-month check when the app opens (every 6 hours per device at most), because Vercel Hobby cron can only run once a day.
+
