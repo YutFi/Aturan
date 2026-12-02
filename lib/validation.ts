@@ -57,3 +57,42 @@ export function safeNextPath(value: unknown, fallback = "/dashboard"): string {
   if (/[\r\n]/.test(value)) return fallback;
   return value;
 }
+
+// ---------------------------------------------------------------------------
+// Transaction ingestion and expense forms
+// ---------------------------------------------------------------------------
+
+import { CATEGORIES, CURRENCIES, PAYMENT_METHODS } from "@/lib/categories";
+
+/** Largest request body the ingestion API reads, in bytes. A notification is a few hundred bytes. */
+export const MAX_INGEST_BODY_BYTES = 8 * 1024;
+export const MAX_RAW_TEXT_CHARS = 2000;
+
+export const ingestPayloadSchema = z.object({
+  webhook_secret: z.string().trim().min(8).max(200),
+  raw_text: z.string().trim().min(1).max(MAX_RAW_TEXT_CHARS),
+  source: z.string().trim().min(1).max(100).default("iOS Shortcut"),
+});
+export type IngestPayload = z.infer<typeof ingestPayloadSchema>;
+
+export const parserTestPayloadSchema = z.object({
+  raw_text: z.string().trim().min(1, "Paste a message to test.").max(MAX_RAW_TEXT_CHARS),
+  source: z.string().trim().max(100).default(""),
+});
+
+const amountString = z
+  .string()
+  .trim()
+  .regex(/^\d{1,10}(\.\d{1,2})?$/, "Enter an amount like 12.50.")
+  .refine((v) => Number(v) > 0, "Amount must be more than zero.");
+
+/** An expense as confirmed or corrected by a person (used before saving a parser preview). */
+export const confirmedExpenseSchema = z.object({
+  amount: amountString,
+  currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  merchant: z.string().trim().min(1, "Enter a merchant.").max(200),
+  category: z.enum(CATEGORIES),
+  paymentMethod: z.enum(PAYMENT_METHODS).nullable(),
+  transactionDate: z.iso.datetime({ offset: true, error: "Enter a valid date and time." }),
+});
+export type ConfirmedExpense = z.infer<typeof confirmedExpenseSchema>;
