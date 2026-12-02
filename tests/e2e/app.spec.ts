@@ -111,9 +111,9 @@ test.describe("look and feel", () => {
     await expect(banner).toHaveCount(0);
   });
 
-  test("the Setup page walks through four plain steps", async ({ page }) => {
+  test("the Setup page walks through five plain steps", async ({ page }) => {
     await page.goto("/setup");
-    for (const heading of [/Step 1\. Install the Shortcut/, /Step 2\. Get your address and private key/, /Step 3\. Connect the Shortcut/, /Step 4\. Make it run by itself/]) {
+    for (const heading of [/Step 1\. Install the Shortcut/, /Step 2\. Get your address and private key/, /Step 3\. Connect the Shortcut/, /Step 4\. Make it run by itself/, /Step 5\. Keep a safe copy in Google Drive/]) {
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     }
     expect(await noHorizontalOverflow(page)).toBe(true);
