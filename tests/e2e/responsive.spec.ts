@@ -115,7 +115,7 @@ for (const phone of IPHONES) {
     test("the add-expense sheet fits and can be scrolled to its Save button", async ({ page }) => {
       await page.goto("/dashboard");
       await settle(page);
-      await page.getByRole("button", { name: /add/i }).first().click();
+      await page.getByRole("button", { name: "Add", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
       await page.waitForTimeout(500);
