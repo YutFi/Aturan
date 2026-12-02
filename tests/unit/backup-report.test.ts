@@ -79,8 +79,13 @@ describe("monthly report", () => {
   });
 
   it("names and folders follow the spec", () => {
-    expect(fileNamesFor("2026-10")).toEqual({ pdf: "Aturan_Report_2026-10.pdf", csv: "Aturan_Transactions_2026-10.csv", json: "Aturan_Backup_2026-10.json" });
-    expect(folderPathFor(ym)).toEqual(["Aturan", "Monthly Reports", "2026", "October"]);
+    expect(fileNamesFor("2026-10")).toEqual({
+      pdf: "Aturan_Report_2026-10-01_to_2026-10-31.pdf",
+      csv: "Aturan_Transactions_2026-10-01_to_2026-10-31.csv",
+      json: "Aturan_Backup_2026-10-01_to_2026-10-31.json",
+    });
+    expect(fileNamesFor("2028-02").json).toBe("Aturan_Backup_2028-02-01_to_2028-02-29.json"); // leap year
+    expect(folderPathFor(ym)).toEqual(["Aturan Archive", "2026"]);
     expect(parsePeriod("2026-13")).toBeNull();
     expect(buildBackupJson({ ym, timezone: TZ, expenses: [], budgets: [], generatedAt: "x" }).expense_count).toBe(0);
   });

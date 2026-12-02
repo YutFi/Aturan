@@ -46,7 +46,7 @@ export function parseArchive(text: string): ParsedArchive {
     return { ok: false, error: "This is not a valid JSON file." };
   }
   const head = archiveSchema.safeParse(json);
-  if (!head.success) return { ok: false, error: "This is not an Aturan monthly backup (Aturan_Backup_YYYY-MM.json)." };
+  if (!head.success) return { ok: false, error: "This is not an Aturan monthly backup (Aturan_Backup_…json)." };
   const records: RestoreRecord[] = [];
   let invalid = 0;
   const seen = new Set<string>();

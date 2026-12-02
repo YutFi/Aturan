@@ -13,13 +13,16 @@ Aturan keeps **60 days** of transactions in its database and saves everything ol
 ## Files saved to the user's Drive
 
 ```
-Aturan/Monthly Reports/<year>/<Month>/
-  Aturan_Report_YYYY-MM.pdf         summary, by category and payment method, top merchants,
-                                    daily trend, budgets, comparison with earlier months
-  Aturan_Transactions_YYYY-MM.csv   one line per transaction (formula-safe)
-  Aturan_Backup_YYYY-MM.json        full records, used by Restore
+Aturan Archive/<year>/
+  Aturan_Report_<from>_to_<to>.pdf         summary, by category and payment method, top merchants,
+                                           daily trend, budgets, comparison with earlier months
+  Aturan_Transactions_<from>_to_<to>.csv   one line per transaction (formula-safe)
+  Aturan_Backup_<from>_to_<to>.json        full records, used by Restore
+
+  e.g. Aturan_Backup_2026-09-01_to_2026-09-30.json
 ```
 
+- The folder is created automatically in each user's own Drive on their first backup. File names show the first and last day each file covers.
 - Months use the user's own time zone (default `Asia/Kuala_Lumpur`).
 - Amounts in different currencies are never added together; each currency has its own section.
 - Files are created with Drive's default privacy: **private to the user**. Aturan never sets sharing permissions.

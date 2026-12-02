@@ -36,16 +36,16 @@ beforeEach(() => {
 });
 
 describe("backupMonth", () => {
-  it("uploads PDF, CSV and JSON into Aturan/Monthly Reports/<year>/<Month> and verifies them", async () => {
+  it("uploads PDF, CSV and JSON into Aturan Archive/<year> with date-range names and verifies them", async () => {
     const r = await backupMonth(makeDeps(store, drive, now), A, "2026-09");
     expect(r).toEqual({ period: "2026-09", status: "verified", expenseCount: 2 });
-    expect([...drive.folders.keys()]).toContain("Aturan/Monthly Reports/2026/September");
+    expect([...drive.folders.keys()]).toContain("Aturan Archive/2026");
     const names = [...drive.files.values()].map((f) => f.file.name).sort();
-    expect(names).toEqual(["Aturan_Backup_2026-09.json", "Aturan_Report_2026-09.pdf", "Aturan_Transactions_2026-09.csv"]);
+    expect(names).toEqual(["Aturan_Backup_2026-09-01_to_2026-09-30.json", "Aturan_Report_2026-09-01_to_2026-09-30.pdf", "Aturan_Transactions_2026-09-01_to_2026-09-30.csv"]);
     const run = store.runs.get(`${A}|2026-09`)!;
     expect(run.status).toBe("verified");
     expect(run.summary).toEqual({ MYR: 5250 });
-    expect(run.files.pdf?.name).toBe("Aturan_Report_2026-09.pdf");
+    expect(run.files.pdf?.name).toBe("Aturan_Report_2026-09-01_to_2026-09-30.pdf");
   });
 
   it("never mixes another user's records into a backup", async () => {

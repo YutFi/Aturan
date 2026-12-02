@@ -55,7 +55,7 @@ function form(values: Record<string, string | File>) {
 function backupFile() {
   const rows = [expense("u", "2026-09-10T04:00:00Z"), expense("u", "2026-09-11T05:00:00Z", { merchant: "Other Shop", amount: "7.25" })].map(({ user_id: _u, ...r }) => { void _u; return r; });
   const b = buildReportBundle({ ym: { year: 2026, month: 9 }, timezone: "Asia/Kuala_Lumpur", expenses: rows, budgets: [], previous: {}, generatedAt: "2026-12-02T00:00:00Z", preferredCurrency: "MYR" });
-  return { file: new File([b.jsonBytes as BlobPart], "Aturan_Backup_2026-09.json", { type: "application/json" }), rows };
+  return { file: new File([b.jsonBytes as BlobPart], "Aturan_Backup_2026-09-01_to_2026-09-30.json", { type: "application/json" }), rows };
 }
 
 beforeEach(() => {

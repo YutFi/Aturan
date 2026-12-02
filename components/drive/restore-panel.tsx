@@ -28,7 +28,7 @@ export function RestorePanel({ options }: { options: Option[] }) {
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="radio" name="source" value="file" checked={source === "file"} onChange={() => setSource("file")} />
-          A file from my device (Aturan_Backup_YYYY-MM.json)
+          A file from my device (Aturan_Backup_…json)
         </label>
       </fieldset>
 

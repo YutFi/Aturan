@@ -24,7 +24,7 @@ export default function ArchivePage() {
     <div className="space-y-5">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Monthly Archive</h1>
-        <p className="mt-1 text-sm text-muted">Your reports and backups in your own Google Drive, in Aturan / Monthly Reports.</p>
+        <p className="mt-1 text-sm text-muted">Your reports and backups in your own Google Drive, in the “Aturan Archive” folder.</p>
       </header>
       <Suspense fallback={<div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-surface" />}>
         <Archive />

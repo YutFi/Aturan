@@ -47,16 +47,26 @@ export const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ] as const;
 
-/** Aturan/Monthly Reports/<year>/<Month> */
+/** "Aturan Archive/<year>" in the user's own Drive (created automatically on the first backup). */
 export function folderPathFor(ym: YearMonth): string[] {
-  return ["Aturan", "Monthly Reports", String(ym.year), MONTH_NAMES[ym.month - 1]];
+  return ["Aturan Archive", String(ym.year)];
 }
 
+/** "2026-09" -> "2026-09-01_to_2026-09-30": the first and last day the file covers. */
+export function periodRange(period: string): string {
+  const ym = parsePeriod(period);
+  if (!ym) return period;
+  const last = new Date(Date.UTC(ym.year, ym.month, 0)).getUTCDate();
+  return `${period}-01_to_${period}-${String(last).padStart(2, "0")}`;
+}
+
+/** File names carry the date range they cover, e.g. Aturan_Backup_2026-09-01_to_2026-09-30.json */
 export function fileNamesFor(period: string) {
+  const range = periodRange(period);
   return {
-    pdf: `Aturan_Report_${period}.pdf`,
-    csv: `Aturan_Transactions_${period}.csv`,
-    json: `Aturan_Backup_${period}.json`,
+    pdf: `Aturan_Report_${range}.pdf`,
+    csv: `Aturan_Transactions_${range}.csv`,
+    json: `Aturan_Backup_${range}.json`,
   };
 }
 
