@@ -23,10 +23,22 @@ iOS has **no** automation trigger for "any app notification arrived", so Aturan 
 
 The Transaction trigger passes the merchant and amount to the Shortcut as variables. Which fields appear, and how the amount is written (with or without a currency symbol), depends on your iOS version and bank, so **check your own result with the Test step in section 4** and adjust the text accordingly.
 
-## 3. Build the Shortcut
+## 3. Add the Shortcut
+### Easy way: the ready-made template
+The Setup page has an **Add Shortcut to my iPhone** button that opens a shared copy of **Aturan Send**. It contains no secret. On your iPhone, with Setup open in Safari:
+1. Copy your **endpoint** (Setup, step 1) and generate and copy your **secret** (step 2).
+2. Tap **Add Shortcut to my iPhone**. The Shortcuts app opens. Tap **Set Up Shortcut**.
+3. It asks for the **endpoint** and the **secret**. Paste each, replacing the `PASTE-SECRET-HERE` placeholder, then tap **Add Shortcut**.
+4. Test it (section 4). If it never asked for the endpoint and secret, open Aturan Send, tap the **Get contents of** step and fill in the URL and the `webhook_secret` field by hand.
+5. Create the automation in section 3b.
+
+Each person must do this on their own phone with their own secret: iOS doesn't let a website create Shortcuts or automations for you.
+
+### Or build it yourself
+
 Build one reusable shortcut called **Aturan Send** that sends any text to Aturan, then let your automations call it.
 
-### 3a. Aturan Send
+#### 3a. Aturan Send
 1. Shortcuts tab → **+**, and name it `Aturan Send`.
 2. Add **Get Contents of URL**:
    - URL: the endpoint shown on the **Setup** page (`https://<your-address>/api/ingest`). Use your **production** address once you have one.
@@ -36,7 +48,7 @@ Build one reusable shortcut called **Aturan Send** that sends any text to Aturan
 3. Add **Get Dictionary Value** for `status` from **Contents of URL**, then **Show Notification** with it.
 4. In the shortcut's details, turn on **Show in Share Sheet** (Text), so you can test by sharing text to it.
 
-### 3b. Automations that call it
+#### 3b. Automations that call it
 In the **Automation** tab create a **Personal Automation**, choose **Run Immediately** (if it asks for confirmation each time, switch from "Ask Before Running"), and add **Run Shortcut → Aturan Send**:
 - **Apple Pay:** trigger **Transaction**, pick your cards. First add a **Text** action: type `Purchase of RM`, insert the **Amount**, type ` at `, insert the **Merchant**, type ` using Apple Pay.` Use that Text as the input to Run Shortcut. If your Amount already includes a currency symbol such as `RM`, leave out the `RM` you typed; use `S$` for Singapore dollars. A bare `$` is ambiguous and is not saved automatically.
 - **SMS:** trigger **Message** (a sender, or **Message Contains** such as `spent`). Use the **Message** as the input to Run Shortcut.

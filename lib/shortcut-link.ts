@@ -1,8 +1,11 @@
 /**
- * Optional link to a shared Aturan Shortcut (an iCloud share link), set in NEXT_PUBLIC_SHORTCUT_URL.
- * Only real iCloud Shortcuts links are accepted, so a typo or a bad value can never turn the
- * "Add Shortcut" button into a link to somewhere else.
+ * The iCloud share link of the Aturan Send shortcut template. It contains no secret: the template
+ * asks each person for the endpoint and their own webhook secret when they add it.
+ * NEXT_PUBLIC_SHORTCUT_URL can override it. Only real iCloud Shortcuts links are accepted, so a typo
+ * or a bad value can never turn the "Add Shortcut" button into a link to somewhere else.
  */
+export const DEFAULT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/898064736a1045df852c45d63b7e2963";
+
 export function parseShortcutUrl(value: string | undefined | null): string | null {
   if (!value) return null;
   try {
@@ -16,5 +19,5 @@ export function parseShortcutUrl(value: string | undefined | null): string | nul
 }
 
 export function getShortcutUrl(): string | null {
-  return parseShortcutUrl(process.env.NEXT_PUBLIC_SHORTCUT_URL);
+  return parseShortcutUrl(process.env.NEXT_PUBLIC_SHORTCUT_URL) ?? parseShortcutUrl(DEFAULT_SHORTCUT_URL);
 }
