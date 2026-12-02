@@ -4,7 +4,7 @@ All steps are in a web browser. Cost stays RM0: do not add a card anywhere. See 
 
 ## 1. Create the production database
 1. Supabase dashboard → **New project** → name `aturan-prod`, Free plan, Singapore.
-2. **SQL Editor** → run every file in `supabase/migrations/` **in filename order** (all three, including `20261202030000_service_role_grants.sql`). Each must say "Success".
+2. **SQL Editor** → run every file in `supabase/migrations/` **in filename order** (all four, including `20261202030000_service_role_grants.sql`). Each must say "Success".
 3. **Authentication → URL Configuration**: Site URL = your production URL; Redirect URLs = production URL followed by `/**`.
 4. **Project Settings → API Keys**: copy the URL, the publishable key and the secret key.
 
