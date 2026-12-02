@@ -42,6 +42,13 @@ Create a shortcut with these actions (names are as they appear in the Shortcuts 
 
 Then in the **Automation** tab, create a **Personal Automation** with the trigger from section 2, set it to **Run Immediately**, and make it run your shortcut. If it asks for confirmation each time, switch from "Ask Before Running" to "Run Immediately".
 
+### Optional: share the Shortcut as a one-tap template
+A website can't create a Shortcut on your iPhone, but it can link to one. To offer an "Add Shortcut" button on the Setup page:
+1. Build the Shortcut as above, but leave the endpoint and secret empty.
+2. In the Shortcut's settings, open **Setup** and add **Import Questions** for the endpoint and the secret, so whoever adds it is asked for them and none are stored in the shared copy.
+3. Tap **Share → Copy iCloud Link** and set that link as `NEXT_PUBLIC_SHORTCUT_URL` in Vercel (see `DEPLOYMENT.md`). The button appears on Setup after the next deploy.
+4. The automation (Apple Pay or Message trigger) can't be shared; each person still creates it once in the Automation tab.
+
 ### Keep the secret secret
 - The secret lives inside the Shortcut. **Don't share the Shortcut** (a shared link includes the secret) and don't post screenshots of it.
 - If it leaks, open **Setup → Rotate secret**, then update the Shortcut. The old secret stops working immediately.

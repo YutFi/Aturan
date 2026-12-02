@@ -32,6 +32,7 @@ Preview URLs are reachable by anyone who has the link unless Vercel Authenticati
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | dev publishable key | prod publishable key |
 | `SUPABASE_SECRET_KEY` | dev secret key | prod secret key |
 | `NEXT_PUBLIC_APP_URL` | *(leave empty)* | `https://<your-production-domain>` |
+| `NEXT_PUBLIC_SHORTCUT_URL` (optional) | *(leave empty)* | iCloud share link of your Shortcut template; adds an "Add Shortcut" button on Setup |
 
 4. Redeploy so the variables take effect. Each pushed branch gets its own HTTPS preview URL, shown on the pull request and in the Vercel dashboard. Open that URL in Safari on your iPhone.
 
