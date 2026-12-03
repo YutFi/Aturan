@@ -59,6 +59,13 @@ describe("finding repeating payments", () => {
     expect(detectRecurring(rows, TZ, "2026-12-01")).toEqual([]);
   });
 
+  it("needs three payments before calling everyday spending a bill", () => {
+    const two = [pay("Demo Kopitiam", "38.50", "2026-10-02", { category: "Food & Drink" }), pay("Demo Kopitiam", "38.50", "2026-11-02", { category: "Food & Drink" })];
+    expect(detectRecurring(two, TZ, "2026-11-20")).toEqual([]);
+    const three = [pay("Demo Kopitiam", "38.50", "2026-09-02", { category: "Food & Drink" }), ...two];
+    expect(detectRecurring(three, TZ, "2026-11-20")).toHaveLength(1);
+  });
+
   it("does not count two payments on the same day as two months", () => {
     const rows = [pay("Demo Stream", "39.90", "2026-10-03"), pay("Demo Stream", "39.90", "2026-11-03"), pay("Demo Stream", "39.90", "2026-11-03")];
     expect(detectRecurring(rows, TZ, "2026-11-20")[0]).toMatchObject({ count: 2 });

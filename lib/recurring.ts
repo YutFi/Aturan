@@ -79,6 +79,11 @@ const PERIOD_DAYS: Record<Frequency, { min: number; max: number }> = {
 const EARLY_WINDOW: Record<Frequency, number> = { weekly: 2, monthly: 7, yearly: 21 };
 /** How long after a missed due date we still think the bill is alive (for suggestions). */
 const GRACE_DAYS: Record<Frequency, number> = { weekly: 4, monthly: 12, yearly: 30 };
+/**
+ * Everyday spending that often lands a month apart by chance (a favourite cafe, a fill-up). Two such
+ * payments are not enough to call it a bill; three on a steady schedule are.
+ */
+const EVERYDAY_CATEGORIES = new Set(["Food & Drink", "Groceries", "Fuel", "Transport", "Tolls & Parking"]);
 
 // ---------------------------------------------------------------- detection
 
@@ -131,6 +136,8 @@ export function detectRecurring(rows: ExpenseRow[], timeZone: string, today: str
     if (!frequency) continue;
     // Two weekly payments can easily be a coincidence; ask for three.
     if (frequency === "weekly" && days.length < 3) continue;
+
+    if (days.length === 2 && EVERYDAY_CATEGORIES.has(byDay.get(days[1])!.category)) continue;
 
     const amounts = days.map((d) => toCents(byDay.get(d)!.amount));
     const mid = median(amounts);
