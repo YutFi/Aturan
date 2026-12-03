@@ -11,6 +11,8 @@ import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { CountUp } from "@/components/ui/count-up";
+import { InsightCards } from "@/components/insights/insight-cards";
+import { buildInsights } from "@/lib/insights";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
@@ -70,10 +72,15 @@ async function Dashboard() {
   const todayPrimary = splitByCurrency(todayRows).get(primary) ?? [];
   const categories = spendByCategory(month);
   const monthTotal = totalCents(month);
-  const change = percentChange(monthTotal, totalCents(prevMonth));
+  const dayOfMonth = partsInZone(now, tz).day;
+  // Like for like: the first N days of this month against the first N days of last month.
+  const prevSoFar = prevMonth.filter((r) => partsInZone(r.transaction_date, tz).day <= dayOfMonth);
+  const change = percentChange(monthTotal, totalCents(prevSoFar));
   const overall = budgets.rows.find((b) => b.category === "Overall" && b.currency === primary);
   const overallProgress = overall ? budgetProgress(overall, monthRows) : null;
-  const dayOfMonth = partsInZone(now, tz).day;
+  const insights = buildInsights({
+    currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
+  }).slice(0, 3);
 
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
@@ -111,7 +118,7 @@ async function Dashboard() {
           index={0}
           label="This month"
           value={<CountUp cents={monthTotal} currency={primary} />}
-          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs last month`}
+          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs this time last month`}
           tone={change === null ? undefined : change > 0 ? "bad" : "good"}
         />
         <SummaryCard index={1} label="Today" value={<CountUp cents={totalCents(todayPrimary)} currency={primary} />} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
@@ -124,6 +131,16 @@ async function Dashboard() {
           tone={overallProgress ? (overallProgress.exceeded ? "bad" : "good") : undefined}
         />
       </section>
+
+      {insights.length > 0 && (
+        <section aria-labelledby="insights-title" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="insights-title" className="text-base font-semibold">For you this month</h2>
+            <Link href="/analytics" className="inline-flex min-h-11 items-center px-1 text-sm text-accent-strong">See more</Link>
+          </div>
+          <InsightCards insights={insights} />
+        </section>
+      )}
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 

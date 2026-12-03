@@ -87,6 +87,7 @@ const server = http.createServer((req, res) => {
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
     if (path === "/__state") return send(res, 200, { expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
+    if (path === "/__budgets") { db.budgets = body?.budgets ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
 
     if (path.startsWith("/auth/v1/user")) {
