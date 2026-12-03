@@ -4,7 +4,7 @@
  * NEXT_PUBLIC_SHORTCUT_URL can override it. Only real iCloud Shortcuts links are accepted, so a typo
  * or a bad value can never turn the "Add Shortcut" button into a link to somewhere else.
  */
-export const DEFAULT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/c0f40f7ad4274556a110dc375c8d3264";
+export const DEFAULT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/bf4a6fbbe5ec4d9c97e7f0a6296f44b5";
 
 export function parseShortcutUrl(value: string | undefined | null): string | null {
   if (!value) return null;
