@@ -14,6 +14,7 @@ Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are s
 [![Live app](https://img.shields.io/badge/Live_app-aturan.vercel.app-8b5cf6?style=for-the-badge&logo=vercel&logoColor=white)](https://aturan.vercel.app)
 [![CI](https://img.shields.io/github/actions/workflow/status/YutFi/YExpenses_Tracker/verify.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/YutFi/YExpenses_Tracker/actions/workflows/verify.yml)
 [![Cost](https://img.shields.io/badge/Cost-RM0-16a34a?style=for-the-badge)](docs/FREE_TIER_COMPLIANCE.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
@@ -183,7 +184,7 @@ Ideas and fixes are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) firs
 
 ## License
 
-No open-source license has been chosen yet, so all rights are reserved by the author. If you would like to use or reuse part of Aturan, please get in touch first.
+Aturan is released under the [MIT License](LICENSE). You are free to use, copy and change it, as long as the license notice stays. Please never share your own keys or real bank messages when you ask for help.
 
 <div align="center">
 
