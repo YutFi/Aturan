@@ -6,11 +6,12 @@
 
 # Aturan
 
-**A private, mobile-first expense tracker for iPhone, built for Malaysia.**
-Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are sent to Aturan by an iPhone Shortcut, read automatically, and turned into tidy spending.
+**A private, mobile-first expense tracker for iPhone and Android, built for Malaysia.**
+Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are sent to Aturan by an iPhone Shortcut or the Aturan AutoTrack Android app, read automatically, and turned into tidy spending.
 
 <br />
 
+[![Install on Android](https://img.shields.io/badge/Install_on_Android-APK_1.0.0-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/YutFi/Aturan/releases/download/android-v1.0.0/aturan-autotrack-v1.0.0-test.apk)
 [![Live app](https://img.shields.io/badge/Live_app-aturan.vercel.app-8b5cf6?style=for-the-badge&logo=vercel&logoColor=white)](https://aturan.vercel.app)
 [![CI](https://img.shields.io/github/actions/workflow/status/YutFi/YExpenses_Tracker/verify.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/YutFi/YExpenses_Tracker/actions/workflows/verify.yml)
 [![Cost](https://img.shields.io/badge/Cost-RM0-16a34a?style=for-the-badge)](docs/FREE_TIER_COMPLIANCE.md)
@@ -26,6 +27,8 @@ Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are s
 ![Playwright](https://img.shields.io/badge/Playwright-2ead33?style=flat-square&logo=playwright&logoColor=white)
 
 [Screenshots](#screenshots) · [Features](#features) · [How it works](#how-it-works) · [Get started](#get-started) · [Tech stack](#tech-stack) · [Docs](#docs)
+
+<sub>Android: the button downloads a test build of Aturan AutoTrack. Allow your browser to install unknown apps when asked, then follow the steps on the AutoTrack page after you sign in.</sub>
 
 </div>
 
@@ -164,6 +167,8 @@ Work happens on feature branches. `main` only receives tested changes, and CI ru
 | [Deployment](docs/DEPLOYMENT.md) | Browser-only deployment steps |
 | [Going to production](docs/PRODUCTION_GUIDE.md) | The production checklist |
 | [iPhone and Shortcuts](docs/IOS_SHORTCUTS.md) | Home Screen install and the Shortcut |
+| [Android app](docs/ANDROID_APP.md) | Install Aturan AutoTrack, privacy, signing and the phone checklist |
+| [Android API](docs/ANDROID_API.md) | How the app signs in and uploads payments |
 | [Google Drive](docs/GOOGLE_DRIVE_INTEGRATION.md) | Backup, 60-day retention and restore |
 | [Free-tier compliance](docs/FREE_TIER_COMPLIANCE.md) | Why it costs RM0 |
 | [Security review](docs/SECURITY_REVIEW.md) | Threats and how they are handled |

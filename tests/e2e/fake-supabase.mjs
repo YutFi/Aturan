@@ -88,6 +88,7 @@ const server = http.createServer((req, res) => {
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
     if (path === "/__state") return send(res, 200, { bills: db.bills, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
+    if (path === "/__android") { db.android = body?.present === false ? null : { ...(db.android ?? {}), ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
     if (path === "/__budgets") { db.budgets = body?.budgets ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
@@ -122,6 +123,13 @@ const server = http.createServer((req, res) => {
           const hit = db.expenses.some((e) => String(e.source).toLowerCase() !== "manual" && String(e.merchant).toUpperCase().includes(code));
           if (hit) { a.verified_at = new Date().toISOString(); a.verify_failed = false; }
           return send(res, 200, hit);
+        }
+        case "android_connection_status": return send(res, 200, db.android ? [db.android] : []);
+        case "autotrack_verify_android": {
+          const d = db.android;
+          const ok = Boolean(d && d.notification_access && d.listener_connected && d.monitoring_enabled && Date.now() - Date.parse(d.last_seen_at) < 600_000);
+          if (ok) db.autotrack = { ...(db.autotrack ?? {}), platform: "android", verified_at: new Date().toISOString(), verify_failed: false, test_code: null, test_started_at: null };
+          return send(res, 200, ok);
         }
         case "autotrack_stats": return send(res, 200, [{ captured_count: db.expenses.filter((e) => String(e.source).toLowerCase() !== "manual").length, last_captured_at: iso(0) }]);
         case "drive_connection_status":

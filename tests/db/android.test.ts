@@ -134,3 +134,58 @@ run("android companion database", () => {
     expect(none.rows).toHaveLength(0);
   });
 });
+
+run("android wizard verification", () => {
+  beforeAll(async () => {
+    db = new Client({ connectionString: url });
+    await db.connect();
+  });
+  afterAll(async () => {
+    await db?.end();
+  });
+
+  async function verifyAs(user: string) {
+    await db.query("begin");
+    try {
+      await db.query("set local role authenticated");
+      await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, role: "authenticated" })]);
+      const { rows } = await db.query("select public.autotrack_verify_android() as ok");
+      await db.query("commit");
+      return rows[0].ok as boolean;
+    } catch (e) {
+      await db.query("rollback");
+      throw e;
+    }
+  }
+
+  it("marks the setup connected only when the phone reports everything working recently", async () => {
+    const user = await newUser();
+    expect(await verifyAs(user)).toBe(false); // no phone yet
+    const device = await register(user, "install-verify-000001");
+    expect(await verifyAs(user)).toBe(false); // signed in but no access yet
+    await db.query("update public.android_devices set notification_access = true, listener_connected = true, monitoring_enabled = true, last_seen_at = now() where id = $1", [device]);
+    expect(await verifyAs(user)).toBe(true);
+    const { rows } = await db.query("select platform, verified_at, verify_failed from public.autotrack_setups where user_id = $1", [user]);
+    expect(rows[0].platform).toBe("android");
+    expect(rows[0].verified_at).not.toBeNull();
+  });
+
+  it("does not count a stale or disconnected phone", async () => {
+    const user = await newUser();
+    const device = await register(user, "install-verify-000002");
+    await db.query("update public.android_devices set notification_access = true, listener_connected = true, monitoring_enabled = true, last_seen_at = now() - interval '1 hour' where id = $1", [device]);
+    expect(await verifyAs(user)).toBe(false);
+    await db.query("update public.android_devices set last_seen_at = now(), revoked_at = now() where id = $1", [device]);
+    expect(await verifyAs(user)).toBe(false);
+  });
+
+  it("cannot be called without signing in", async () => {
+    await db.query("begin");
+    try {
+      await db.query("set local role anon");
+      await expect(db.query("select public.autotrack_verify_android()")).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.query("rollback");
+    }
+  });
+});

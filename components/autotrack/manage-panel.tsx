@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { usePlatform } from "@/components/autotrack/use-platform";
+import { ANDROID_RELEASE } from "@/lib/android-release";
 import { BANKS, BANK_IDS, METHOD_IDS, availableMethods, cleanIds, iosChoiceFromStored, type MethodId, type SetupRow } from "@/lib/autotrack";
 import { createClient } from "@/lib/supabase/client";
 
@@ -55,6 +56,18 @@ export function ManagePanel({ userId, initial }: { userId: string; initial: Setu
         </ul>
       </section>
 
+      {platform === "android" || initial.platform === "android" ? (
+        <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="m-methods">
+          <h2 id="m-methods" className="text-base font-semibold">How payments are captured</h2>
+          <p className="text-sm text-muted">
+            On Android, the Aturan AutoTrack app reads payment notifications on your phone. To pause it, choose which apps it watches, or disconnect the phone, open the app&apos;s Settings tab.
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Link href="/autotrack?step=1" className={link}>Download the app again</Link>
+            <a href={ANDROID_RELEASE.releasePage} target="_blank" rel="noreferrer" className={link}>Release notes</a>
+          </div>
+        </section>
+      ) : (
       <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="m-methods">
         <h2 id="m-methods" className="text-base font-semibold">How payments are captured</h2>
         <ul className="space-y-2">
@@ -71,6 +84,7 @@ export function ManagePanel({ userId, initial }: { userId: string; initial: Setu
           })}
         </ul>
       </section>
+      )}
 
       <p aria-live="polite" className={`text-sm ${state === "error" ? "text-danger" : "text-muted"}`}>
         {state === "saved" ? "Saved." : state === "error" ? "Could not save. Check your internet and try again." : "Changes save as you tap."}

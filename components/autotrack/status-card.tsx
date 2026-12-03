@@ -28,7 +28,8 @@ export function AutoTrackCard({ row, stats, timeZone }: { row: SetupRow | null; 
   const { chip, icon: Icon } = TONE[status];
   const primary = PRIMARY[status];
   const banks = bankNames(row?.banks ?? []);
-  const methods = (row?.methods ?? []).map((id) => METHODS.find((m) => m.id === id)?.name).filter(Boolean);
+  const android = row?.platform === "android";
+  const methods = android ? ["Aturan AutoTrack app"] : (row?.methods ?? []).map((id) => METHODS.find((m) => m.id === id)?.name).filter(Boolean);
   const last = describeCapture(stats?.lastAt, timeZone);
 
   return (
@@ -62,12 +63,21 @@ export function AutoTrackCard({ row, stats, timeZone }: { row: SetupRow | null; 
       {(status === "failed" || status === "waiting" || status === "connected") && (
         <details className="mt-3 rounded-xl bg-surface-2 px-4 py-2 text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">Troubleshooting</summary>
+          {android ? (
+            <ul className="list-disc space-y-1.5 pb-3 pl-5 text-muted">
+              <li>Open Aturan AutoTrack on your phone and check its Status screen says Tracking payments.</li>
+              <li>Check Notification Access is still on for Aturan AutoTrack, and tracking isn&apos;t paused.</li>
+              <li>If payments go missing, let the app run without battery limits (the app has a shortcut).</li>
+              <li>Check your phone has internet. Payments wait on the phone until it does.</li>
+            </ul>
+          ) : (
           <ul className="list-disc space-y-1.5 pb-3 pl-5 text-muted">
             <li>Open Setup and check your private key is pasted into the Shortcut.</li>
             <li>In Shortcuts, open Automation and check yours says <b className="text-text">Run Immediately</b>.</li>
             <li>Check your phone has internet. A message cannot be sent without it.</li>
             <li>Apps that only show a banner may not work. Text message or email alerts are safest.</li>
           </ul>
+          )}
         </details>
       )}
     </section>
