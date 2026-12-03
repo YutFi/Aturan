@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, detectDevice, makeTestCode, testMessage, type SetupRow } from "@/lib/autotrack";
+import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, makeTestCode, parseStep, testMessage, type SetupRow } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
 import { parseTransaction } from "@/lib/parser";
 
@@ -50,6 +50,9 @@ describe("computeStatus", () => {
     expect(computeStatus(row({ ...testing, verify_failed: true }))).toBe("failed");
     expect(computeStatus(row({ ...testing, verified_at: "2026-12-03T00:01:00Z" }))).toBe("connected");
   });
+  it("shows a failed re-test as failed even if an earlier test worked", () => {
+    expect(computeStatus(row({ test_code: "ABCDEF", test_started_at: "2026-12-03T02:00:00Z", verified_at: "2026-12-03T00:01:00Z", verify_failed: true }))).toBe("failed");
+  });
   it("is never connected just because the tutorial was finished", () => {
     expect(computeStatus(row({ current_step: 6, completed_at: "2026-12-03T00:00:00Z", banks: ["maybank"], methods: ["sms"] }))).not.toBe("connected");
   });
@@ -86,5 +89,27 @@ describe("tutorials", () => {
       }
       if (method !== "ios-notification") expect(steps.map((s) => s.title).join(" ")).not.toMatch(/Notification trigger/);
     }
+  });
+});
+
+describe("describeCapture, parseStep and iosChoiceFromStored", () => {
+  it("formats a capture time in the given time zone", () => {
+    expect(describeCapture("2026-12-03T01:41:00Z", "Asia/Kuala_Lumpur")).toMatch(/3 Dec/);
+    expect(describeCapture(null, "Asia/Kuala_Lumpur")).toBeNull();
+    expect(describeCapture("not a date", "Asia/Kuala_Lumpur")).toBeNull();
+    expect(describeCapture("2026-12-03T01:41:00Z", "Not/AZone")).toBeNull();
+  });
+  it("keeps ?step= inside the wizard", () => {
+    expect(parseStep("5")).toBe(5);
+    expect(parseStep(["4", "2"])).toBe(4);
+    expect(parseStep("0")).toBeNull();
+    expect(parseStep("9")).toBeNull();
+    expect(parseStep("abc", 2)).toBe(2);
+    expect(parseStep(undefined)).toBeNull();
+  });
+  it("maps the stored iOS answer back", () => {
+    expect(iosChoiceFromStored("27+")).toBe("27-plus");
+    expect(iosChoiceFromStored("older")).toBe("26-or-older");
+    expect(iosChoiceFromStored(null)).toBe("not-sure");
   });
 });

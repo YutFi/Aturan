@@ -107,3 +107,53 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByText("Aturan received your test message.")).toHaveCount(0);
   });
 });
+
+test.describe("AutoTrack dashboard card and manage page", () => {
+  test("shows Connected with what was captured", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("autotrack-status")).toHaveText(/Connected/);
+    await expect(page.getByText("Maybank", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Manage" })).toBeVisible();
+  });
+
+  test("shows Waiting for test until a real message arrives, and Failed when the check gave up", async ({ page }) => {
+    await control("/__autotrack", { verified_at: null, test_code: "ABCDEF", test_started_at: new Date().toISOString(), verify_failed: false });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("autotrack-status")).toHaveText(/Waiting/);
+    await expect(page.getByText("Nothing is marked as connected until Aturan has really received it.")).toBeVisible();
+
+    await control("/__autotrack", { verify_failed: true });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("autotrack-status")).toHaveText(/Connection failed/);
+    await expect(page.getByText("The last test message did not arrive.")).toBeVisible();
+    await page.getByRole("link", { name: "Fix the connection" }).click();
+    await expect(page).toHaveURL(/\/autotrack\?step=5/);
+  });
+
+  test("a user who has not started sees the setup prompt", async ({ page }) => {
+    await control("/__autotrack", { verified_at: null, test_code: null, test_started_at: null, current_step: 1, banks: [], methods: [] });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("autotrack-status")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Set up AutoTrack" })).toBeVisible();
+  });
+
+  test("Manage saves a changed app straight away", async ({ page }) => {
+    await page.goto("/autotrack/manage");
+    await expect(page.getByRole("heading", { name: "Manage AutoTrack" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Maybank/ })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /CIMB/ }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    expect((await state()).autotrack?.banks).toEqual(["maybank", "cimb"]);
+    await page.getByRole("button", { name: /Maybank/ }).click();
+    await expect(page.getByRole("button", { name: /Maybank/ })).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(async () => (await state()).autotrack?.banks).toEqual(["cimb"]);
+    await page.getByRole("link", { name: "Test the connection" }).click();
+    await expect(page).toHaveURL(/\/autotrack\?step=5/);
+  });
+
+  test("Manage sends a user without a setup to the onboarding", async ({ page }) => {
+    await control("/__autotrack", { present: false });
+    await page.goto("/autotrack/manage");
+    await expect(page).toHaveURL(/\/autotrack$/);
+  });
+});

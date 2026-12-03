@@ -11,7 +11,7 @@ const IPHONES = [
   { name: "iPhone 15 Pro Max 430", width: 430, height: 932 },
 ];
 
-const APP_PAGES = ["/autotrack", "/dashboard", "/analytics", "/budgets", "/setup", "/settings", "/archive", "/parser-test"];
+const APP_PAGES = ["/autotrack", "/autotrack/manage", "/dashboard", "/analytics", "/budgets", "/setup", "/settings", "/archive", "/parser-test"];
 
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");

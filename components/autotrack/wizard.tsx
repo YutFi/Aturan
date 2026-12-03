@@ -2,13 +2,14 @@
 
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePlatform } from "@/components/autotrack/use-platform";
 import { Confetti } from "@/components/autotrack/confetti";
 import { Hero } from "@/components/autotrack/hero";
 import { PhoneMock } from "@/components/autotrack/phone-mock";
 import {
-  BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, computeStatus, detectDevice, makeTestCode,
-  testMessage, STATUS_LABEL, type IosVersionChoice, type MethodId, type Platform, type SetupRow,
+  BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, computeStatus, iosChoiceFromStored, makeTestCode,
+  testMessage, STATUS_LABEL, type IosVersionChoice, type MethodId, type SetupRow,
 } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
 import { createClient } from "@/lib/supabase/client";
@@ -21,30 +22,27 @@ type Verify = "idle" | "checking" | "ok" | "failed";
 const primary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-5 font-medium hover:border-accent/60";
 
-export function AutoTrackWizard({ userId, initial }: { userId: string; initial: SetupRow | null }) {
+export function AutoTrackWizard({ userId, initial, startStep = null }: { userId: string; initial: SetupRow | null; startStep?: number | null }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
-  const [step, setStep] = useState(() => (initial?.completed_at ? 2 : Math.min(Math.max(initial?.current_step ?? 1, 1), WIZARD_STEPS)));
+  const [step, setStep] = useState(() => startStep ?? (initial?.completed_at ? 2 : Math.min(Math.max(initial?.current_step ?? 1, 1), WIZARD_STEPS)));
   const [dir, setDir] = useState(1);
   const [banks, setBanks] = useState<string[]>(() => cleanIds(initial?.banks, BANK_IDS));
   const [methods, setMethods] = useState<MethodId[]>(() => cleanIds(initial?.methods, METHOD_IDS) as MethodId[]);
-  const [iosVersion, setIosVersion] = useState<IosVersionChoice>(initial?.os_version === "27+" ? "27-plus" : initial?.os_version === "older" ? "26-or-older" : "not-sure");
+  const [iosVersion, setIosVersion] = useState<IosVersionChoice>(iosChoiceFromStored(initial?.os_version));
   const [tutorialMethod, setTutorialMethod] = useState<MethodId | null>(null);
   const [tutorialIndex, setTutorialIndex] = useState(0);
-  const [code, setCode] = useState<string | null>(initial?.test_code ?? null);
-  const [verify, setVerify] = useState<Verify>(initial?.verified_at ? "ok" : initial?.verify_failed ? "failed" : "idle");
+  // Opening the test on purpose (re-test) always starts with a fresh message and a fresh result.
+  const retest = startStep === 5;
+  const [code, setCode] = useState<string | null>(retest ? null : (initial?.test_code ?? null));
+  const [verify, setVerify] = useState<Verify>(retest ? "idle" : initial?.verified_at ? "ok" : initial?.verify_failed ? "failed" : "idle");
   const [verifiedAt, setVerifiedAt] = useState<string | null>(initial?.verified_at ?? null);
   const [copied, setCopied] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const polls = useRef(0);
 
-  // The platform comes from the browser; the server render says "unknown" until the page is on the phone.
-  const platform = useSyncExternalStore<Platform>(
-    () => () => {},
-    () => detectDevice(navigator.userAgent, navigator.maxTouchPoints).platform,
-    () => "unknown",
-  );
+  const platform = usePlatform();
 
   // Make sure this person has a row. Insert-only and harmless if it already exists.
   useEffect(() => {

@@ -137,8 +137,10 @@ export const STATUS_LABEL: Record<SetupStatus, string> = {
 /** Connected only when the server has verified a real test message. Finishing the tutorial is not enough. */
 export function computeStatus(row: SetupRow | null): SetupStatus {
   if (!row) return "not_configured";
+  // A test that was sent and not received is a failure, even if an earlier test worked.
+  if (row.test_code && row.verify_failed) return "failed";
   if (row.verified_at) return "connected";
-  if (row.test_code && row.test_started_at) return row.verify_failed ? "failed" : "waiting";
+  if (row.test_code && row.test_started_at) return "waiting";
   if (row.current_step > 1 || row.banks.length > 0 || row.methods.length > 0) return "in_progress";
   return "not_configured";
 }
@@ -158,6 +160,28 @@ export function testMessage(code: string): string {
 }
 
 export const WIZARD_STEPS = 6;
+
+/** "3 Dec, 9:41 am" in the person's own time zone, or null when there is nothing to show. */
+export function describeCapture(iso: string | null | undefined, timeZone: string): string | null {
+  if (!iso) return null;
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }).format(when);
+  } catch {
+    return null;
+  }
+}
+
+/** Reads ?step= from the address and keeps it inside the wizard. */
+export function parseStep(value: string | string[] | undefined, fallback: number | null = null): number | null {
+  const n = Number(Array.isArray(value) ? value[0] : value);
+  return Number.isInteger(n) && n >= 1 && n <= WIZARD_STEPS ? n : fallback;
+}
+
+export function iosChoiceFromStored(value: string | null | undefined): IosVersionChoice {
+  return value === "27+" ? "27-plus" : value === "older" ? "26-or-older" : "not-sure";
+}
 
 /** Accepts only known ids, drops repeats and caps the list, so bad input never reaches the database. */
 export function cleanIds(values: unknown, allowed: Set<string>, max = 20): string[] {
