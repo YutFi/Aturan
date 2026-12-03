@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
+import { AutoTrackCard } from "@/components/autotrack/status-card";
+import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { HomeScreenButton } from "@/components/setup/home-screen-button";
@@ -34,15 +36,20 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
-    supabase.from("autotrack_setups").select("user_id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
+    supabase.rpc("autotrack_stats"),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
   if (!setup.error && !setup.data) redirect("/autotrack");
   const tz = profile.timezone;
+  const setupRow = (setup.data as SetupRow | null) ?? null;
+  const statsRow = Array.isArray(captured.data) ? captured.data[0] : null;
+  const captureStats = !captured.error && statsRow ? { count: Number(statsRow.captured_count) || 0, lastAt: (statsRow.last_captured_at as string | null) ?? null } : null;
+  const connected = computeStatus(setupRow) === "connected";
   const now = nowMs();
   const ym = currentYearMonth(now, tz);
   const prev = addMonths(ym, -1);
@@ -96,6 +103,8 @@ async function Dashboard() {
         </p>
       )}
 
+      {!connected && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
+
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Summary">
         <SummaryCard
           hero
@@ -117,6 +126,8 @@ async function Dashboard() {
       </section>
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
+
+      {connected && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
 
       {others.length > 0 && (
         <p className="card px-4 py-3 text-sm text-muted">
