@@ -7,6 +7,8 @@ import { CATEGORIES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "
 import { dayKeyOf, monthKeyOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { entryTypeOf, type ExpenseRow } from "@/lib/stats";
+import { brandForRow } from "@/lib/brands";
+import { BrandBadge } from "@/components/ui/brand-badge";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
@@ -167,7 +169,10 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
 }
 
 
+/** The brand's badge when the shop, bank or wallet is known; otherwise the category or money-in icon. */
 function RowIcon({ row }: { row: ExpenseRow }) {
+  const brand = brandForRow(row);
+  if (brand) return <BrandBadge brand={brand} />;
   const type = entryTypeOf(row);
   if (type === "expense") return <CategoryIcon category={row.category} />;
   const Icon = type === "income" ? ArrowDownLeft : Wallet;

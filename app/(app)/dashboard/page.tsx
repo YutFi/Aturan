@@ -11,11 +11,15 @@ import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { CountUp } from "@/components/ui/count-up";
+import { InsightCards } from "@/components/insights/insight-cards";
+import { buildInsights } from "@/lib/insights";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
-import { currentYearMonth, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
+import { loadBills, loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
+import { UpcomingBills } from "@/components/bills/upcoming-bills";
+import { billsOverview } from "@/lib/recurring";
+import { currentYearMonth, dayKeyOf, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
   budgetProgress, currenciesByUse, inMonth, spendByCategory, spendByDay, splitByCurrency, totalCents, moneyFlow,
@@ -36,12 +40,13 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.rpc("autotrack_stats"),
+    loadBills(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
   if (!setup.error && !setup.data) redirect("/autotrack");
@@ -70,10 +75,15 @@ async function Dashboard() {
   const todayPrimary = splitByCurrency(todayRows).get(primary) ?? [];
   const categories = spendByCategory(month);
   const monthTotal = totalCents(month);
-  const change = percentChange(monthTotal, totalCents(prevMonth));
+  const dayOfMonth = partsInZone(now, tz).day;
+  // Like for like: the first N days of this month against the first N days of last month.
+  const prevSoFar = prevMonth.filter((r) => partsInZone(r.transaction_date, tz).day <= dayOfMonth);
+  const change = percentChange(monthTotal, totalCents(prevSoFar));
   const overall = budgets.rows.find((b) => b.category === "Overall" && b.currency === primary);
   const overallProgress = overall ? budgetProgress(overall, monthRows) : null;
-  const dayOfMonth = partsInZone(now, tz).day;
+  const insights = buildInsights({
+    currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
+  }).slice(0, 3);
 
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
@@ -81,6 +91,9 @@ async function Dashboard() {
     highlight: d.day === dayOfMonth,
     tooltip: `${d.day} ${monthLabel(ym)}: ${formatMoney(d.cents, primary)}`,
   }));
+
+  // Hidden until the bills database update has been run, so the dashboard never shows a broken card.
+  const billsView = bills.missing || bills.error ? null : billsOverview(bills.rows, expenses.rows, tz, dayKeyOf(now, tz));
 
   const flow = moneyFlow(monthEntries.filter((r) => r.currency === primary));
   const hasFlow = flow.receivedCents > 0 || flow.toppedUpCents > 0;
@@ -111,7 +124,7 @@ async function Dashboard() {
           index={0}
           label="This month"
           value={<CountUp cents={monthTotal} currency={primary} />}
-          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs last month`}
+          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs this time last month`}
           tone={change === null ? undefined : change > 0 ? "bad" : "good"}
         />
         <SummaryCard index={1} label="Today" value={<CountUp cents={totalCents(todayPrimary)} currency={primary} />} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
@@ -124,6 +137,18 @@ async function Dashboard() {
           tone={overallProgress ? (overallProgress.exceeded ? "bad" : "good") : undefined}
         />
       </section>
+
+      {insights.length > 0 && (
+        <section aria-labelledby="insights-title" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="insights-title" className="text-base font-semibold">For you this month</h2>
+            <Link href="/analytics" className="inline-flex min-h-11 items-center px-1 text-sm text-accent-strong">See more</Link>
+          </div>
+          <InsightCards insights={insights} />
+        </section>
+      )}
+
+      {billsView && <UpcomingBills overview={billsView} />}
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 
