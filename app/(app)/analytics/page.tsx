@@ -5,8 +5,10 @@ import { Suspense } from "react";
 import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
 import { Panel } from "@/components/dashboard/panel";
+import { InsightCards } from "@/components/insights/insight-cards";
+import { buildInsights } from "@/lib/insights";
 import { requireUser } from "@/lib/auth";
-import { loadExpenses, loadProfile } from "@/lib/data";
+import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
 import { addMonths, currentYearMonth, daysInMonth, monthKey, monthLabel, partsInZone, WEEKDAY_LABELS, type YearMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
@@ -40,7 +42,7 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile }, expenses] = await Promise.all([loadProfile(supabase, user.id), loadExpenses(supabase)]);
+  const [{ profile }, expenses, budgets] = await Promise.all([loadProfile(supabase, user.id), loadExpenses(supabase), loadBudgets(supabase)]);
   const tz = profile.timezone;
   const thisMonth = currentYearMonth(nowMs(), tz);
   const selected = parseMonth(first(params.month)) ?? thisMonth;
@@ -67,16 +69,12 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
   const busiest = weekday.reduce((best, v, i) => (v > weekday[best] ? i : best), 0);
   const biggest = [...monthRows].sort((a, b) => Number(b.amount) - Number(a.amount))[0];
 
-  const insights: string[] = [];
-  if (monthRows.length > 0) {
-    if (categories[0]) insights.push(`${categories[0].label} is your biggest category at ${Math.round(categories[0].share * 100)}% of spending.`);
-    if (comparison.changePercent !== null) {
-      insights.push(`Spending is ${comparison.changePercent >= 0 ? "up" : "down"} ${Math.abs(comparison.changePercent)}% compared with ${monthLabel(prev, true)}.`);
-    }
-    if (weekday[busiest] > 0) insights.push(`${WEEKDAY_LABELS[busiest]} is your most expensive day of the week.`);
-    insights.push(`You spend about ${formatMoney(avgPerDay, currency)} a day on average.`);
-    if (biggest) insights.push(`Your largest purchase was ${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${biggest.merchant}.`);
-  }
+  const insights = buildInsights({
+    currency, timeZone: tz, month: selected, monthRows, prevRows, budgets: budgets.rows,
+    today: isCurrent ? partsInZone(nowMs(), tz).day : null,
+  });
+  const busiestDay = weekday[busiest] > 0 && monthRows.length > 0 ? WEEKDAY_LABELS[busiest] : null;
+  const biggestText = biggest ? `${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${biggest.merchant}` : null;
 
   const link = (m: YearMonth, c = currency) => `/analytics?month=${monthKey(m)}&currency=${c}`;
   const next = addMonths(selected, 1);
@@ -122,11 +120,16 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
           </section>
 
           {insights.length > 0 && (
-            <Panel title="Insights">
-              <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-accent">
-                {insights.map((t) => (<li key={t}>{t}</li>))}
-              </ul>
-            </Panel>
+            <section aria-labelledby="insights-title" className="space-y-3">
+              <h2 id="insights-title" className="text-base font-semibold">What stands out</h2>
+              <InsightCards insights={insights} />
+              {(busiestDay || biggestText) && (
+                <p className="text-sm text-muted">
+                  {busiestDay && <>{busiestDay} is usually your most expensive day. </>}
+                  {biggestText && <>Your biggest purchase was {biggestText}.</>}
+                </p>
+              )}
+            </section>
           )}
 
           <div className="grid gap-4 lg:grid-cols-2">

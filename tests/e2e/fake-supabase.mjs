@@ -25,6 +25,7 @@ function seed() {
       { ...row(6, "250.00", "MYR", "TEST PERSON", "Other", null, 0), entry_type: "income", from_account: "TEST PERSON", to_account: "Maybank" },
       { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
     ],
+    bills: [],
     budgets: [{ id: "b1", category: "Overall", amount: "1500.00", currency: "MYR", period: "monthly" }],
     log: [],
     mode: { status: "connected", failedMonth: false },
@@ -85,8 +86,10 @@ const server = http.createServer((req, res) => {
     // test controls
     if (path === "/__reset") { db = seed(); return send(res, 200, { ok: true }); }
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
-    if (path === "/__state") return send(res, 200, { expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
+    if (path === "/__state") return send(res, 200, { bills: db.bills, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
+    if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
+    if (path === "/__budgets") { db.budgets = body?.budgets ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
 
     if (path.startsWith("/auth/v1/user")) {
@@ -146,8 +149,9 @@ const server = http.createServer((req, res) => {
       }
       if (req.method === "PATCH") { if (db.autotrack) Object.assign(db.autotrack, body); return send(res, 204); }
     }
-    if (table === "expenses" || table === "budgets") {
-      const list = table === "expenses" ? db.expenses : db.budgets;
+    if (table === "recurring_bills" && db.billsMissing) return send(res, 404, { code: "PGRST205", message: "Could not find the table 'public.recurring_bills' in the schema cache" });
+    if (table === "expenses" || table === "budgets" || table === "recurring_bills") {
+      const list = table === "expenses" ? db.expenses : table === "budgets" ? db.budgets : db.bills;
       if (req.method === "GET") {
         let rows = applyFilters(list, query);
         if (table === "expenses") rows = [...rows].sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
@@ -161,7 +165,10 @@ const server = http.createServer((req, res) => {
         const inserted = [];
         for (const b of items) {
           if (ignore && list.some((r) => r.id === b.id)) continue;
-          const r = { id: b.id ?? `n${Math.random().toString(36).slice(2, 9)}`, source: "Manual", payment_method: null, period: "monthly", ...b };
+          const defaults = table === "recurring_bills"
+            ? { match_key: null, category: "Bills & Utilities", frequency: "monthly", remind_days: 3, status: "active" }
+            : { source: "Manual", payment_method: null, period: "monthly" };
+          const r = { id: b.id ?? `n${Math.random().toString(36).slice(2, 9)}`, ...defaults, ...b };
           list.push(r);
           inserted.push(r);
         }
