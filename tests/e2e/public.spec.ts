@@ -4,7 +4,7 @@ import { KNOWN_SECRET, control, state } from "./helpers";
 test.beforeEach(async () => { await control("/__reset"); });
 
 test.describe("signed out", () => {
-  for (const path of ["/dashboard", "/analytics", "/budgets", "/setup", "/settings", "/archive", "/parser-test"]) {
+  for (const path of ["/dashboard", "/analytics", "/budgets", "/bills", "/setup", "/settings", "/archive", "/parser-test"]) {
     test(`${path} redirects to the login page`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login\?next=/);
