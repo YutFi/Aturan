@@ -1,0 +1,128 @@
+name: android
+
+# Builds the Aturan AutoTrack Android app. Pull requests and pushes get a downloadable APK as a
+# workflow artifact. It is also published as a GitHub Release (tag android-v<versionName>, which
+# the Aturan website links to) when any of these happens:
+#   - a tag like android-v1.0.0 is pushed,
+#   - the workflow is run by hand (Actions > android > Run workflow) with "publish" ticked,
+#   - a pushed commit's message contains [android-release].
+
+on:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main, "claude/**"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+    tags: ["android-v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the APK as a GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    outputs:
+      apk_name: ${{ steps.name.outputs.apk_name }}
+      signed: ${{ steps.name.outputs.signed }}
+      version: ${{ steps.name.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests (payment detector and OTP filter)
+        run: ./gradlew :core:test --console=plain
+
+      # Only runs when the four signing secrets exist (see docs/ANDROID_APP.md). Nothing secret is
+      # stored in the repository; the key file only exists on the runner for this job.
+      - name: Prepare release signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ATURAN_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/aturan-release.jks"
+            echo "ATURAN_KEYSTORE_PATH=$RUNNER_TEMP/aturan-release.jks" >> "$GITHUB_ENV"
+            echo "Release signing key found."
+          else
+            echo "No signing secrets: building a test APK signed with a temporary debug key."
+          fi
+
+      - name: Build APK
+        env:
+          ATURAN_KEYSTORE_PASSWORD: ${{ secrets.ATURAN_KEYSTORE_PASSWORD }}
+          ATURAN_KEY_ALIAS: ${{ secrets.ATURAN_KEY_ALIAS }}
+          ATURAN_KEY_PASSWORD: ${{ secrets.ATURAN_KEY_PASSWORD }}
+        run: ./gradlew :app:assembleRelease --console=plain
+
+      - name: Name the APK
+        id: name
+        run: |
+          version=$(grep '^versionName=' version.properties | cut -d= -f2)
+          if [ -n "${ATURAN_KEYSTORE_PATH:-}" ]; then
+            name="aturan-autotrack-v${version}.apk"; signed=true
+          else
+            name="aturan-autotrack-v${version}-test.apk"; signed=false
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/$name"
+          (cd "$GITHUB_WORKSPACE/dist" && sha256sum "$name" > "$name.sha256")
+          ls -l "$GITHUB_WORKSPACE/dist"
+          echo "apk_name=$name" >> "$GITHUB_OUTPUT"
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aturan-autotrack-apk
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: >-
+      startsWith(github.ref, 'refs/tags/android-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[android-release]'))
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aturan-autotrack-apk
+          path: dist
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: ${{ needs.build.outputs.signed }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            notes="Aturan AutoTrack for Android ${VERSION}. Install it from the Aturan website: open AutoTrack on your Android phone and follow the steps."
+            flags=""
+          else
+            notes="Test build of Aturan AutoTrack for Android ${VERSION}, signed with a temporary debug key. If an older test build is installed, uninstall it first."
+            flags="--prerelease"
+          fi
+          tag="android-v${VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Raise versionName in android/version.properties for a new one."
+            exit 1
+          fi
+          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Aturan AutoTrack ${VERSION}" --notes "$notes" $flags
