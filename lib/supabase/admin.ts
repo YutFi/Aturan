@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import { normalizeSupabaseUrl } from "@/lib/env";
+import { cleanSecretValue, normalizeSupabaseUrl } from "@/lib/env";
 
 /**
  * Service-role client. BYPASSES Row Level Security, so only use it in server code
@@ -10,7 +10,7 @@ import { normalizeSupabaseUrl } from "@/lib/env";
  */
 export function createAdminClient() {
   const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = cleanSecretValue(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (!url || !key) {
     throw new Error("Supabase admin access is not configured on the server.");
   }

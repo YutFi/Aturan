@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSupabaseUrl } from "@/lib/env";
+import { cleanSecretValue, normalizeSupabaseUrl } from "@/lib/env";
 
 describe("normalizeSupabaseUrl", () => {
   it("leaves a plain project address alone", () => {
@@ -15,5 +15,17 @@ describe("normalizeSupabaseUrl", () => {
   it("returns undefined when empty", () => {
     expect(normalizeSupabaseUrl("")).toBeUndefined();
     expect(normalizeSupabaseUrl(undefined)).toBeUndefined();
+  });
+});
+
+
+describe("cleanSecretValue", () => {
+  it("removes stray spaces, new lines and quotes from a pasted key", () => {
+    expect(cleanSecretValue('  "sb_secret_abc123"\n')).toBe("sb_secret_abc123");
+    expect(cleanSecretValue("sb_secret_abc​123 ")).toBe("sb_secret_abc123");
+  });
+  it("returns nothing for an empty value", () => {
+    expect(cleanSecretValue("  \n")).toBeUndefined();
+    expect(cleanSecretValue(undefined)).toBeUndefined();
   });
 });

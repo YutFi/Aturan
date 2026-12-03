@@ -15,14 +15,24 @@ export function normalizeSupabaseUrl(raw: string | undefined | null): string | u
 }
 
 /**
+ * Secret keys pasted into Vercel often carry a trailing space or new line, or quotes around
+ * them. Any of those makes the request header invalid, so the call fails before it leaves the
+ * server (the log shows only "failed: object"). Clean the value before it is used.
+ */
+export function cleanSecretValue(raw: string | undefined | null): string | undefined {
+  const value = raw?.replace(/[\s\u200B-\u200D\uFEFF]+/g, "").replace(/^["'`]+|["'`]+$/g, "");
+  return value ? value : undefined;
+}
+
+/**
  * Public (browser-safe) Supabase settings. Supports the newer publishable key
  * (sb_publishable_...) and falls back to the legacy anon key.
  */
 export function getPublicSupabaseEnv() {
   const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = cleanSecretValue(
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
   if (!url || !key) return null;
   return { url, key };
 }
