@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { WebhookPanel, type SecretStatus } from "@/components/setup/webhook-panel";
 import { ShortcutGuide } from "@/components/setup/shortcut-guide";
 import { requireUser } from "@/lib/auth";
@@ -15,6 +16,7 @@ export default function SetupPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Setup</h1>
         <p className="mt-1 text-sm text-muted">Follow the five steps below, one at a time. It takes about ten minutes and you only do it once.</p>
       </header>
+      <HomeScreenButton variant="card" />
       <ShortcutGuide
         stepTwo={
           <Suspense fallback={<div aria-hidden="true" className="skeleton h-64 rounded-2xl" />}>

@@ -6,6 +6,7 @@ import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
+import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { CountUp } from "@/components/ui/count-up";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
@@ -77,9 +78,12 @@ async function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)} · {primary}</p>
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)} · {primary}</p>
+        </div>
+        <HomeScreenButton />
       </header>
 
       {hadError && (

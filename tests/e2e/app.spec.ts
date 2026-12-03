@@ -83,6 +83,20 @@ test.describe("look and feel", () => {
     await expect(page.getByTestId("splash-greeting")).toContainText(/, Nur Aisyah$/);
   });
 
+  test("the Add to Home Screen button walks through the iPhone steps", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("splash")).toHaveAttribute("data-hidden", "true", { timeout: 6000 });
+    await page.getByRole("button", { name: "Add to Home Screen" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Add to Home Screen").first()).toBeVisible();
+    await expect(dialog.getByText(/three quick taps/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Got it" }).click();
+    await expect(dialog).toBeHidden();
+    await page.goto("/setup");
+    await expect(page.getByRole("button", { name: /Put Aturan on your Home Screen/ })).toBeVisible();
+  });
+
   test("switches between light and dark and remembers the choice", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/dashboard");
@@ -149,7 +163,7 @@ test.describe("Google Drive backup screens", () => {
     await page.goto("/archive");
     await expect(page.getByRole("heading", { name: "Monthly Archive" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Oct 2026" })).toBeVisible();
-    await expect(page.getByText("Missing: not backed up yet")).toBeVisible();
+    await expect(page.getByText("Missing: not backed up yet").first()).toBeVisible();
     const link = page.getByRole("link", { name: /PDF/ }).first();
     await expect(link).toHaveAttribute("href", /^https:\/\/drive\.example\.test\//);
     await expect(link).toHaveAttribute("rel", /noopener/);
