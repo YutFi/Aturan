@@ -33,6 +33,27 @@ test.describe("dashboard", () => {
     await expect(page.locator("li").getByText("Touch 'n Go eWallet").first()).toBeVisible();
   });
 
+  test("shows friendly insights, with a budget warning first", async ({ page }) => {
+    // Today's two ringgit purchases (RM 40.80) already go past a tiny RM 10 budget.
+    await control("/__budgets", { budgets: [{ id: "b1", category: "Overall", amount: "10.00", currency: "MYR", period: "monthly" }] });
+    await page.goto("/dashboard");
+    const section = page.getByRole("region", { name: "For you this month" });
+    await expect(section).toBeVisible();
+    await expect(section.getByTestId("insights").locator("li").first()).toContainText("Over your monthly budget");
+    expect(await noHorizontalOverflow(page)).toBe(true);
+
+    await section.getByRole("link", { name: "See more" }).click();
+    await expect(page).toHaveURL(/\/analytics/);
+    const more = page.getByRole("region", { name: "What stands out" });
+    await expect(more.getByText("Over your monthly budget")).toBeVisible();
+    await expect(more.getByText(/Most of your money went to|All of your spending/).first()).toBeVisible();
+  });
+
+  test("cheers when the budget is on track", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("region", { name: "For you this month" }).getByText("Your budget is on track")).toBeVisible();
+  });
+
   test("adds money received from the sheet", async ({ page }) => {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Add", exact: true }).click();
