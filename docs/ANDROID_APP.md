@@ -88,8 +88,9 @@ installed on a laptop.
 
 - Every pull request and push to `main` that touches `android/` runs the unit tests and builds
   an APK. Download it from the workflow run's **Artifacts**.
-- Pushing a tag `android-vX.Y.Z` also publishes the APK as a **GitHub Release**. The website
-  links to that file.
+- To publish a **GitHub Release** (tag `android-v<versionName>`, which the website links to):
+  run the workflow by hand from the Actions tab with **publish** ticked, push a tag
+  `android-vX.Y.Z`, or push a commit whose message contains `[android-release]`.
 - The version is in `android/version.properties`. Raise `versionCode` for every release.
 
 ### Signing
