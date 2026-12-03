@@ -79,3 +79,11 @@ Full description: [GOOGLE_DRIVE_INTEGRATION.md](GOOGLE_DRIVE_INTEGRATION.md). In
 - Routes: `/api/google/connect`, `/api/google/callback`, `/api/cron/backup` (bearer `CRON_SECRET`). Server actions: `settings/drive-actions.ts` (check, disconnect), `archive/actions.ts` (generate month, restore). Pages: Settings panel and `/archive`.
 - `<BackupCheck />` runs the missing-month check when the app opens (every 6 hours per device at most), because Vercel Hobby cron can only run once a day.
 
+
+## AutoTrack onboarding
+
+- `app/(app)/autotrack/page.tsx` shows a 6-step wizard (`components/autotrack/`). First-time users are sent there from the dashboard when they have no `autotrack_setups` row. A failed lookup never blocks the dashboard.
+- `public.autotrack_setups` stores progress per user (steps, chosen apps and methods, platform, test code). Row Level Security and column-level grants let people change only their own row, and nobody can write `verified_at`.
+- Verification is server-side: `autotrack_verify(code)` returns true only when the ingest API saved a non-manual message containing the user's test code after the test started. "Connected" is never set by finishing the tutorial.
+- Only methods that exist on the phone are offered (iOS notification trigger on iOS 27+, SMS, email, Apple Pay). Android and desktop get an honest explanation. Safari freezes its iOS version, so the person confirms it themselves.
+- No credentials, OTPs or notification text are stored.

@@ -313,6 +313,39 @@ button.bg-accent:disabled { box-shadow: none; }
 }
 @keyframes sheen { to { transform: translateX(120%); } }
 
+
+/* ------------------------------------------------------------------ AutoTrack onboarding */
+
+@keyframes at-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+@keyframes at-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); } }
+@keyframes at-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-7px); } }
+@keyframes at-step-in { from { opacity: 0; transform: translateX(var(--dir, 24px)); } to { opacity: 1; transform: none; } }
+@keyframes at-confetti { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(var(--spin, 540deg)); opacity: 0; } }
+@keyframes at-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes at-bubble { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+.at-float { animation: at-float var(--dur, 5s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+.at-pulse { animation: at-pulse 1.6s ease-in-out infinite; }
+.at-arrow { animation: at-arrow 1s ease-in-out infinite; }
+.at-step { animation: at-step-in 0.4s var(--ease) both; }
+.at-ping { animation: at-ping 1.6s ease-out infinite; }
+.at-bubble { animation: at-bubble 5s ease-in-out infinite; }
+.at-confetti {
+  position: fixed;
+  top: 0;
+  z-index: 60;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  pointer-events: none;
+  animation: at-confetti var(--fall, 3s) ease-in forwards;
+  animation-delay: var(--d, 0s);
+}
+.at-phone {
+  background: linear-gradient(160deg, #2b2545 0%, #141122 100%);
+  box-shadow: 0 30px 50px -24px rgb(60 30 120 / 0.55), inset 0 0 0 1.5px rgb(255 255 255 / 0.14);
+}
+
 /* People who ask their phone for less motion get no movement, only gentle fades. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -323,5 +356,7 @@ button.bg-accent:disabled { box-shadow: none; }
     scroll-behavior: auto !important;
   }
   .splash-line::after, .orb, .splash-ring { animation: none; }
+  .at-float, .at-pulse, .at-arrow, .at-ping, .at-bubble { animation: none; }
+  .at-confetti { display: none; }
   .splash { animation-duration: 0.01ms !important; animation-delay: 5s !important; }
 }

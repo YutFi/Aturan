@@ -26,7 +26,7 @@ export async function control(path: string, body?: unknown) {
   return res.json();
 }
 
-export async function state(): Promise<{ expenses: Array<Record<string, unknown>>; secretUsed: number }> {
+export async function state(): Promise<{ expenses: Array<Record<string, unknown>>; secretUsed: number; autotrack: Record<string, unknown> | null }> {
   return (await fetch(`${FAKE}/__state`)).json();
 }
 

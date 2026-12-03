@@ -1,6 +1,7 @@
 import { nowMs } from "@/lib/clock";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
@@ -33,11 +34,14 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
+    supabase.from("autotrack_setups").select("user_id").eq("user_id", user.id).maybeSingle(),
   ]);
+  // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
+  if (!setup.error && !setup.data) redirect("/autotrack");
   const tz = profile.timezone;
   const now = nowMs();
   const ym = currentYearMonth(now, tz);

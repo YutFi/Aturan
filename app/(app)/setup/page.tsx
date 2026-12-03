@@ -24,6 +24,13 @@ export default function SetupPage() {
           </Suspense>
         }
       />
+      <Link href="/autotrack" className="card press flex min-h-14 items-center justify-between px-4 py-3 hover:border-accent/60">
+        <span>
+          <span className="block font-medium">AutoTrack guide</span>
+          <span className="block text-sm text-muted">A picture-by-picture walkthrough, with a real test at the end.</span>
+        </span>
+        <span aria-hidden="true" className="text-muted">→</span>
+      </Link>
       <Link href="/parser-test" className="card press flex min-h-14 items-center justify-between px-4 py-3 hover:border-accent/60">
         <span>
           <span className="block font-medium">Test the parser</span>

@@ -30,6 +30,8 @@ function seed() {
     mode: { status: "connected", failedMonth: false },
     secretUsed: 0,
     rateLimited: false,
+    // A finished AutoTrack setup, so the dashboard does not send every test to onboarding.
+    autotrack: { user_id: USER_ID, current_step: 6, skipped: false, completed_at: iso(1), banks: ["maybank"], methods: ["sms"], platform: "ios", os_version: "27+", test_code: "SEEDED", test_started_at: iso(1), verify_failed: false, verified_at: iso(1) },
   };
 }
 let db = seed();
@@ -83,7 +85,8 @@ const server = http.createServer((req, res) => {
     // test controls
     if (path === "/__reset") { db = seed(); return send(res, 200, { ok: true }); }
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
-    if (path === "/__state") return send(res, 200, { expenses: db.expenses, secretUsed: db.secretUsed });
+    if (path === "/__state") return send(res, 200, { expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
+    if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
 
     if (path.startsWith("/auth/v1/user")) {
@@ -109,6 +112,15 @@ const server = http.createServer((req, res) => {
           db.expenses.push({ id, amount: Number(body.p_amount).toFixed(2), currency: body.p_currency, merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date, entry_type: body.p_entry_type ?? "expense", from_account: body.p_from_account ?? null, to_account: body.p_to_account ?? null });
           return send(res, 200, [{ result_status: "created", expense_id: id }]);
         }
+        case "autotrack_verify": {
+          const a = db.autotrack;
+          const code = String(body.p_code ?? "").toUpperCase();
+          if (!a || !a.test_code || a.test_code !== code) return send(res, 200, false);
+          const hit = db.expenses.some((e) => String(e.source).toLowerCase() !== "manual" && String(e.merchant).toUpperCase().includes(code));
+          if (hit) { a.verified_at = new Date().toISOString(); a.verify_failed = false; }
+          return send(res, 200, hit);
+        }
+        case "autotrack_stats": return send(res, 200, [{ captured_count: db.expenses.filter((e) => String(e.source).toLowerCase() !== "manual").length, last_captured_at: iso(0) }]);
         case "drive_connection_status":
           return send(res, 200, [{ is_connected: db.mode.status !== "none", status: db.mode.status === "none" ? null : db.mode.status, google_email: "tester@example.test", connected_at: iso(3), last_error: db.mode.status === "reconnect_required" ? "Google access was revoked or expired." : null }]);
         case "retention_summary": return send(res, 200, [{ total_count: db.expenses.length, old_count: 4, old_archived_count: 4, archived_months: 2 }]);
@@ -126,6 +138,14 @@ const server = http.createServer((req, res) => {
       return send(res, 200, [run("2026-10", 31, 31), run("2026-09", 28, 61), ...(db.mode.failedMonth ? [{ ...run("2026-07", 0, 100), status: "failed", files: {}, verified_at: null, error: "Your Google Drive storage is full. Free some space, then it will retry." }] : [])].filter((r) => applyFilters([r], query).length));
     }
     if (table === "cleanup_log") return send(res, 200, []);
+    if (table === "autotrack_setups") {
+      if (req.method === "GET") return send(res, 200, db.autotrack ? [db.autotrack] : []);
+      if (req.method === "POST") {
+        if (!db.autotrack) db.autotrack = { user_id: USER_ID, current_step: 1, skipped: false, completed_at: null, banks: [], methods: [], platform: "unknown", os_version: null, test_code: null, test_started_at: null, verify_failed: false, verified_at: null, ...body };
+        return send(res, 201);
+      }
+      if (req.method === "PATCH") { if (db.autotrack) Object.assign(db.autotrack, body); return send(res, 204); }
+    }
     if (table === "expenses" || table === "budgets") {
       const list = table === "expenses" ? db.expenses : db.budgets;
       if (req.method === "GET") {

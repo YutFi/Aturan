@@ -35,7 +35,7 @@ export function InstallBanner({ url }: { url: string | null }) {
   const [dismissed, setDismissed] = useState(false);
   const hidden = useSyncExternalStore(subscribe, hiddenUntilNow, () => true);
 
-  if (pathname.startsWith("/setup") || hidden || dismissed) return null;
+  if (pathname.startsWith("/setup") || pathname.startsWith("/autotrack") || hidden || dismissed) return null;
 
   function later() {
     try { localStorage.setItem(KEY, String(nowMs())); } catch { /* it just comes back next time */ }

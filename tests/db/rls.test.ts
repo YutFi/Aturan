@@ -261,4 +261,69 @@ run("database foundation", () => {
       expect(counts.rows[0]).toEqual({ profiles: 0, expenses: 0, budgets: 0, secrets: 0 });
     });
   });
+
+  describe("AutoTrack onboarding", () => {
+    let a: string;
+    let b: string;
+    beforeAll(async () => {
+      a = await createUser(`at-a-${randomUUID()}@example.test`);
+      b = await createUser(`at-b-${randomUUID()}@example.test`);
+      await as("authenticated", a, "insert into public.autotrack_setups (user_id) values ($1)", [a]);
+      await as("authenticated", b, "insert into public.autotrack_setups (user_id) values ($1)", [b]);
+    });
+
+    const ingest = (user: string, merchant: string, source: string) =>
+      as("service_role", null, "select * from public.ingest_expense($1, 1, 'MYR', $2, 'Other', null, 'x', $3, now())", [user, merchant, source]);
+
+    it("lets people read and change only their own row", async () => {
+      await as("authenticated", a, "update public.autotrack_setups set banks = array['maybank'], current_step = 3 where user_id = $1", [a]);
+      const mine = await as("authenticated", a, "select user_id, banks from public.autotrack_setups");
+      expect(mine.rows).toEqual([{ user_id: a, banks: ["maybank"] }]);
+      await as("authenticated", a, "update public.autotrack_setups set banks = array['cimb'] where user_id = $1", [b]);
+      const theirs = await as("service_role", null, "select banks from public.autotrack_setups where user_id = $1", [b]);
+      expect(theirs.rows[0].banks).toEqual([]);
+    });
+
+    it("refuses a row for someone else, a moved row and anonymous access", async () => {
+      await expect(as("authenticated", a, "insert into public.autotrack_setups (user_id) values ($1)", [b])).rejects.toThrow();
+      await expect(as("authenticated", a, "update public.autotrack_setups set user_id = $1 where user_id = $2", [b, a])).rejects.toThrow(/permission denied/);
+      await expect(as("anon", null, "select * from public.autotrack_setups")).rejects.toThrow(/permission denied/);
+    });
+
+    it("never lets an app user write the verification themselves", async () => {
+      await expect(as("authenticated", a, "update public.autotrack_setups set verified_at = now() where user_id = $1", [a])).rejects.toThrow(/permission denied/);
+    });
+
+    it("verifies only when a real ingested message carries the code", async () => {
+      await as("authenticated", a, "update public.autotrack_setups set test_code = 'K7P3QX', test_started_at = now() - interval '1 minute' where user_id = $1", [a]);
+      expect((await as("authenticated", a, "select public.autotrack_verify('K7P3QX') as ok")).rows[0].ok).toBe(false);
+
+      // A hand-added expense with the code does not count.
+      await as("authenticated", a, "insert into public.expenses (amount, merchant, source) values (2, 'Aturan Test K7P3QX', 'Manual')");
+      expect((await as("authenticated", a, "select public.autotrack_verify('K7P3QX') as ok")).rows[0].ok).toBe(false);
+
+      // Someone else's message does not count for this person.
+      await ingest(b, "Aturan Test K7P3QX", "Shortcut");
+      expect((await as("authenticated", a, "select public.autotrack_verify('K7P3QX') as ok")).rows[0].ok).toBe(false);
+
+      // A wrong code from the right person does not count either.
+      await ingest(a, "Aturan Test K7P3QX", "Shortcut");
+      expect((await as("authenticated", a, "select public.autotrack_verify('ZZZZZZ') as ok")).rows[0].ok).toBe(false);
+
+      expect((await as("authenticated", a, "select public.autotrack_verify('k7p3qx') as ok")).rows[0].ok).toBe(true);
+      const row = await as("authenticated", a, "select verified_at from public.autotrack_setups where user_id = $1", [a]);
+      expect(row.rows[0].verified_at).not.toBeNull();
+    });
+
+    it("keeps the verify and stats functions away from anonymous callers", async () => {
+      await expect(as("anon", null, "select public.autotrack_verify('K7P3QX')")).rejects.toThrow(/permission denied/);
+      await expect(as("anon", null, "select * from public.autotrack_stats()")).rejects.toThrow(/permission denied/);
+    });
+
+    it("counts only automatically captured payments", async () => {
+      const stats = await as("authenticated", a, "select captured_count::int as n, last_captured_at from public.autotrack_stats()");
+      expect(stats.rows[0].n).toBe(1);
+      expect(stats.rows[0].last_captured_at).not.toBeNull();
+    });
+  });
 });
