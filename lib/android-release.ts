@@ -9,7 +9,7 @@ export const ANDROID_RELEASE = {
   signed: false,
   fileName: "aturan-autotrack-v1.0.0-test.apk",
   /** Size in bytes, or null if not known. */
-  sizeBytes: null as number | null,
+  sizeBytes: 6_923_302 as number | null,
   releasePage: "https://github.com/YutFi/Aturan/releases/tag/android-v1.0.0",
 } as const;
 
