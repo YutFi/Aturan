@@ -153,7 +153,10 @@ export async function POST(request: Request) {
     // Log the error type only. Never log the request, secret or message text.
     const name = error instanceof Error ? error.name : typeof error;
     const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : "";
-    console.error(`[ingest] failed: ${name} ${code}`.trim());
+    // A call that never reached the database has no code. Its message is a short network or
+    // header problem such as "fetch failed", never request data, so it is safe to log.
+    const detail = !code && typeof error === "object" && error && "message" in error ? ` ${String((error as { message: unknown }).message).slice(0, 120)}` : "";
+    console.error(`[ingest] failed: ${name} ${code}${detail}`.trim());
     return reply("error", 500, { message: "Could not save the transaction. Try again later." });
   }
 }
