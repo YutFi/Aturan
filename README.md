@@ -38,6 +38,19 @@ Production runs on Vercel (Hobby plan) with a separate production Supabase proje
 ## Built with
 Next.js (App Router) and TypeScript, Tailwind CSS, Supabase (Auth, Postgres, Row Level Security), Vercel, Google Drive API, Vitest and Playwright. Everything is on free tiers, no card needed.
 
+## Tech and hosting
+| Part | What it is |
+| --- | --- |
+| Code | GitHub repository `YutFi/YExpenses_Tracker`. `main` only gets tested changes. |
+| App | Next.js (App Router) and TypeScript, installable as a phone web app (PWA). |
+| Hosting | Vercel (Hobby plan) at https://aturan.vercel.app. Every push to `main` deploys. |
+| Database and sign-in | Supabase (Auth, Postgres, Row Level Security). `aturan-prod` is the live project; a separate dev project is used for testing. |
+| Backups | Google Drive, in your own Drive under `Aturan Archive/<year>/`. |
+| Capture | An iPhone Shortcut posts each payment message to `/api/ingest`. |
+| Cost | Everything runs on free tiers, RM0, no card needed. |
+
+Keys and secrets live only in Vercel and Supabase settings. They are never stored in this repository.
+
 ## Docs
 - [Architecture](docs/ARCHITECTURE.md)
 - [Deployment (browser-only)](docs/DEPLOYMENT.md)
