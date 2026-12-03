@@ -1,5 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { clientIp, hashedKey, readJsonBody } from "@/lib/api/request";
+import { describeSaved } from "@/lib/ingest-message";
 import { parseTransaction } from "@/lib/parser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MAX_INGEST_BODY_BYTES, ingestPayloadSchema } from "@/lib/validation";
@@ -134,6 +135,15 @@ export async function POST(request: Request) {
       return reply("ignored_duplicate_transaction", 200, { message: "This looks like a repeat of a transaction you already have.", id: row.expense_id });
     }
     return reply("success", 201, {
+      message: describeSaved({
+        entryType: parsed.entryType,
+        amount: parsed.amount,
+        currency: parsed.currency,
+        merchant: parsed.merchant,
+        category: parsed.category,
+        fromAccount: parsed.fromAccount,
+        toAccount: parsed.toAccount,
+      }),
       id: row.expense_id,
       expense: {
         amount: parsed.amount,
