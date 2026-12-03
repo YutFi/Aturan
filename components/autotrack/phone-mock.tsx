@@ -2,12 +2,12 @@ import { ArrowRight, Plus } from "lucide-react";
 import type { MockScreen } from "@/lib/autotrack-steps";
 
 /**
- * A drawn iPhone screen for the tutorial. The highlighted part pulses and an arrow points at it.
+ * A drawn phone screen (iPhone by default) for the tutorial. The highlighted part pulses and an arrow points at it.
  * It is an illustration, not a screenshot, so it never goes out of date with iOS wording.
  */
-export function PhoneMock({ screen }: { screen: MockScreen }) {
+export function PhoneMock({ screen, device = "iPhone" }: { screen: MockScreen; device?: "iPhone" | "Android phone" }) {
   return (
-    <div className="at-phone relative mx-auto w-[15.5rem] rounded-[2.4rem] p-2.5" role="img" aria-label={`Illustration of an iPhone screen called ${screen.title}`}>
+    <div className="at-phone relative mx-auto w-[15.5rem] rounded-[2.4rem] p-2.5" role="img" aria-label={`Illustration of an ${device} screen called ${screen.title}`}>
       <div className="relative min-h-[19rem] overflow-hidden rounded-[1.9rem] bg-surface px-3 pb-3 pt-2.5">
         <div aria-hidden="true" className="mx-auto mb-2 h-4 w-16 rounded-full bg-black/80" />
         <div className="mb-3 flex items-center justify-between">

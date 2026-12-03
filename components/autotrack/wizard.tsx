@@ -3,6 +3,7 @@
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, Copy, Loader2, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AndroidWizard } from "@/components/autotrack/android-wizard";
 import { usePlatform } from "@/components/autotrack/use-platform";
 import { Confetti } from "@/components/autotrack/confetti";
 import { Hero } from "@/components/autotrack/hero";
@@ -150,6 +151,9 @@ export function AutoTrackWizard({ userId, initial, startStep = null }: { userId:
   });
   const style = { "--dir": `${dir * 24}px` } as React.CSSProperties;
 
+  // Android uses the Aturan AutoTrack app instead of Shortcuts; it has its own six steps.
+  if (platform === "android") return <AndroidWizard userId={userId} initial={initial} startStep={startStep} />;
+
   return (
     <div className="mx-auto w-full max-w-xl pb-10">
       <div className="mb-5 flex items-center justify-between gap-3">
@@ -222,21 +226,19 @@ export function AutoTrackWizard({ userId, initial, startStep = null }: { userId:
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface-2 p-3.5">
               <span className="grid size-11 place-items-center rounded-xl bg-accent/15 text-accent-strong"><Smartphone size={22} aria-hidden="true" /></span>
               <p className="text-sm">
-                <span className="block font-semibold">{platform === "ios" ? "iPhone or iPad" : platform === "android" ? "Android phone" : platform === "other" ? "Computer" : "Checking your device…"}</span>
+                <span className="block font-semibold">{platform === "ios" ? "iPhone or iPad" : platform === "other" ? "Computer" : "Checking your device…"}</span>
                 <span className="block text-muted">Your phone&apos;s version cannot be read safely from a website, so please tell us below.</span>
               </p>
             </div>
-            {platform !== "android" && (
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Which iOS version does your iPhone have? <span className="font-normal text-muted">(Settings, General, About)</span></legend>
-                {([["27-plus", "iOS 27 or later"], ["26-or-older", "iOS 26 or older"], ["not-sure", "I am not sure"]] as const).map(([value, label]) => (
-                  <label key={value} className={`press flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 ${iosVersion === value ? "border-accent bg-accent/10" : "border-border bg-surface-2"}`}>
-                    <input type="radio" name="ios-version" value={value} checked={iosVersion === value} onChange={() => chooseIos(value)} className="size-4 accent-[var(--accent)]" />
-                    <span className="text-sm">{label}</span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Which iOS version does your iPhone have? <span className="font-normal text-muted">(Settings, General, About)</span></legend>
+              {([["27-plus", "iOS 27 or later"], ["26-or-older", "iOS 26 or older"], ["not-sure", "I am not sure"]] as const).map(([value, label]) => (
+                <label key={value} className={`press flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 ${iosVersion === value ? "border-accent bg-accent/10" : "border-border bg-surface-2"}`}>
+                  <input type="radio" name="ios-version" value={value} checked={iosVersion === value} onChange={() => chooseIos(value)} className="size-4 accent-[var(--accent)]" />
+                  <span className="text-sm">{label}</span>
+                </label>
+              ))}
+            </fieldset>
             <div className="space-y-2">
               <h2 className="text-sm font-semibold">Ways to capture payments on your device</h2>
               <ul className="space-y-2">
@@ -263,15 +265,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null }: { userId:
                 })}
               </ul>
             </div>
-            {platform === "android" ? (
-              <div className="space-y-2.5">
-                <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">For now, add payments by hand with the Add button. A companion Android app may come later.</p>
-                <button type="button" onClick={finish} className={primary}>Finish and go to dashboard</button>
-                <button type="button" onClick={() => go(2)} className={secondary}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
-              </div>
-            ) : (
-              <Nav onBack={() => go(2)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); go(4); }} disabled={chosen.length === 0} />
-            )}
+            <Nav onBack={() => go(2)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); go(4); }} disabled={chosen.length === 0} />
           </>
         )}
 
