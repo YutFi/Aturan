@@ -113,6 +113,22 @@ export const budgetInputSchema = z.object({
   amount: amountString,
 });
 
+// ---------------------------------------------------------------------------
+// Recurring bills
+// ---------------------------------------------------------------------------
+
+export const billInputSchema = z.object({
+  name: z.string().trim().min(1, "Give the bill a name, like Unifi or Netflix.").max(80, "Use a shorter name."),
+  amount: amountString,
+  currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  category: z.enum(CATEGORIES, { error: "Choose a category." }),
+  frequency: z.enum(["weekly", "monthly", "yearly"], { error: "Choose how often you pay." }),
+  next_due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the next date it's due.")
+    .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), "Pick the next date it's due."),
+  remind_days: z.coerce.number().int().min(0).max(14).default(3),
+});
+export type BillInput = z.infer<typeof billInputSchema>;
+
 export const profileInputSchema = z.object({
   default_currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
   timezone: z.string().trim().min(1).max(64),

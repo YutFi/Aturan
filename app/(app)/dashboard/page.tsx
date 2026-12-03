@@ -16,8 +16,10 @@ import { buildInsights } from "@/lib/insights";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
-import { currentYearMonth, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
+import { loadBills, loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
+import { UpcomingBills } from "@/components/bills/upcoming-bills";
+import { billsOverview } from "@/lib/recurring";
+import { currentYearMonth, dayKeyOf, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
   budgetProgress, currenciesByUse, inMonth, spendByCategory, spendByDay, splitByCurrency, totalCents, moneyFlow,
@@ -38,12 +40,13 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.rpc("autotrack_stats"),
+    loadBills(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
   if (!setup.error && !setup.data) redirect("/autotrack");
@@ -88,6 +91,9 @@ async function Dashboard() {
     highlight: d.day === dayOfMonth,
     tooltip: `${d.day} ${monthLabel(ym)}: ${formatMoney(d.cents, primary)}`,
   }));
+
+  // Hidden until the bills database update has been run, so the dashboard never shows a broken card.
+  const billsView = bills.missing || bills.error ? null : billsOverview(bills.rows, expenses.rows, tz, dayKeyOf(now, tz));
 
   const flow = moneyFlow(monthEntries.filter((r) => r.currency === primary));
   const hasFlow = flow.receivedCents > 0 || flow.toppedUpCents > 0;
@@ -141,6 +147,8 @@ async function Dashboard() {
           <InsightCards insights={insights} />
         </section>
       )}
+
+      {billsView && <UpcomingBills overview={billsView} />}
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 

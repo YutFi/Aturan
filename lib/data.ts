@@ -1,6 +1,7 @@
 import "server-only";
 
 import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/dates";
+import type { BillRow } from "@/lib/recurring";
 import { spendingOnly, type BudgetRow, type ExpenseRow } from "@/lib/stats";
 import type { createClient } from "@/lib/supabase/server";
 
@@ -59,4 +60,20 @@ export async function loadBudgets(db: Db): Promise<{ rows: BudgetRow[]; error: b
     .order("category");
   if (error) return { rows: [], error: true };
   return { rows: data as BudgetRow[], error: false };
+}
+
+/**
+ * Recurring bills, including ones marked "not a bill". `missing` is true when the table does not
+ * exist yet (the database update has not been run), so pages can explain that instead of failing.
+ */
+export async function loadBills(db: Db): Promise<{ rows: BillRow[]; error: boolean; missing: boolean }> {
+  const { data, error } = await db
+    .from("recurring_bills")
+    .select("id, name, match_key, amount, currency, category, frequency, next_due, remind_days, status")
+    .order("next_due");
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /recurring_bills/.test(error.message ?? "");
+    return { rows: [], error: !missing, missing };
+  }
+  return { rows: data as BillRow[], error: false, missing: false };
 }
