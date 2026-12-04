@@ -42,12 +42,12 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByRole("heading", { name: "Which iPhone do you have?" })).toBeVisible();
     // An older iPhone cannot use the notification trigger, and the page says so.
     await page.getByLabel("iOS 26 or older").check();
-    await expect(page.getByRole("button", { name: /App notification/ })).toBeDisabled();
-    // A newer one gets notifications picked for it, and the other ways sit behind one tap.
+    await expect(page.getByText("Your iPhone needs iOS 27 or later for this.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    // A newer one gets the notification way, the only one there is. No automations to set up.
     await page.getByLabel("iOS 27 or later").check();
-    await expect(page.getByRole("button", { name: /App notification/ })).toHaveAttribute("aria-pressed", "true");
-    await page.getByText("Use a different way instead").click();
-    await page.getByRole("button", { name: /Text message/ }).click();
+    await expect(page.getByText("Catches the banner your bank app shows.")).toBeVisible();
+    await expect(page.getByText(/Text message|Apple Pay/)).toHaveCount(0);
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("heading", { name: "Follow these steps." })).toBeVisible();
@@ -86,7 +86,7 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByText("Connected", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue to dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    expect((await state()).autotrack).toMatchObject({ banks: ["maybank"], methods: ["ios-notification", "sms"] });
+    expect((await state()).autotrack).toMatchObject({ banks: ["maybank"], methods: ["ios-notification"] });
   });
 
   test("a manually added expense with the code does not count as a test", async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe("AutoTrack onboarding", () => {
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: /Maybank/ }).click();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: /Text message/ }).click();
+    await page.getByLabel("iOS 27 or later").check();
     await page.getByRole("button", { name: "Continue" }).click();
     for (let i = 0; i < 12; i++) {
       const done = page.getByRole("button", { name: "I have done this" });

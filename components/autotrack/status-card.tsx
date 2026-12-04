@@ -75,7 +75,7 @@ export function AutoTrackCard({ row, stats, timeZone }: { row: SetupRow | null; 
             <li>Open Setup and check your private key is pasted into the Shortcut.</li>
             <li>Open the <b className="text-text">Aturan</b> Shortcut and check your bank apps are listed under “When I receive a notification from”.</li>
             <li>Check your phone has internet. A message cannot be sent without it.</li>
-            <li>Apps that only show a banner may not work. Text message or email alerts are safest.</li>
+            <li>Check Notifications are on for your bank app in iPhone Settings, so the alert is shown.</li>
           </ul>
           )}
         </details>

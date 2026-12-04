@@ -47,7 +47,7 @@ export function ShortcutGuide() {
 
       <section className="card space-y-2 p-4 sm:p-5" aria-labelledby="bank-heading">
         <h2 id="bank-heading" className="text-lg font-semibold">Tell Aturan which bank it came from</h2>
-        <p className="text-sm text-muted">Aturan reads where the money came from and where it went. If you type the bank name in square brackets in front of the message, it uses that name, for example <code className={code}>[Maybank] RM12.50 spent at Test Cafe</code>. In an automation, add a <strong className="text-text">Text</strong> action: type <code className={code}>[Maybank] </code> then insert the message.</p>
+        <p className="text-sm text-muted">Aturan reads where the money came from and where it went. If you type the bank name in square brackets in front of the message, it uses that name, for example <code className={code}>[Maybank] RM12.50 spent at Test Cafe</code>. In your Shortcut, add a <strong className="text-text">Text</strong> action: type <code className={code}>[Maybank] </code> then insert the message.</p>
       </section>
 
       <section className="card space-y-3 p-4 sm:p-5" aria-labelledby="know-heading">
