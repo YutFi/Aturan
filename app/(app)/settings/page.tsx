@@ -4,6 +4,7 @@ import { DataTools } from "@/components/settings/data-tools";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { GlassToggle } from "@/components/settings/glass-toggle";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { Panel } from "@/components/dashboard/panel";
 import { DrivePanel } from "@/components/drive/drive-panel";
@@ -40,7 +41,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
         <Panel title="Preferences">
           <ProfileForm currency={profile.default_currency} timeZone={profile.timezone} name={user.chosenName ?? ""} />
         </Panel>
-        <Panel title="Appearance"><ThemeToggle /></Panel>
+        <Panel title="Appearance"><div className="space-y-4"><ThemeToggle /><GlassToggle /></div></Panel>
         <Panel title="Password"><PasswordForm /></Panel>
       </div>
       <div className="space-y-4">

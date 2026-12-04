@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 
 // Runs before first paint so a saved light theme never flashes dark.
 // With no saved choice the look follows the phone's setting.
-const THEME_SCRIPT = `try{var t=localStorage.getItem("aturan-theme");var l=t==="light"||((t===null||t==="system")&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark";document.documentElement.style.colorScheme=l?"light":"dark"}catch(e){}`;
+const THEME_SCRIPT = `try{var t=localStorage.getItem("aturan-theme");var l=t==="light"||((t===null||t==="system")&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark";document.documentElement.style.colorScheme=l?"light":"dark"}catch(e){}try{var g=localStorage.getItem("aturan-glass");if(g==="off"||(g!=="on"&&matchMedia("(prefers-reduced-transparency: reduce)").matches))document.documentElement.dataset.glass="off"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

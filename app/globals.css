@@ -72,6 +72,8 @@
 
 html {
   background: var(--bg);
+  /* No rubber-band bounce: it is what made the fixed tab bar seem to drift when scrolling past the ends. */
+  overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -88,6 +90,9 @@ body {
 }
 
 h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* The bottom tab bar stays glued to the screen: its own layer, so scrolling never nudges it. */
+.nav-pinned { transform: translateZ(0); backface-visibility: hidden; }
 
 /* iPhone safe areas (used with viewport-fit=cover). */
 .safe-top { padding-top: max(env(safe-area-inset-top), 0.75rem); }
@@ -190,64 +195,21 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
 
 /* ------------------------------------------------------------------ splash */
 
+/* A still welcome: logo, name and greeting. Nothing moves, nothing blurs, no loading bar. */
 .splash {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
-  overflow: hidden;
   background: var(--bg);
-  transition: opacity 0.45s ease-out, visibility 0s linear 0.45s;
-  will-change: opacity;
   /* If scripts never run, the splash still gets out of the way. */
   animation: splash-failsafe 0.01s linear 5s forwards;
 }
-.splash[data-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; }
-/* Once it is out of the way, stop every animation inside it so the app has the phone to itself. */
-.splash[data-hidden="true"] *, .splash[data-hidden="true"] *::after { animation-play-state: paused !important; }
-@keyframes splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
-
-.orb {
-  position: absolute;
-  border-radius: 9999px;
-  /* A soft gradient instead of a blur filter: a blurred, moving layer is what made phones stutter. */
-  opacity: 0.55;
-  will-change: transform;
-  animation: float 9s ease-in-out infinite;
-}
-.orb-a { width: 22rem; height: 22rem; top: 2%; left: -7rem; background: radial-gradient(closest-side, #8b5cf6, transparent); }
-.orb-b { width: 20rem; height: 20rem; bottom: 0; right: -6rem; background: radial-gradient(closest-side, #c026d3, transparent); animation-delay: -4s; }
-:root[data-theme="light"] .orb { opacity: 0.35; }
-@keyframes float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate3d(28px, -34px, 0) scale(1.14); }
-}
-
-.splash-mark { animation: pop 0.8s var(--ease) 0.1s both; will-change: transform; }
-.splash-ring {
-  position: absolute;
-  inset: -14px;
-  border-radius: 9999px;
-  border: 2px dashed color-mix(in srgb, var(--accent-strong) 55%, transparent);
-  animation: spin 9s linear infinite, fade 0.6s ease 0.5s both;
-  will-change: transform;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
+.splash[data-hidden="true"] { visibility: hidden; pointer-events: none; }
+@keyframes splash-failsafe { to { visibility: hidden; pointer-events: none; } }
+.splash .wordmark { animation: none; }
 .splash-title { font-size: clamp(3.25rem, 17vw, 5.5rem); line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
-.letter { display: inline-block; }
-/* Letters only fade and slide in (cheap, no repainting). The shimmer is switched off here. */
-.splash-title .letter {
-  animation: letter-in 0.6s var(--ease) calc(var(--i, 0) * 70ms + 300ms) both;
-  will-change: transform, opacity;
-}
-@keyframes letter-in {
-  from { opacity: 0; transform: translate3d(0, 0.5em, 0) scale(0.7); }
-  to { opacity: 1; transform: none; }
-}
-.splash-greet { animation: rise 0.7s var(--ease) 1s both; }
-.splash-tag { animation: rise 0.7s var(--ease) 1.15s both; }
 /* ------------------------------------------------------------------ brand */
 
 /* The word "Aturan" in the brand gradient, slowly shimmering. */
@@ -337,8 +299,130 @@ button.bg-accent:disabled { box-shadow: none; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .orb, .splash-ring { animation: none; }
   .at-float, .at-pulse, .at-arrow, .at-ping, .at-bubble { animation: none; }
   .at-confetti { display: none; }
   .splash { animation-duration: 0.01ms !important; animation-delay: 5s !important; }
+}
+
+/* ------------------------------------------------------------------ glass look
+ *
+ * Frosted, translucent surfaces with soft top-edge highlights. It is on by default and can be turned
+ * off in Settings; the page script in app/layout.tsx sets data-glass="off" for that, and also when the
+ * phone asks for reduced transparency. Real background blur (backdrop-filter) is used on only three
+ * things: the bottom tab bar, the big hero card and pop-up sheets. Every other card fakes the glass
+ * with a gradient and a 1px highlight, which costs almost nothing. The splash never blurs.
+ */
+
+/* Tab bar and pop-up sheets keep a solid-ish look when glass is off. */
+.glass-bar {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.glass-sheet { background: var(--surface); }
+
+:root:not([data-glass="off"]) {
+  --glass-hi: rgb(255 255 255 / 0.26);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-fill: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.035));
+  --glass-shadow: 0 10px 30px -14px rgb(8 4 30 / 0.6);
+}
+:root[data-theme="light"]:not([data-glass="off"]) {
+  --glass-hi: rgb(255 255 255 / 1);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-fill: linear-gradient(160deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.5));
+  --glass-shadow: 0 10px 28px -14px rgb(110 70 200 / 0.3);
+}
+
+/* Soft colour behind everything, so the glass has something to catch. Static: no blur filter, no motion. */
+:root:not([data-glass="off"]) body { background: none; }
+:root:not([data-glass="off"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(22rem 22rem at -10% 8%, rgb(139 92 246 / 0.55), transparent 70%),
+    radial-gradient(24rem 24rem at 112% 42%, rgb(217 70 239 / 0.38), transparent 70%),
+    radial-gradient(22rem 22rem at -8% 92%, rgb(56 130 246 / 0.38), transparent 70%),
+    radial-gradient(16rem 16rem at 80% -4%, rgb(251 191 36 / 0.2), transparent 70%);
+}
+:root[data-theme="light"]:not([data-glass="off"]) body::before {
+  background:
+    radial-gradient(22rem 22rem at -10% 8%, rgb(167 139 250 / 0.7), transparent 70%),
+    radial-gradient(24rem 24rem at 112% 42%, rgb(244 114 182 / 0.45), transparent 70%),
+    radial-gradient(22rem 22rem at -8% 92%, rgb(96 165 250 / 0.45), transparent 70%),
+    radial-gradient(16rem 16rem at 80% -4%, rgb(253 224 71 / 0.5), transparent 70%);
+}
+
+/* Cards: translucent fill, bright top edge. No blur here. */
+:root:not([data-glass="off"]) .card {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
+}
+
+/* Blur surface 1: the big card at the top of the dashboard. */
+:root:not([data-glass="off"]) .glass-blur {
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  position: relative;
+}
+:root:not([data-glass="off"]) .glass-blur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 60% at 20% -10%, rgb(255 255 255 / 0.22), transparent 55%);
+}
+
+/* Blur surface 2: the floating tab bar. */
+:root:not([data-glass="off"]) .glass-bar {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
+  border-color: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 14px 36px -10px rgb(5 2 25 / 0.55);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+:root[data-theme="light"]:not([data-glass="off"]) .glass-bar {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.45));
+  border-color: rgb(255 255 255 / 0.95);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 34px -10px rgb(110 70 200 / 0.35);
+}
+
+/* Blur surface 3: pop-up sheets. */
+:root:not([data-glass="off"]) .glass-sheet {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)),
+    color-mix(in srgb, var(--surface) 62%, transparent);
+  border-color: rgb(255 255 255 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 -20px 60px -20px rgb(5 2 25 / 0.55);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+}
+:root[data-theme="light"]:not([data-glass="off"]) .glass-sheet {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.4)),
+    color-mix(in srgb, var(--surface) 40%, transparent);
+  border-color: rgb(255 255 255 / 0.95);
+}
+:root:not([data-glass="off"]) dialog.glass-sheet::backdrop { background: rgb(8 4 25 / 0.42); }
+
+/* The top bar loses its blur in glass mode, so blur stays on only the three surfaces above. */
+:root:not([data-glass="off"]) .glass-header {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+}
+
+/* Buttons and badges get a little edge light too. */
+:root:not([data-glass="off"]) button.bg-accent,
+:root:not([data-glass="off"]) a.bg-accent {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), var(--glow);
+}
+
+/* Browsers without blur support get plain solid surfaces, so text is always readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:not([data-glass="off"]) .glass-bar,
+  :root:not([data-glass="off"]) .glass-sheet { background: var(--surface); }
 }

@@ -34,8 +34,8 @@ export function AppNav({ variant }: { variant: "top" | "bottom" }) {
   }
 
   return (
-    <nav aria-label="Main" className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 md:hidden">
-      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.75rem] border border-border bg-surface/85 p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-xl">
+    <nav aria-label="Main" className="nav-pinned safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 md:hidden">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 gap-1 glass-bar rounded-[1.75rem] border border-border p-1.5 shadow-[var(--shadow-lg)] backdrop-blur-xl">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (

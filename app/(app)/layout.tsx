@@ -15,7 +15,7 @@ export const maxDuration = 60;
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="safe-top safe-x sticky top-0 z-20 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
+      <header className="safe-top safe-x glass-header sticky top-0 z-20 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between">
           <div className="flex items-center gap-2.5">
             <LogoMark size={30} animated />
