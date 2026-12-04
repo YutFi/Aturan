@@ -59,11 +59,14 @@ test.describe("AutoTrack onboarding", () => {
     }
 
     await expect(page.getByRole("heading", { name: "Let's make sure everything works!" })).toBeVisible();
-    const code = (await page.locator("code").innerText()).match(/Aturan Test ([A-Z2-9]{6})/)?.[1];
+    const code = decodeURIComponent(await page.getByRole("link", { name: "Send a test payment" }).getAttribute("href") ?? "").match(/Aturan Test ([A-Z2-9]{6})/)?.[1];
     expect(code).toBeTruthy();
 
-    // Finishing the tutorial and pressing Check is not enough: nothing has arrived yet.
-    await page.getByRole("button", { name: "I sent it, check now" }).click();
+    // One button opens the Shortcut with the test message filled in. Opening it is not enough: nothing has arrived yet.
+    const testLink = page.getByRole("link", { name: "Send a test payment" });
+    await expect(testLink).toHaveAttribute("href", /^shortcuts:\/\/x-callback-url\/run-shortcut\?name=Aturan&input=text&text=/);
+    await testLink.evaluate((el) => el.addEventListener("click", (e) => e.preventDefault()));
+    await testLink.click();
     await expect(page.getByText("Waiting for your test message")).toBeVisible();
     await page.waitForTimeout(3500);
     await expect(page.getByText("Aturan received your test message.")).toHaveCount(0);
@@ -99,11 +102,13 @@ test.describe("AutoTrack onboarding", () => {
       if (await done.isVisible()) { await done.click(); break; }
       await page.getByRole("button", { name: "Continue", exact: true }).click();
     }
-    const code = (await page.locator("code").innerText()).match(/Aturan Test ([A-Z2-9]{6})/)?.[1];
+    const code = decodeURIComponent(await page.getByRole("link", { name: "Send a test payment" }).getAttribute("href") ?? "").match(/Aturan Test ([A-Z2-9]{6})/)?.[1];
     await control("/__autotrack", {});
     const res = await fetch("http://127.0.0.1:9998/rest/v1/expenses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: "1.00", currency: "MYR", merchant: `Aturan Test ${code}`, category: "Other" }) });
     expect(res.status).toBe(201);
-    await page.getByRole("button", { name: "I sent it, check now" }).click();
+    const link = page.getByRole("link", { name: "Send a test payment" });
+    await link.evaluate((el) => el.addEventListener("click", (e) => e.preventDefault()));
+    await link.click();
     await page.waitForTimeout(3500);
     await expect(page.getByText("Aturan received your test message.")).toHaveCount(0);
   });

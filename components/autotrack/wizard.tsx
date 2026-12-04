@@ -2,7 +2,7 @@
 
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, CloudUpload, Copy, Loader2, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AndroidWizard } from "@/components/autotrack/android-wizard";
 import { usePlatform } from "@/components/autotrack/use-platform";
 import { Confetti } from "@/components/autotrack/confetti";
@@ -12,7 +12,7 @@ import { GuideShot } from "@/components/setup/guide-shot";
 import { KeyPanel } from "@/components/setup/key-panel";
 import {
   BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, computeStatus, iosChoiceFromStored, makeTestCode,
-  testMessage, STATUS_LABEL, type IosVersionChoice, type MethodId, type SetupRow,
+  testMessage, testShortcutUrl, STATUS_LABEL, type IosVersionChoice, type MethodId, type SetupRow,
 } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
 import { createClient } from "@/lib/supabase/client";
@@ -147,6 +147,15 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
     router.push(to);
     router.refresh();
   }
+
+  // The test button opens the Shortcut with the message already filled in, then returns here.
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
+  useEffect(() => {
+    // Only on first load: coming back from the Shortcuts app starts the check by itself.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (step === 5 && code && verify === "idle" && new URLSearchParams(window.location.search).has("tested")) check();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function copyMessage() {
     if (!code) return;
@@ -337,27 +346,23 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
           <>
             <div className="space-y-1.5">
               <h1 id="at-title" className="text-2xl font-bold tracking-tight">Let&apos;s make sure everything works!</h1>
-              <p className="text-muted">Send this made-up message through your Shortcut. Aturan then checks that it really arrived.</p>
+              <p className="text-muted">Tap the button once. Aturan sends itself a made-up RM 1.00 payment and checks that it arrived.</p>
             </div>
-            {code ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface-2 p-3.5">
-                  <code className="min-w-0 flex-1 break-words text-sm">{testMessage(code)}</code>
-                  <button type="button" onClick={copyMessage} aria-label="Copy the test message" className="press inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
-                    {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-                  </button>
-                </div>
-                <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted">
-                  <li>Tap the copy button.</li>
-                  <li>Paste it into the Notes app, then select the text.</li>
-                  <li>Tap Share and choose <b className="text-text">Aturan</b>.</li>
-                </ol>
-                <p className="text-xs text-muted">Your phone should say <b className="text-text">“Successfully entered RM 1.00 … into Aturan!”</b>. This proves your Shortcut can reach Aturan. Your first real payment proves the bank part.</p>
-              </div>
-            ) : <button type="button" onClick={prepareTest} className={secondary}>Get my test message</button>}
+
+            {!code && <button type="button" onClick={prepareTest} className={primary}>Get my test ready</button>}
+            {code && verify !== "ok" && (
+              <a
+                href={testShortcutUrl(code, origin)}
+                onClick={check}
+                aria-disabled={verify === "checking"}
+                className={`${primary} ${verify === "checking" ? "pointer-events-none opacity-70" : ""}`}
+              >
+                {verify === "checking" ? "Sending…" : verify === "failed" ? "Send the test again" : "Send a test payment"}
+              </a>
+            )}
 
             <div aria-live="polite" className="rounded-2xl border border-border bg-surface-2 p-4 text-center">
-              {verify === "idle" && <p className="text-sm text-muted">Waiting for you to send the test.</p>}
+              {verify === "idle" && <p className="text-sm text-muted">Your iPhone will flash the Shortcuts app for a second, then come back here.</p>}
               {verify === "checking" && (
                 <p className="inline-flex items-center gap-2 text-sm"><Loader2 size={18} className="animate-spin text-accent-strong" aria-hidden="true" /> Waiting for your test message…</p>
               )}
@@ -366,22 +371,32 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                 <div className="space-y-2 text-left">
                   <p className="inline-flex items-center gap-2 font-semibold text-warning"><AlertTriangle size={18} aria-hidden="true" /> We did not receive it yet.</p>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-                    <li>Check you shared the whole message to <b className="text-text">Aturan</b>.</li>
+                    <li>Check the Shortcut is called <b className="text-text">Aturan</b>.</li>
                     <li>Go back to step 4 and check your key is pasted into the Shortcut.</li>
-                    <li>Check your phone has internet, then try again.</li>
+                    <li>Check your phone has internet, then tap the button again.</li>
                   </ul>
                 </div>
               )}
             </div>
 
+            {code && verify !== "ok" && (
+              <details className="rounded-2xl border border-border bg-surface-2 px-4 py-2 text-sm">
+                <summary className="flex min-h-11 cursor-pointer items-center font-medium">The button did not open Shortcuts?</summary>
+                <div className="space-y-2 pb-3 text-muted">
+                  <p>Copy the test message, paste it into any note, select the text, tap Share and choose <b className="text-text">Aturan</b>.</p>
+                  <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-3">
+                    <code className="min-w-0 flex-1 break-words text-xs">{testMessage(code)}</code>
+                    <button type="button" onClick={copyMessage} aria-label="Copy the test message" className="press inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
+                      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  <button type="button" onClick={check} disabled={verify === "checking"} className={secondary}>I sent it, check now</button>
+                </div>
+              </details>
+            )}
+
             <div className="space-y-2.5">
-              {verify === "ok" ? (
-                <button type="button" onClick={() => go(6)} className={primary}>Continue</button>
-              ) : (
-                <button type="button" onClick={check} disabled={verify === "checking" || !code} className={primary}>
-                  {verify === "failed" ? "Check again" : verify === "checking" ? "Checking…" : "I sent it, check now"}
-                </button>
-              )}
+              {verify === "ok" && <button type="button" onClick={() => go(6)} className={primary}>Continue</button>}
               <div className="flex gap-2.5">
                 <button type="button" onClick={() => go(4)} className={secondary}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
                 {verify !== "ok" && <button type="button" onClick={() => go(6)} className={secondary}>Skip the test</button>}
