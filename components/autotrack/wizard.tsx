@@ -68,7 +68,8 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step, tutorialIndex]);
 
   const options = availableMethods(platform, iosVersion);
-  const chosen = methods.filter((m) => options.find((o) => o.method.id === m)?.available);
+  // There is only one way now, so whatever works on this iPhone is what they get.
+  const chosen = options.filter((o) => o.available).map((o) => o.method.id);
   const activeMethod: MethodId | null = tutorialMethod && chosen.includes(tutorialMethod) ? tutorialMethod : (chosen[0] ?? null);
   const tutorial = activeMethod ? TUTORIALS[activeMethod] : [];
 
@@ -82,12 +83,6 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
     const next = banks.includes(id) ? banks.filter((b) => b !== id) : [...banks, id];
     setBanks(next);
     void save({ banks: next });
-  }
-
-  function toggleMethod(id: MethodId) {
-    const next = methods.includes(id) ? methods.filter((m) => m !== id) : [...methods, id];
-    setMethods(next);
-    void save({ methods: next });
   }
 
   function chooseIos(v: IosVersionChoice) {
@@ -237,7 +232,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
           <>
             <div className="space-y-1.5">
               <h1 id="at-title" className="text-2xl font-bold tracking-tight">Which iPhone do you have?</h1>
-              <p className="text-muted">Newer iPhones can read bank notifications directly. Older ones use text messages or email.</p>
+              <p className="text-muted">Aturan reads the payment alert your bank or wallet app shows. This needs iOS 27 or later.</p>
             </div>
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">iOS version <span className="font-normal text-muted">(Settings, General, About)</span></legend>
@@ -248,50 +243,16 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                 </label>
               ))}
             </fieldset>
-            {(() => {
-              const best = options.find((o) => o.recommended && o.available);
-              const rest = options.filter((o) => o !== best);
-              const card = ({ method, available, note }: (typeof options)[number]) => {
-                const on = methods.includes(method.id) && available;
-                return (
-                  <li key={method.id}>
-                    <button
-                      type="button"
-                      disabled={!available}
-                      aria-pressed={on}
-                      onClick={() => toggleMethod(method.id)}
-                      className={`press w-full rounded-2xl border p-4 text-left ${on ? "border-accent bg-accent/10" : "border-border bg-surface-2"} ${available ? "hover:border-accent/60" : "cursor-not-allowed opacity-60"}`}
-                    >
-                      <span className="block font-medium">{method.name}</span>
-                      <span className="mt-0.5 block text-sm text-muted">{method.blurb}</span>
-                      {!available && <span className="mt-1 block text-xs text-warning">{note}</span>}
-                    </button>
-                  </li>
-                );
-              };
-              return (
-                <div className="space-y-3">
-                  {best && (
-                    <div className="space-y-2">
-                      <h2 className="text-sm font-semibold">Best for you</h2>
-                      <ul>{card(best)}</ul>
-                    </div>
-                  )}
-                  {best ? (
-                    <details className="rounded-2xl border border-border px-4 py-1">
-                      <summary className="flex min-h-12 cursor-pointer items-center text-sm font-medium">Use a different way instead</summary>
-                      <ul className="space-y-2 pb-3">{rest.map(card)}</ul>
-                    </details>
-                  ) : (
-                    <div className="space-y-2">
-                      <h2 className="text-sm font-semibold">Choose how to catch your payments</h2>
-                      <ul className="space-y-2">{rest.map(card)}</ul>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-            <Nav onBack={() => go(2)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); go(4); }} disabled={chosen.length === 0} />
+            {options.map(({ method, available, note }) => (
+              <div key={method.id} className={`rounded-2xl border p-4 ${available ? "border-accent bg-accent/10" : "border-border bg-surface-2"}`}>
+                <span className="block font-medium">{method.name}</span>
+                <span className={`mt-0.5 block text-sm ${available ? "text-muted" : "text-warning"}`}>{note}</span>
+              </div>
+            ))}
+            {chosen.length === 0 && (
+              <button type="button" onClick={skip} className={secondary}>Skip for now</button>
+            )}
+            <Nav onBack={() => go(2)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); setMethods(chosen); void save({ methods: chosen }); go(4); }} disabled={chosen.length === 0} />
           </>
         )}
 

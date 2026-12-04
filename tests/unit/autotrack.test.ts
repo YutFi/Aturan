@@ -25,9 +25,10 @@ describe("availableMethods", () => {
     expect(by(availableMethods("ios", "26-or-older"), "ios-notification").available).toBe(false);
     expect(by(availableMethods("ios", "not-sure"), "ios-notification").available).toBe(false);
   });
-  it("always offers SMS, email and Apple Pay on an iPhone", () => {
+  it("offers only the notification way, and tells an older iPhone why not", () => {
     const list = availableMethods("ios", "26-or-older");
-    for (const id of ["sms", "email", "apple-pay"]) expect(by(list, id).available).toBe(true);
+    expect(list.map((o) => o.method.id)).toEqual(["ios-notification"]);
+    expect(list[0].note).toMatch(/iOS 27/);
   });
   it("offers nothing on Android and says why", () => {
     const list = availableMethods("android", "27-plus");
@@ -75,7 +76,7 @@ describe("cleanIds", () => {
   it("keeps only known ids, once each, and caps the list", () => {
     expect(cleanIds(["maybank", "evil", "maybank", 5, "cimb"], BANK_IDS)).toEqual(["maybank", "cimb"]);
     expect(cleanIds("maybank", BANK_IDS)).toEqual([]);
-    expect(cleanIds(["sms", "email"], METHOD_IDS, 1)).toEqual(["sms"]);
+    expect(cleanIds(["sms", "ios-notification"], METHOD_IDS)).toEqual(["ios-notification"]);
   });
 });
 

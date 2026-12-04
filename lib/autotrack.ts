@@ -24,15 +24,13 @@ export const BANKS: Bank[] = [
 
 export const BANK_IDS = new Set(BANKS.map((b) => b.id));
 
-export type MethodId = "ios-notification" | "sms" | "email" | "apple-pay";
+/** Only the notification way is offered now. Older rows may still hold "sms", "email" or "apple-pay"; they are ignored. */
+export type MethodId = "ios-notification";
 
 export type Method = { id: MethodId; name: string; blurb: string };
 
 export const METHODS: Method[] = [
-  { id: "ios-notification", name: "App notification", blurb: "Runs when your bank app sends a banner. Needs iOS 27 or later." },
-  { id: "sms", name: "Text message (SMS)", blurb: "Runs when your bank sends you an SMS about a payment." },
-  { id: "email", name: "Email", blurb: "Runs when your bank emails you about a payment." },
-  { id: "apple-pay", name: "Apple Pay", blurb: "Runs when you pay with a card in Apple Wallet." },
+  { id: "ios-notification", name: "App notification", blurb: "Catches the banner your bank or wallet app shows. Needs iOS 27 or later." },
 ];
 
 export const METHOD_IDS = new Set<string>(METHODS.map((m) => m.id));
@@ -81,33 +79,22 @@ export function availableMethods(platform: Platform, version: IosVersionChoice):
   if (platform === "other" || platform === "unknown") {
     return METHODS.map((method) => ({
       method,
-      available: method.id !== "ios-notification" || version === "27-plus",
+      available: version === "27-plus",
       recommended: false,
       note: "Set this up on your iPhone. You can continue here to see the steps.",
     }));
   }
-  const notificationOk = version === "27-plus";
-  return METHODS.map((method) => {
-    if (method.id === "ios-notification") {
-      return {
-        method,
-        available: notificationOk,
-        recommended: notificationOk,
-        note: notificationOk
-          ? "Best choice: it catches the banner your bank app shows."
-          : version === "not-sure"
-            ? "Check Settings > General > About. This needs iOS 27 or later."
-            : "Your iPhone needs iOS 27 or later for this. Pick text message, email or Apple Pay instead.",
-      };
-    }
-    const note =
-      method.id === "sms"
-        ? "Works only if your bank texts you about payments. Check your Messages after a payment."
-        : method.id === "email"
-          ? "Works only if your bank emails you about payments, in the Mail app."
-          : "Works for cards added to Apple Wallet. It does not cover bank transfers.";
-    return { method, available: true, recommended: false, note };
-  });
+  const ok = version === "27-plus";
+  return METHODS.map((method) => ({
+    method,
+    available: ok,
+    recommended: ok,
+    note: ok
+      ? "Catches the banner your bank app shows."
+      : version === "not-sure"
+        ? "Check Settings > General > About. This needs iOS 27 or later."
+        : "Your iPhone needs iOS 27 or later for this. Until then you can add payments by hand.",
+  }));
 }
 
 export type SetupRow = {

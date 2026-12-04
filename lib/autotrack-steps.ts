@@ -51,32 +51,6 @@ const addShortcutStep: TutorialStep = {
   mock: null,
 };
 
-const automationTab: TutorialStep = {
-  title: "Open Shortcuts, then tap Automation",
-  body: "Open the Shortcuts app that comes with your iPhone. At the bottom, tap Automation.",
-  mock: { title: "Shortcuts", tabs: ["Shortcuts", "Automation", "Gallery"], activeTab: 1, rows: [{ label: "Aturan" }] },
-};
-
-const newAutomation: TutorialStep = {
-  title: "Tap + to make a new automation",
-  body: "Tap the + button at the top right, then choose Personal Automation if it asks.",
-  mock: { title: "Automation", plus: true, plusHighlight: true, rows: [{ label: "No automations yet", sub: "Tap + to make one" }] },
-};
-
-const runImmediately: TutorialStep = {
-  title: "Choose Run Immediately",
-  body: "Pick Run Immediately (or Don't Ask) and tap Done. If your iPhone asks for permission to run without asking, allow it.",
-  why: "Without this, your iPhone asks you every time and the payment is not saved by itself.",
-  mock: { title: "New Automation", rows: [{ label: "Run Immediately", highlight: true, toggle: true }, { label: "Notify When Run", toggle: true }] },
-};
-
-const runShortcut = (what: string): TutorialStep => ({
-  title: "Make it run Aturan",
-  body: `For the action, choose Run Shortcut and pick Aturan. Send ${what} to it, then tap Next. If your screen looks a little different, choose the closest match.`,
-  why: "This hands the payment text to Aturan so it can read the amount and shop for you.",
-  mock: { title: "Actions", rows: [{ label: "Run Shortcut", sub: "Aturan", highlight: true }] },
-});
-
 export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
   "ios-notification": [
     codesStep,
@@ -104,61 +78,5 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
       optional: true,
       mock: null,
     },
-  ],
-  sms: [
-    codesStep,
-    addShortcutStep,
-    automationTab,
-    newAutomation,
-    {
-      title: "Choose the Message trigger",
-      body: "Tap Message. This runs when a text message arrives.",
-      mock: { title: "New Automation", rows: [{ label: "Time of Day" }, { label: "Message", highlight: true }, { label: "Email" }, { label: "Wi-Fi" }] },
-    },
-    {
-      title: "Pick who and what to match",
-      body: "Add your bank's sender name under Sender, or a word under Message Contains such as RM. Then tap Done.",
-      why: "This stops other text messages from being sent to Aturan.",
-      mock: { title: "Message", rows: [{ label: "Sender", sub: "Maybank", highlight: true }, { label: "Message Contains", sub: "RM" }] },
-    },
-    runShortcut("the message text"),
-    runImmediately,
-  ],
-  email: [
-    codesStep,
-    addShortcutStep,
-    automationTab,
-    newAutomation,
-    {
-      title: "Choose the Email trigger",
-      body: "Tap Email. This runs when an email arrives in the Mail app.",
-      mock: { title: "New Automation", rows: [{ label: "Time of Day" }, { label: "Message" }, { label: "Email", highlight: true }, { label: "Wi-Fi" }] },
-    },
-    {
-      title: "Pick the sender",
-      body: "Under Sender, choose your bank's alert email address. Optionally add a word like payment under Subject Contains.",
-      why: "This keeps your private emails out of Aturan.",
-      mock: { title: "Email", rows: [{ label: "Sender", sub: "alerts@yourbank", highlight: true }, { label: "Subject Contains", sub: "payment" }] },
-    },
-    runShortcut("the email text"),
-    runImmediately,
-  ],
-  "apple-pay": [
-    codesStep,
-    addShortcutStep,
-    automationTab,
-    newAutomation,
-    {
-      title: "Choose the Transaction trigger",
-      body: "Tap Transaction. This runs when you pay with a card in Apple Wallet.",
-      mock: { title: "New Automation", rows: [{ label: "Time of Day" }, { label: "Message" }, { label: "Transaction", highlight: true }, { label: "Wi-Fi" }] },
-    },
-    {
-      title: "Pick your cards",
-      body: "Choose the cards you want Aturan to watch, then tap Next.",
-      mock: { title: "Transaction", rows: [{ label: "Cards", sub: "Maybank Visa", highlight: true }, { label: "Merchant" }] },
-    },
-    runShortcut("the payment details"),
-    runImmediately,
   ],
 };
