@@ -7,6 +7,8 @@ import { mkdirSync } from "node:fs";
 import { chromium, devices } from "@playwright/test";
 
 const APP = 3123, FAKE = 9998, USER_ID = "00000000-0000-4000-8000-000000000001";
+// Headless Chromium drops the glass blur at a pixel ratio above 1, so the default is 1.
+const SCALE = Number(process.env.SCREENSHOT_SCALE ?? 1);
 const OUT = new URL("../docs/assets/screens/", import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 
@@ -44,7 +46,7 @@ const SHOTS = [
   ["setup", "/setup"], ["autotrack", "/autotrack?step=3"], ["archive", "/archive"],
 ];
 for (const theme of ["dark", "light"]) {
-  const ctx = await browser.newContext({ ...devices["iPhone 15"], browserName: undefined, defaultBrowserType: undefined, deviceScaleFactor: 2, colorScheme: theme });
+  const ctx = await browser.newContext({ ...devices["iPhone 15"], browserName: undefined, defaultBrowserType: undefined, deviceScaleFactor: SCALE, colorScheme: theme });
   await ctx.addCookies([{ name: "sb-127-auth-token", value: `base64-${b64(JSON.stringify(session))}`, domain: "localhost", path: "/" }]);
   await ctx.addInitScript((t) => { try { localStorage.setItem("aturan-theme", t); localStorage.setItem("aturan-install-later", String(Date.now())); localStorage.setItem("aturan-name", "Aisyah"); localStorage.setItem("aturan-name-set", "1"); } catch {} }, theme);
   const page = await ctx.newPage();

@@ -196,7 +196,7 @@ export function AndroidWizard({ userId, initial, startStep }: { userId: string; 
             <div aria-hidden="true" className="relative mx-auto grid h-44 w-full max-w-xs place-items-center">
               <span className="orb orb-a !left-10 !top-4 !h-28 !w-28 opacity-40" />
               <div className="at-phone relative h-40 w-24 rounded-[1.6rem] p-1.5">
-                <div className="grid h-full place-items-center rounded-[1.2rem] bg-surface"><LogoMark size={40} animated /></div>
+                <div className="grid h-full place-items-center rounded-[1.2rem] bg-surface"><LogoMark size={40} /></div>
               </div>
               <span className="at-float absolute bottom-4 right-10 grid size-11 place-items-center rounded-2xl bg-accent text-accent-ink shadow-lg"><Download size={20} /></span>
             </div>
@@ -301,7 +301,6 @@ export function AndroidWizard({ userId, initial, startStep }: { userId: string; 
             {verify === "ok" && <Confetti />}
             <div className="space-y-3 text-center">
               <span className={`relative mx-auto grid size-20 place-items-center rounded-full ${verify === "ok" ? "bg-good/15 text-good" : "bg-warning/15 text-warning"}`}>
-                {verify === "ok" && <span aria-hidden="true" className="at-ping absolute inset-0 rounded-full border-2 border-good" />}
                 {verify === "ok" ? <CheckCircle2 size={44} aria-hidden="true" /> : <AlertTriangle size={40} aria-hidden="true" />}
               </span>
               <h1 id="at-title" className="text-3xl font-bold tracking-tight">{verify === "ok" ? "You're all set!" : "Almost there"}</h1>

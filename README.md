@@ -7,13 +7,13 @@
 # Aturan
 
 **A private, mobile-first expense tracker for iPhone and Android, built for Malaysia.**
-Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are sent to Aturan by an iPhone Shortcut or the Aturan AutoTrack Android app, read automatically, and turned into tidy spending.
+Payment notifications from your bank and wallet apps (Maybank, CIMB, Touch 'n Go, Setel, GrabPay and more) are sent to Aturan by an iPhone Shortcut or the Aturan AutoTrack Android app, read automatically, and turned into tidy spending.
 
 <br />
 
 [![Install on Android](https://img.shields.io/badge/Install_on_Android-APK_1.0.0-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/YutFi/Aturan/releases/download/android-v1.0.0/aturan-autotrack-v1.0.0-test.apk)
 [![Live app](https://img.shields.io/badge/Live_app-aturan.vercel.app-8b5cf6?style=for-the-badge&logo=vercel&logoColor=white)](https://aturan.vercel.app)
-[![CI](https://img.shields.io/github/actions/workflow/status/YutFi/YExpenses_Tracker/verify.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/YutFi/YExpenses_Tracker/actions/workflows/verify.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/YutFi/Aturan/verify.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/YutFi/Aturan/actions/workflows/verify.yml)
 [![Cost](https://img.shields.io/badge/Cost-RM0-16a34a?style=for-the-badge)](docs/FREE_TIER_COMPLIANCE.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
 
@@ -36,7 +36,7 @@ Payment messages from your bank, Apple Pay, Touch 'n Go, Setel and GrabPay are s
 
 ## Screenshots
 
-All screenshots are taken from the real app with invented demo data. No real bank message or account is shown.
+All screenshots are taken from the real app with invented demo data, in the frosted **glass look** (which can be switched off in Settings). No real bank message or account is shown.
 
 ### Night mode
 <table>
@@ -71,9 +71,10 @@ All screenshots are taken from the real app with invented demo data. No real ban
 | | |
 | --- | --- |
 | 🧠 **Reads payment messages** | A built-in parser in plain TypeScript. No AI service and no paid API. It tells apart money you **spent**, money you **received** and your own **top-ups** (for example bank to Touch 'n Go), so only real spending counts. |
-| ⚡ **AutoTrack setup** | A guided, step-by-step setup with a real test: Aturan only says **Connected** after it has actually received a test message from your phone. The dashboard shows the live status, what was captured and the last capture time. |
-| 📊 **Dashboard, analytics, budgets** | Monthly totals, top categories, insights and budgets, with Malaysian categories such as Fuel and Tolls & Parking. Currencies are never mixed. |
-| 🌗 **Purple light and dark design** | Made for one-handed iPhone use, from the smallest iPhone SE to the Pro Max. Add it to your Home Screen to use it like a native app. |
+| ⚡ **AutoTrack setup** | A friendly guide with one step per screen and real pictures. Pick your bank apps, add the Shortcut, then tap **Send a test payment**: Aturan only says **Connected** after it has actually received a test message from your phone. Android has its own guided app setup. |
+| 📊 **Dashboard, analytics, budgets** | Monthly totals, top categories, plain-language insights and budgets, with Malaysian categories such as Fuel and Tolls & Parking. Brand badges (Shopee, Grab, Petronas and more) mark each payment. Currencies are never mixed. |
+| 🔁 **Recurring bills** | Add things you pay regularly (Unifi, Netflix, rent) and Aturan reminds you on the dashboard before each one is due. |
+| 🪟 **Glass look, light and dark** | Frosted, translucent cards, a floating tab bar and glass pop-up sheets. Real blur is used on only three surfaces to stay smooth, the welcome screen is a still greeting, and a **Glass look** switch in Settings turns it off (it also starts off when your iPhone has Reduce Transparency on). Made for one-handed iPhone use, from the smallest iPhone SE to the Pro Max. Add it to your Home Screen to use it like a native app. |
 | ☁️ **Google Drive backups** | Each month is saved as a PDF report, a CSV and a JSON backup in `Aturan Archive/<year>/` in **your own** Drive. Records older than 60 days leave the database only after the backup has been downloaded back and verified. |
 | 🔒 **Private by design** | Every person has their own account and their own private key for the Shortcut. Keys are shown once, expenses are never cached on the phone, and row level security protects every row. |
 | 💸 **Free to run** | Vercel Hobby, Supabase free tier and Google Drive. RM0, no card needed. |
@@ -82,7 +83,7 @@ All screenshots are taken from the real app with invented demo data. No real ban
 
 ```mermaid
 flowchart LR
-  A["Bank or wallet app<br/>(SMS, email, Apple Pay, notification)"] --> B["iPhone Shortcut<br/>personal automation"]
+  A["Bank or wallet app<br/>(payment notification)"] --> B["iPhone Shortcut<br/>personal automation"]
   B -- "HTTPS POST with your private key" --> C["/api/ingest<br/>Next.js on Vercel"]
   C --> D["Parser<br/>spent, received or top-up"]
   D --> E[("Supabase Postgres<br/>row level security")]
@@ -90,20 +91,20 @@ flowchart LR
   E -- "monthly, then verified" --> G["Google Drive<br/>PDF, CSV and JSON"]
 ```
 
-1. A payment message arrives on your iPhone.
+1. A payment notification arrives on your iPhone.
 2. A Shortcut automation sends the text to Aturan with your private key.
 3. The parser reads the amount, merchant and kind of payment, and the expense is saved in your account.
 4. You see it in the app straight away, and a monthly backup goes to your Google Drive.
 
-> **Honest about iOS:** a website cannot read your notifications by itself. Aturan uses the triggers iOS really offers: text message, email, Apple Pay transaction and, on iOS 27 or later, app notification. The setup guide only shows the methods your phone can use.
+> **Honest about iOS:** a website cannot read your notifications by itself. Aturan uses the one trigger iOS really offers for this: the **app notification** automation in the Shortcuts app (iOS 27 or later). The setup guide walks you through it.
 
 ## Get started
 
 **Using the live app (you or a friend)**
 1. Open **<https://aturan.vercel.app>** on your iPhone in Safari and register.
-2. Follow **AutoTrack** to pick your apps, install the Shortcut and send a test message.
-3. Open **Setup** to create your private key and connect Google Drive.
-4. Tap **Add to Home Screen** on the Dashboard to get the Aturan icon on your phone.
+2. Follow the **Setup** guide: make your private key, add the Shortcut, pick your bank apps and tap **Send a test payment**.
+3. Optionally connect Google Drive for monthly backups.
+4. Add Aturan to your Home Screen (the guide shows the four taps) to get the icon on your phone.
 
 Use invented messages when testing. Never paste a real bank message into a public place.
 
@@ -135,7 +136,7 @@ Keys and secrets live only in Vercel and Supabase settings. They are never store
 
 ```text
 app/
-├── (app)/              # Signed-in screens: dashboard, analytics, budgets, autotrack, setup, archive, settings
+├── (app)/              # Signed-in screens: dashboard, analytics, budgets, bills, autotrack, setup, archive, settings
 ├── api/                # ingest (Shortcut), cron (daily backup), google (Drive OAuth), parser-test
 ├── auth/ login/        # Sign-in, email confirmation and password reset
 components/             # UI by area: autotrack, budgets, charts, dashboard, drive, expenses, setup ...
@@ -181,6 +182,8 @@ Work happens on feature branches. `main` only receives tested changes, and CI ru
 - [x] Security review, end-to-end tests and production launch
 - [x] Malaysian merchants, money in and top-ups, purple light and dark design
 - [x] AutoTrack guided setup, verified test and dashboard status
+- [x] Android AutoTrack app, recurring bills, smart insights and a friendlier setup guide
+- [x] Glass look with a Settings switch
 - [ ] Real-world testing with more banks and wallets, then wider use
 
 ## Contributing

@@ -1,11 +1,11 @@
 /**
  * The Aturan mark: a friendly lowercase "a" whose full stop is a gold coin ("a." = money is the last
- * word). Violet-to-magenta tile. The coin carries the `logo-coin` class so it can bob when animated.
+ * word). Violet-to-magenta tile.
  * Drawn on a 512 grid, scaled into the 64-unit viewBox (tile 2..62), same geometry as public/icons.
  */
-export function LogoMark({ size = 32, animated = false }: { size?: number; animated?: boolean }) {
+export function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" className={animated ? "logo-animated" : undefined}>
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="aturan-tile" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#8b5cf6" />
@@ -45,7 +45,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export function Logo({ tagline = false }: { tagline?: boolean }) {
   return (
     <div className="flex items-center gap-3.5">
-      <LogoMark size={48} animated />
+      <LogoMark size={48} />
       <div className="leading-none">
         <Wordmark className="text-4xl" />
         {tagline && <div className="mt-1.5 text-sm text-muted">Your Money. Your Rules.</div>}
