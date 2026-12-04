@@ -198,47 +198,53 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
   place-items: center;
   overflow: hidden;
   background: var(--bg);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), visibility 0s linear 0.6s;
+  transition: opacity 0.45s ease-out, visibility 0s linear 0.45s;
+  will-change: opacity;
   /* If scripts never run, the splash still gets out of the way. */
   animation: splash-failsafe 0.01s linear 5s forwards;
 }
-.splash[data-hidden="true"] { opacity: 0; transform: scale(1.04); visibility: hidden; pointer-events: none; }
+.splash[data-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Once it is out of the way, stop every animation inside it so the app has the phone to itself. */
+.splash[data-hidden="true"] *, .splash[data-hidden="true"] *::after { animation-play-state: paused !important; }
 @keyframes splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 
 .orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(64px);
+  /* A soft gradient instead of a blur filter: a blurred, moving layer is what made phones stutter. */
   opacity: 0.55;
+  will-change: transform;
   animation: float 9s ease-in-out infinite;
 }
-.orb-a { width: 18rem; height: 18rem; top: 8%; left: -4rem; background: #8b5cf6; }
-.orb-b { width: 16rem; height: 16rem; bottom: 6%; right: -3rem; background: #c026d3; animation-delay: -4s; }
+.orb-a { width: 22rem; height: 22rem; top: 2%; left: -7rem; background: radial-gradient(closest-side, #8b5cf6, transparent); }
+.orb-b { width: 20rem; height: 20rem; bottom: 0; right: -6rem; background: radial-gradient(closest-side, #c026d3, transparent); animation-delay: -4s; }
 :root[data-theme="light"] .orb { opacity: 0.35; }
 @keyframes float {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(28px, -34px) scale(1.14); }
+  50% { transform: translate3d(28px, -34px, 0) scale(1.14); }
 }
 
-.splash-mark { animation: pop 0.8s var(--ease) 0.1s both; }
+.splash-mark { animation: pop 0.8s var(--ease) 0.1s both; will-change: transform; }
 .splash-ring {
   position: absolute;
   inset: -14px;
   border-radius: 9999px;
   border: 2px dashed color-mix(in srgb, var(--accent-strong) 55%, transparent);
   animation: spin 9s linear infinite, fade 0.6s ease 0.5s both;
+  will-change: transform;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .splash-title { font-size: clamp(3.25rem, 17vw, 5.5rem); line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
-.letter {
-  display: inline-block;
-  animation: letter-in 0.8s var(--ease) both, shine 5s linear 1.4s infinite;
-  animation-delay: calc(var(--i, 0) * 80ms + 350ms), 1.4s;
+.letter { display: inline-block; }
+/* Letters only fade and slide in (cheap, no repainting). The shimmer is switched off here. */
+.splash-title .letter {
+  animation: letter-in 0.6s var(--ease) calc(var(--i, 0) * 70ms + 300ms) both;
+  will-change: transform, opacity;
 }
 @keyframes letter-in {
-  from { opacity: 0; transform: translateY(0.7em) scale(0.5) rotate(-10deg); filter: blur(8px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translate3d(0, 0.5em, 0) scale(0.7); }
+  to { opacity: 1; transform: none; }
 }
 .splash-greet { animation: rise 0.7s var(--ease) 1s both; }
 .splash-tag { animation: rise 0.7s var(--ease) 1.15s both; }
