@@ -66,7 +66,7 @@ Set in `next.config.ts`: `X-Frame-Options: DENY`, `nosniff`, HSTS, a strict refe
 - Expenses created by the parser test or setup test are counted in totals and marked with a "test" badge until deleted.
 
 ## PWA and offline shell (Phase 5)
-- `app/manifest.ts` serves `/manifest.webmanifest` (standalone, start at `/dashboard`, dark theme colours). Icons live in `public/icons/` (192, 512, maskable 512 and the 180 px Apple touch icon); `scripts/make-icons.mjs` regenerates them from the logo.
+- `app/manifest.ts` serves `/manifest.webmanifest` (standalone, start at `/dashboard`, dark theme colours). Icons live in `public/icons/` (192, 512, maskable 512 and the 180 px Apple touch icon); `scripts/make-icons.mjs` regenerates them (plus `app/favicon.ico` and the Android launcher icon) from the logo, an "a" with a gold coin as its full stop.
 - `public/sw.js` is an **offline shell only**. Page navigations always go to the network and fall back to `/offline` when that fails. Only hashed build files (`/_next/static/`) and icons are cached. It never touches `/api/`, `/auth/`, non-GET requests or other origins (Supabase), and never stores a page, so no account data can be read from the phone's cache. `tests/unit/service-worker.test.ts` runs the file in a sandbox and checks these rules.
 - `components/pwa/register-sw.tsx` registers it in production builds only. `next.config.ts` serves `sw.js` with `no-cache` so updates are picked up.
 - Offline writes are not queued: adding data needs a connection. Installing and Shortcut set-up are described in `IOS_SHORTCUTS.md`.

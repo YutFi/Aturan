@@ -265,11 +265,9 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
 }
 @keyframes shine { to { background-position: -220% 0; } }
 
-/* The logo's coin bobs and its ledger line glides in. */
+/* The logo's coin (the full stop of "a.") bobs gently. */
 .logo-animated .logo-coin { transform-box: fill-box; transform-origin: center; animation: coin-bob 3.2s ease-in-out infinite; }
-.logo-animated .logo-rule { transform-box: fill-box; transform-origin: center; animation: rule-draw 0.9s var(--ease) 0.5s both; }
-@keyframes coin-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
-@keyframes rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes coin-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
 
 /* Primary buttons carry the brand gradient and a soft glow. */
 button.bg-accent, a.bg-accent {

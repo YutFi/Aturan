@@ -1,39 +1,37 @@
 /**
- * The Aturan mark: a receipt (the expense) carrying the "A" of Aturan, with the A's crossbar drawn
- * as a ledger line and a gold coin resting on the corner. Violet-to-magenta tile.
+ * The Aturan mark: a friendly lowercase "a" whose full stop is a gold coin ("a." = money is the last
+ * word). Violet-to-magenta tile. The coin carries the `logo-coin` class so it can bob when animated.
+ * Drawn on a 512 grid, scaled into the 64-unit viewBox (tile 2..62), same geometry as public/icons.
  */
 export function LogoMark({ size = 32, animated = false }: { size?: number; animated?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false" className={animated ? "logo-animated" : undefined}>
       <defs>
-        <linearGradient id="aturan-tile" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+        <linearGradient id="aturan-tile" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#8b5cf6" />
-          <stop offset="1" stopColor="#c026d3" />
+          <stop offset="1" stopColor="#d946ef" />
         </linearGradient>
         <linearGradient id="aturan-shine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.26" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.24" />
           <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="aturan-paper" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#ece6ff" />
         </linearGradient>
         <linearGradient id="aturan-gold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fff3b0" />
-          <stop offset="1" stopColor="#fbbf24" />
+          <stop offset="0.5" stopColor="#fbbf24" />
+          <stop offset="1" stopColor="#f59e0b" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#aturan-tile)" />
-      <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#aturan-shine)" />
-      <g transform="rotate(-6 32 32)">
-        <path d="M16 9 H48 V54 L44 50.5 L40 54 L36 50.5 L32 54 L28 50.5 L24 54 L20 50.5 L16 54 Z" fill="url(#aturan-paper)" />
-        <path d="M23 33 L32 15.5 L41 33" fill="none" stroke="#7c3aed" strokeWidth="4.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path className="logo-rule" d="M27 28.2 H37" fill="none" stroke="#c026d3" strokeWidth="3.2" strokeLinecap="round" />
-        <path d="M22 39.5 H42 M22 45 H34" fill="none" stroke="#b9a7f5" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="2" y="2" width="60" height="60" rx="13.5" fill="url(#aturan-tile)" />
+      <rect x="2" y="2" width="60" height="60" rx="13.5" fill="url(#aturan-shine)" />
+      <g transform="translate(2 2) scale(0.1171875) translate(-34 4)">
+        <circle cx="228" cy="268" r="92" fill="none" stroke="#fff" strokeWidth="58" />
+        <rect x="291" y="143" width="58" height="238" rx="29" fill="#fff" />
       </g>
       <g className="logo-coin">
-        <circle cx="46.5" cy="46.5" r="8.5" fill="url(#aturan-gold)" />
-        <circle cx="46.5" cy="46.5" r="5.4" fill="none" stroke="#b45309" strokeOpacity="0.5" strokeWidth="1.5" />
+        <g transform="translate(2 2) scale(0.1171875) translate(-34 4)">
+          <circle cx="410" cy="352" r="48" fill="url(#aturan-gold)" />
+          <circle cx="410" cy="352" r="31" fill="none" stroke="#b45309" strokeOpacity="0.45" strokeWidth="7" />
+        </g>
       </g>
     </svg>
   );
