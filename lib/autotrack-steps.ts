@@ -23,6 +23,8 @@ export type TutorialStep = {
   image?: GuideImage;
   /** A built-in panel instead of a picture: "codes" makes and copies the key, "add" opens the Shortcut. */
   panel?: "codes" | "add";
+  /** Lists the apps the person picked earlier, so they know which ones to tick. */
+  showApps?: boolean;
   mock: MockScreen | null;
   optional?: boolean;
 };
@@ -56,9 +58,10 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
     codesStep,
     addShortcutStep,
     {
-      title: "Choose your bank apps",
-      body: "In the Shortcut, find “When I receive a notification from”. Tap the circled box and pick the apps you pay with, like Maybank (MAE) or TNG eWallet.",
-      why: "Aturan only wants payment alerts, so we tell your iPhone which apps to watch.",
+      title: "Choose the apps to capture from",
+      body: "In the Shortcut, find “When I receive a notification from”. Tap the circled box, then tick every bank or wallet app you pay with. Only alerts from the apps you pick are sent to Aturan.",
+      why: "Your iPhone only watches the apps you tick here, so other apps and chats are never read.",
+      showApps: true,
       image: GUIDE_IMAGES.bankApps,
       mock: null,
     },

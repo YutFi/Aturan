@@ -8,18 +8,19 @@
 
 export type Platform = "ios" | "android" | "other" | "unknown";
 
-export type Bank = { id: string; name: string; short: string; color: string; text: string };
+/** `appName` is what the app is usually called in the iPhone's list of apps. */
+export type Bank = { id: string; name: string; short: string; color: string; text: string; appName: string };
 
 /** Letter badges in each brand's usual colour. These are not the official logos. */
 export const BANKS: Bank[] = [
-  { id: "maybank", name: "Maybank", short: "M", color: "#fcc200", text: "#1b1530" },
-  { id: "cimb", name: "CIMB", short: "C", color: "#c8102e", text: "#ffffff" },
-  { id: "public-bank", name: "Public Bank", short: "PB", color: "#d6001c", text: "#ffffff" },
-  { id: "rhb", name: "RHB", short: "R", color: "#0069b4", text: "#ffffff" },
-  { id: "hong-leong", name: "Hong Leong Bank", short: "HL", color: "#e30613", text: "#ffffff" },
-  { id: "tng", name: "Touch 'n Go eWallet", short: "TnG", color: "#005abb", text: "#ffffff" },
-  { id: "grabpay", name: "GrabPay", short: "G", color: "#00b14f", text: "#ffffff" },
-  { id: "other", name: "Other app", short: "+", color: "#7c3aed", text: "#ffffff" },
+  { id: "maybank", name: "Maybank", short: "M", color: "#fcc200", text: "#1b1530", appName: "MAE or M2U ID" },
+  { id: "cimb", name: "CIMB", short: "C", color: "#c8102e", text: "#ffffff", appName: "OCTO MY" },
+  { id: "public-bank", name: "Public Bank", short: "PB", color: "#d6001c", text: "#ffffff", appName: "PB engage" },
+  { id: "rhb", name: "RHB", short: "R", color: "#0069b4", text: "#ffffff", appName: "RHB Mobile Banking" },
+  { id: "hong-leong", name: "Hong Leong Bank", short: "HL", color: "#e30613", text: "#ffffff", appName: "HLB Connect" },
+  { id: "tng", name: "Touch 'n Go eWallet", short: "TnG", color: "#005abb", text: "#ffffff", appName: "TNG eWallet" },
+  { id: "grabpay", name: "GrabPay", short: "G", color: "#00b14f", text: "#ffffff", appName: "Grab" },
+  { id: "other", name: "Other app", short: "+", color: "#7c3aed", text: "#ffffff", appName: "your bank or wallet app" },
 ];
 
 export const BANK_IDS = new Set(BANKS.map((b) => b.id));
