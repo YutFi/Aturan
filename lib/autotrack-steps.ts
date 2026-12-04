@@ -31,7 +31,6 @@ export const GUIDE_IMAGES = {
   key: { src: "/guide/key.png", width: 860, height: 273, alt: "A box in the Shortcut that says PASTE-KEY-HERE. Your key goes there." },
   bankApps: { src: "/guide/bank-apps.png", width: 860, height: 287, alt: "The Shortcut's notification trigger. The circled box lists your bank and wallet apps, for example MAE and TNG eWallet." },
   filter: { src: "/guide/filter.png", width: 860, height: 187, alt: "A filter row that says Title contains payment, with Add Filter below it." },
-  switches: { src: "/guide/switches.png", width: 860, height: 293, alt: "The three switches under the trigger. Automation is on and Confirm Before Run is off." },
   message: { src: "/guide/message.png", width: 860, height: 360, alt: "The Shortcut's last two steps. The circled word says message, which is what makes the friendly sentence appear." },
 } satisfies Record<string, GuideImage>;
 
@@ -95,13 +94,6 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
       why: "Banks and wallets also send adverts. The filter keeps them out of Aturan.",
       image: GUIDE_IMAGES.filter,
       optional: true,
-      mock: null,
-    },
-    {
-      title: "Switch it on",
-      body: "Just under the apps, turn Automation on and turn Confirm Before Run off. Then your iPhone sends each payment to Aturan by itself, without asking you.",
-      why: "If Confirm Before Run stays on, your iPhone asks you every time and nothing is saved on its own.",
-      image: GUIDE_IMAGES.switches,
       mock: null,
     },
     {

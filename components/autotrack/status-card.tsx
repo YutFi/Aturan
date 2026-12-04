@@ -73,7 +73,7 @@ export function AutoTrackCard({ row, stats, timeZone }: { row: SetupRow | null; 
           ) : (
           <ul className="list-disc space-y-1.5 pb-3 pl-5 text-muted">
             <li>Open Setup and check your private key is pasted into the Shortcut.</li>
-            <li>In Shortcuts, open Automation and check yours says <b className="text-text">Run Immediately</b>.</li>
+            <li>Open the <b className="text-text">Aturan</b> Shortcut and check your bank apps are listed under “When I receive a notification from”.</li>
             <li>Check your phone has internet. A message cannot be sent without it.</li>
             <li>Apps that only show a banner may not work. Text message or email alerts are safest.</li>
           </ul>

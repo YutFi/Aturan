@@ -159,6 +159,15 @@ export function testMessage(code: string): string {
   return `RM1.00 spent at Aturan Test ${code} using card ending 0000.`;
 }
 
+/**
+ * A link that opens the person's "Aturan" Shortcut with the test message already filled in, then
+ * brings them back to the wizard. One tap, nothing to copy or paste.
+ */
+export function testShortcutUrl(code: string, origin: string): string {
+  const back = `${origin}/autotrack?tested=1`;
+  return `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent("Aturan")}&input=text&text=${encodeURIComponent(testMessage(code))}&x-success=${encodeURIComponent(back)}&x-cancel=${encodeURIComponent(back)}`;
+}
+
 export const WIZARD_STEPS = 6;
 
 /** "3 Dec, 9:41 am" in the person's own time zone, or null when there is nothing to show. */
