@@ -50,8 +50,8 @@ export function InstallBanner({ url }: { url: string | null }) {
             <Smartphone size={22} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Install the Aturan Shortcut first</p>
-            <p className="text-sm text-muted">It is a small helper on your iPhone that sends your payment messages to Aturan. Without it, you have to type every expense yourself.</p>
+            <p className="font-semibold">Let Aturan save your payments for you</p>
+            <p className="text-sm text-muted">Add the free Aturan Shortcut to your iPhone. It takes about five minutes.</p>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setOpen(true)} className="press inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-strong sm:flex-none">

@@ -39,18 +39,19 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByRole("button", { name: /Maybank/ })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Continue" }).click();
 
-    await expect(page.getByRole("heading", { name: "Let's prepare your device." })).toBeVisible();
-    await expect(page.getByText("iPhone or iPad")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Which iPhone do you have?" })).toBeVisible();
     // An older iPhone cannot use the notification trigger, and the page says so.
     await page.getByLabel("iOS 26 or older").check();
     await expect(page.getByRole("button", { name: /App notification/ })).toBeDisabled();
+    // A newer one gets notifications picked for it, and the other ways sit behind one tap.
     await page.getByLabel("iOS 27 or later").check();
-    await expect(page.getByRole("button", { name: /App notification/ })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /App notification/ })).toHaveAttribute("aria-pressed", "true");
+    await page.getByText("Use a different way instead").click();
     await page.getByRole("button", { name: /Text message/ }).click();
     await page.getByRole("button", { name: "Continue" }).click();
 
-    await expect(page.getByRole("heading", { name: "Follow these simple steps." })).toBeVisible();
-    await expect(page.getByRole("img", { name: /Illustration of an iPhone screen/ }).or(page.getByText("Add the Aturan Send Shortcut"))).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Follow these steps." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
     for (let i = 0; i < 12; i++) {
       const done = page.getByRole("button", { name: "I have done this" });
       if (await done.isVisible()) { await done.click(); break; }
@@ -82,7 +83,7 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByText("Connected", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue to dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    expect((await state()).autotrack).toMatchObject({ banks: ["maybank"], methods: ["sms"] });
+    expect((await state()).autotrack).toMatchObject({ banks: ["maybank"], methods: ["ios-notification", "sms"] });
   });
 
   test("a manually added expense with the code does not count as a test", async ({ page }) => {
@@ -110,17 +111,19 @@ test.describe("AutoTrack onboarding", () => {
 
 test.describe("AutoTrack dashboard card and manage page", () => {
   test("shows Connected with what was captured", async ({ page }) => {
+    // A working connection is quiet: the dashboard shows no setup card at all. Status lives on Setup.
     await page.goto("/dashboard");
-    await expect(page.getByTestId("autotrack-status")).toHaveText(/Connected/);
-    await expect(page.getByText("Maybank", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Manage" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByTestId("autotrack-status")).toHaveCount(0);
+    await page.goto("/setup");
+    await expect(page.getByRole("link", { name: /Payments are connected/ })).toBeVisible();
   });
 
   test("shows Waiting for test until a real message arrives, and Failed when the check gave up", async ({ page }) => {
-    await control("/__autotrack", { verified_at: null, test_code: "ABCDEF", test_started_at: new Date().toISOString(), verify_failed: false });
+    await control("/__autotrack", { completed_at: null, skipped: false, verified_at: null, test_code: "ABCDEF", test_started_at: new Date().toISOString(), verify_failed: false });
     await page.goto("/dashboard");
     await expect(page.getByTestId("autotrack-status")).toHaveText(/Waiting/);
-    await expect(page.getByText("Nothing is marked as connected until Aturan has really received it.")).toBeVisible();
+    await expect(page.getByText("Nothing is marked as connected until Aturan has really received it.").first()).toBeVisible();
 
     await control("/__autotrack", { verify_failed: true });
     await page.goto("/dashboard");
@@ -131,7 +134,7 @@ test.describe("AutoTrack dashboard card and manage page", () => {
   });
 
   test("a user who has not started sees the setup prompt", async ({ page }) => {
-    await control("/__autotrack", { verified_at: null, test_code: null, test_started_at: null, current_step: 1, banks: [], methods: [] });
+    await control("/__autotrack", { completed_at: null, skipped: false, verified_at: null, test_code: null, test_started_at: null, current_step: 1, banks: [], methods: [] });
     await page.goto("/dashboard");
     await expect(page.getByTestId("autotrack-status")).toBeVisible();
     await expect(page.getByRole("link", { name: "Set up AutoTrack" })).toBeVisible();

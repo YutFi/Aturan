@@ -46,7 +46,6 @@ test.describe("AutoTrack onboarding on Android", () => {
     await expect(page.getByRole("heading", { name: "You're all set!", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue to dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByTestId("autotrack-status")).toHaveText(/Connected/);
-    await expect(page.getByText("Aturan AutoTrack app")).toBeVisible();
+    await expect(page.getByTestId("autotrack-status")).toHaveCount(0); // finished setup: no card on the dashboard
   });
 });

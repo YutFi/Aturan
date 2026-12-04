@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDown, Share, SquarePlus, Smartphone } from "lucide-react";
+import { SquarePlus, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { GuideShot } from "@/components/setup/guide-shot";
 import { Sheet } from "@/components/ui/sheet";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -85,34 +86,37 @@ export function HomeScreenButton({ variant = "pill" }: { variant?: "pill" | "car
   );
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1 rounded-lg bg-surface-2 px-2 py-0.5 align-middle font-medium text-text">{children}</span>;
-}
+const IOS_STEPS = [
+  { title: "Tap ⋯, then Share", body: "In Safari, tap the ⋯ button at the bottom right. In the menu, tap Share.", image: { src: "/guide/home-1.png", width: 700, height: 526, alt: "Safari's menu. The circled row says Share." } },
+  { title: "Tap View More", body: "The share sheet opens. Tap View More, on the right, to see the full list.", image: { src: "/guide/home-2.png", width: 860, height: 327, alt: "The share sheet. The circled button says View More." } },
+  { title: "Tap Add to Home Screen", body: "Look for the row called Add to Home Screen, with a square and a plus. Tap it.", image: { src: "/guide/home-3.png", width: 860, height: 533, alt: "The list of actions. The circled row says Add to Home Screen." } },
+  { title: "Tap Add", body: "Leave Open as Web App switched on, then tap Add at the top right. The Aturan icon appears on your Home Screen.", image: { src: "/guide/home-4.png", width: 860, height: 620, alt: "The Add to Home Screen screen. The Add button and the Open as Web App switch are circled." } },
+] as const;
 
+/** One step per screen, with real iPhone pictures. Apple does not let a website do this for you. */
 function IosSteps() {
+  const [i, setI] = useState(0);
+  const step = IOS_STEPS[i];
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">iPhone needs three quick taps. Apple does not let a website do it for you. It takes about ten seconds.</p>
-      <ol className="space-y-3 text-sm">
-        <li className="flex gap-3">
-          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-semibold text-accent-strong">1</span>
-          <p>Tap the <Chip><Share size={14} aria-hidden="true" /> Share</Chip> button. It is a square with an arrow pointing up, in the bar at the bottom of Safari.</p>
-        </li>
-        <li className="flex gap-3">
-          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-semibold text-accent-strong">2</span>
-          <p>Scroll down the list and tap <Chip><SquarePlus size={14} aria-hidden="true" /> Add to Home Screen</Chip>.</p>
-        </li>
-        <li className="flex gap-3">
-          <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent/15 font-semibold text-accent-strong">3</span>
-          <p>Tap <Chip>Add</Chip> at the top right. The Aturan icon appears on your Home Screen.</p>
-        </li>
-      </ol>
-      <div aria-hidden="true" className="flex items-center justify-center gap-2 rounded-xl bg-surface-2 py-3 text-sm text-muted">
-        <ArrowDown size={18} className="animate-bounce text-accent-strong" /> Share is at the bottom of Safari
+      <p className="text-sm text-muted">Four quick taps, about ten seconds. Apple does not let a website do it for you.</p>
+      <div key={i} className="at-step space-y-3">
+        <GuideShot image={step.image} />
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-accent-strong">Step {i + 1} of {IOS_STEPS.length}</p>
+          <h3 className="text-lg font-semibold">{step.title}</h3>
+          <p className="text-sm text-muted">{step.body}</p>
+        </div>
       </div>
-      <p className="rounded-xl bg-surface-2 px-4 py-3 text-xs text-muted">
-        Can&apos;t see Share? If you opened this link from WhatsApp, Instagram or another app, tap its <strong className="text-text">⋯</strong> or <strong className="text-text">Open in Safari</strong> button first, then try again. After adding, open Aturan from the new icon and sign in once more. That icon keeps its own sign-in.
-      </p>
+      <div className="flex gap-2.5">
+        {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="press h-12 min-w-24 rounded-xl border border-border bg-surface-2 text-sm font-medium">Back</button>}
+        {i < IOS_STEPS.length - 1 && <button type="button" onClick={() => setI(i + 1)} className="press h-12 flex-1 rounded-xl bg-accent font-semibold text-accent-ink hover:bg-accent-strong">Next</button>}
+      </div>
+      {i === IOS_STEPS.length - 1 && (
+        <p className="rounded-xl bg-surface-2 px-4 py-3 text-xs text-muted">
+          Can&apos;t see Share? If you opened this link from WhatsApp, Instagram or another app, tap its <strong className="text-text">⋯</strong> or <strong className="text-text">Open in Safari</strong> button first, then try again. After adding, open Aturan from the new icon and sign in once more. That icon keeps its own sign-in.
+        </p>
+      )}
     </div>
   );
 }

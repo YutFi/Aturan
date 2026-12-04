@@ -74,7 +74,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
   return (
     <div className="space-y-5">
-      <Card title="Step 2. Get your address and private key">
+      <Card title="Your address and key">
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Your Aturan address</h3>
           <p className="text-sm text-muted">This tells the Shortcut where to send your payment messages. Tap the green button to copy it.</p>
@@ -82,20 +82,20 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
         </div>
 
         <div className="space-y-3 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold">Your private key</h3>
+          <h3 className="text-sm font-semibold">Your key</h3>
           {status.has_secret ? (
             <p className="text-sm text-muted">
               You already have a key (it ends in <span className="font-mono text-text">{status.secret_hint}</span>)
               {status.last_used_at ? `, last used ${new Date(status.last_used_at).toLocaleString()}` : ", not used yet"}. For safety it cannot be shown again. If you lost it, make a new one.
             </p>
           ) : (
-            <p className="text-sm text-muted">The private key proves to Aturan that a message really came from your phone. Tap the button to make yours.</p>
+            <p className="text-sm text-muted">The key proves to Aturan that a message really came from your phone. Tap the button to make yours.</p>
           )}
 
           {secret && (
             <div className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-3">
               <p className="flex gap-2 text-sm text-warning"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Copy it now. It is shown only once, and anyone who has it can add expenses to your account.</p>
-              <CopyRow text={secret} mono onCopy={() => copy(secret, "secret")} done={copied === "secret"} label="Copy my private key" fieldLabel="Your private key" />
+              <CopyRow text={secret} mono onCopy={() => copy(secret, "secret")} done={copied === "secret"} label="Copy my key" fieldLabel="Your key" />
             </div>
           )}
 
@@ -110,7 +110,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
           ) : (
             <button type="button" onClick={status.has_secret ? () => setConfirmRotate(true) : generate} disabled={busy} className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">
               <KeyRound size={18} aria-hidden="true" />
-              {busy ? "Making your key…" : status.has_secret ? "Make a new key" : "Make my private key"}
+              {busy ? "Making your key…" : status.has_secret ? "Make a new key" : "Make my key"}
             </button>
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -122,7 +122,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
           After you make your key, you can send a made-up message (&ldquo;{TEST_MESSAGE}&rdquo;) to check that everything is connected. You can delete the test later in Settings.
         </p>
         <button type="button" onClick={sendTest} disabled={!secret || testing} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:cursor-not-allowed disabled:opacity-50">
-          {testing ? "Sending…" : secret ? "Send a test message" : "Make your private key first"}
+          {testing ? "Sending…" : secret ? "Send a test message" : "Make your key first"}
         </button>
         {testResult && <p role="status" className="text-sm">{testResult}</p>}
       </Card>
@@ -135,7 +135,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
           <button type="button" onClick={() => copy(bodyExample, "body")} className="press inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm">
             {copied === "body" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} Copy example
           </button>
-          <p className="text-xs text-muted">Possible answers: success, ignored_promotional_message, ignored_duplicate_transaction, invalid_transaction, unauthorized.</p>
+          <p className="text-xs text-muted">Read the friendly sentence from <code>message</code> to show it on the phone. <code>status</code> is a short code: success, ignored_promotional_message, ignored_duplicate_transaction, invalid_transaction, unauthorized.</p>
         </div>
       </details>
     </div>

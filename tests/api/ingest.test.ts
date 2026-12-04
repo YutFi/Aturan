@@ -89,6 +89,8 @@ describe("POST /api/ingest", () => {
     const json = await res.json();
     expect(res.status).toBe(201);
     expect(json.status).toBe("success");
+    // The Shortcut shows this sentence as it is, so it must read like a person wrote it.
+    expect(json.message).toBe("Successfully entered RM 25.90 from McDonald's into Aturan!");
     expect(json.expense).toMatchObject({ amount: "25.90", currency: "MYR", merchant: "McDonald's", category: "Food & Drink", payment_method: "Card" });
     expect(fake.expenses).toHaveLength(1);
     expect(fake.expenses[0].user_id).toBe(USER);
@@ -103,7 +105,9 @@ describe("POST /api/ingest", () => {
   it("rejects an unknown secret with 401 and saves nothing", async () => {
     const res = await post({ ...valid, webhook_secret: "atr_wrongwrongwrong" });
     expect(res.status).toBe(401);
-    expect((await res.json()).status).toBe("unauthorized");
+    const json = await res.json();
+    expect(json.status).toBe("unauthorized");
+    expect(json.message).toMatch(/does not recognise this Shortcut/);
     expect(fake.expenses).toHaveLength(0);
   });
 
@@ -146,7 +150,9 @@ describe("POST /api/ingest", () => {
   it("ignores promotional messages", async () => {
     const res = await post({ ...valid, raw_text: "WIN a RM500 voucher! Claim now. Lucky draw." });
     expect(res.status).toBe(200);
-    expect((await res.json()).status).toBe("ignored_promotional_message");
+    const json = await res.json();
+    expect(json.status).toBe("ignored_promotional_message");
+    expect(json.message).toMatch(/advert/);
     expect(fake.expenses).toHaveLength(0);
   });
 
@@ -159,7 +165,9 @@ describe("POST /api/ingest", () => {
     expect((await (await post(valid)).json()).status).toBe("success");
     const again = await post(valid);
     expect(again.status).toBe(200);
-    expect((await again.json()).status).toBe("ignored_duplicate_transaction");
+    const dup = await again.json();
+    expect(dup.status).toBe("ignored_duplicate_transaction");
+    expect(dup.message).toMatch(/already in Aturan/);
     expect(fake.expenses).toHaveLength(1);
   });
 
@@ -173,6 +181,7 @@ describe("POST /api/ingest", () => {
       const json = await res.json();
       expect(res.status, raw_text).toBe(422);
       expect(json.status).toBe("invalid_transaction");
+      expect(json.message).toMatch(/could not read this message/);
       expect(Array.isArray(json.reasons)).toBe(true);
     }
     expect(fake.expenses).toHaveLength(0);
@@ -195,6 +204,7 @@ describe("POST /api/ingest", () => {
     const text = await res.text();
     expect(res.status).toBe(500);
     expect(JSON.parse(text).status).toBe("error");
+    expect(JSON.parse(text).message).toMatch(/Something went wrong/);
     expect(text).not.toContain("db down");
     expect(text).not.toContain(SECRET);
   });

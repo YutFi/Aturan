@@ -9,7 +9,6 @@ import { AutoTrackCard } from "@/components/autotrack/status-card";
 import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
-import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { CountUp } from "@/components/ui/count-up";
 import { InsightCards } from "@/components/insights/insight-cards";
 import { buildInsights } from "@/lib/insights";
@@ -54,7 +53,10 @@ async function Dashboard() {
   const setupRow = (setup.data as SetupRow | null) ?? null;
   const statsRow = Array.isArray(captured.data) ? captured.data[0] : null;
   const captureStats = !captured.error && statsRow ? { count: Number(statsRow.captured_count) || 0, lastAt: (statsRow.last_captured_at as string | null) ?? null } : null;
-  const connected = computeStatus(setupRow) === "connected";
+  const autoStatus = computeStatus(setupRow);
+  // Once someone has finished or skipped setup, the dashboard never nags them about it again.
+  // The one exception is a test that failed, because then nothing is being saved.
+  const showAutoTrack = autoStatus === "failed" || !(setupRow?.completed_at || setupRow?.skipped || autoStatus === "connected");
   const now = nowMs();
   const ym = currentYearMonth(now, tz);
   const prev = addMonths(ym, -1);
@@ -83,7 +85,7 @@ async function Dashboard() {
   const overallProgress = overall ? budgetProgress(overall, monthRows) : null;
   const insights = buildInsights({
     currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
-  }).slice(0, 3);
+  }).slice(0, 2);
 
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
@@ -105,9 +107,8 @@ async function Dashboard() {
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)} · {primary}</p>
+          <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)}{others.length > 0 ? ` · main currency ${primary}` : ""}</p>
         </div>
-        <HomeScreenButton />
       </header>
 
       {hadError && (
@@ -116,7 +117,7 @@ async function Dashboard() {
         </p>
       )}
 
-      {!connected && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
+      {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Summary">
         <SummaryCard
@@ -148,11 +149,10 @@ async function Dashboard() {
         </section>
       )}
 
-      {billsView && <UpcomingBills overview={billsView} />}
+      {billsView && (billsView.bills.length > 0 || billsView.suggestions.length > 0) && <UpcomingBills overview={billsView} />}
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 
-      {connected && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
 
       {others.length > 0 && (
         <p className="card px-4 py-3 text-sm text-muted">

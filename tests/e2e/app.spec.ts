@@ -105,17 +105,19 @@ test.describe("look and feel", () => {
   });
 
   test("the Add to Home Screen button walks through the iPhone steps", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/setup");
     await expect(page.getByTestId("splash")).toHaveAttribute("data-hidden", "true", { timeout: 6000 });
-    await page.getByRole("button", { name: "Add to Home Screen" }).first().click();
+    await page.getByRole("button", { name: /Put Aturan on your Home Screen/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByText("Add to Home Screen").first()).toBeVisible();
-    await expect(dialog.getByText(/three quick taps/)).toBeVisible();
+    await expect(dialog.getByText("Add Aturan to your Home Screen").first()).toBeVisible();
+    await expect(dialog.getByText(/Four quick taps/)).toBeVisible();
+    for (const title of ["Tap ⋯, then Share", "Tap View More", "Tap Add to Home Screen", "Tap Add"]) {
+      await expect(dialog.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      if (title !== "Tap Add") await dialog.getByRole("button", { name: "Next" }).click();
+    }
     await dialog.getByRole("button", { name: "Got it" }).click();
     await expect(dialog).toBeHidden();
-    await page.goto("/setup");
-    await expect(page.getByRole("button", { name: /Put Aturan on your Home Screen/ })).toBeVisible();
   });
 
   test("switches between light and dark and remembers the choice", async ({ page }) => {
@@ -134,7 +136,14 @@ test.describe("look and feel", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
+  test("once setup is finished the dashboard shows no install banner", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Install the Shortcut" })).toHaveCount(0);
+  });
+
   test("asks to install the Shortcut until a message has arrived, and explains how", async ({ page }) => {
+    await control("/__autotrack", { completed_at: null, skipped: false });
     await page.goto("/dashboard");
     const banner = page.getByRole("region", { name: "Install the Shortcut" });
     await expect(banner).toBeVisible();
@@ -146,11 +155,15 @@ test.describe("look and feel", () => {
     await expect(banner).toHaveCount(0);
   });
 
-  test("the Setup page walks through five plain steps", async ({ page }) => {
+  test("the Setup page is short: two big choices, with the details tucked away", async ({ page }) => {
+    await control("/__autotrack", { present: false });
     await page.goto("/setup");
-    for (const heading of [/Step 1\. Install the Shortcut/, /Step 2\. Get your address and private key/, /Step 3\. Connect the Shortcut/, /Step 4\. Make it run by itself/, /Step 5\. Keep a safe copy in Google Drive/]) {
-      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
-    }
+    await expect(page.getByRole("link", { name: /Connect your payments/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Back up to Google Drive/ })).toBeVisible();
+    // The key and the long help are one tap away, not in your face.
+    await expect(page.getByRole("heading", { name: "Your address and key" })).toBeHidden();
+    await page.getByText("Need your address or key again?").click();
+    await expect(page.getByRole("heading", { name: "Your address and key" })).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 });
@@ -159,7 +172,7 @@ test.describe("Google Drive backup screens", () => {
   test("Settings shows the connected state and never a token", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Google Drive backup" })).toBeVisible();
-    await expect(page.getByText("Backup completed")).toBeVisible();
+    await expect(page.getByText("Backup completed").first()).toBeVisible();
     await expect(page.getByText("tester@example.test").first()).toBeVisible();
     await expect(page.getByText("60 days in Aturan, then archived in Drive")).toBeVisible();
     expect(await page.content()).not.toMatch(/refresh_token|1\/\/|enc-token/);

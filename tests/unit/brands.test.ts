@@ -91,3 +91,12 @@ describe("brand list", () => {
     for (const bank of BANKS.filter((b) => b.id !== "other")) expect(brandFromName(bank.name), bank.name).not.toBeNull();
   });
 });
+
+import { existsSync } from "node:fs";
+import { BRAND_LOGOS } from "@/lib/brand-logos";
+
+describe("brand logo files", () => {
+  it("only lists logos that exist in public/brands", () => {
+    for (const [id, file] of Object.entries(BRAND_LOGOS)) expect(existsSync(`public/brands/${file}`), id).toBe(true);
+  });
+});
