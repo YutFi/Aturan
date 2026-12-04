@@ -7,7 +7,7 @@ import { Confetti } from "@/components/autotrack/confetti";
 import { PhoneMock } from "@/components/autotrack/phone-mock";
 import { LogoMark } from "@/components/ui/logo";
 import { ANDROID_RELEASE, androidChecks, apkUrl, formatSize, type AndroidConnection } from "@/lib/android-release";
-import { WIZARD_STEPS, type SetupRow } from "@/lib/autotrack";
+import { ANDROID_WIZARD_STEPS as WIZARD_STEPS, type SetupRow } from "@/lib/autotrack";
 import type { MockScreen } from "@/lib/autotrack-steps";
 import { createClient } from "@/lib/supabase/client";
 

@@ -72,9 +72,7 @@ async function PaymentsCard() {
   const copy = {
     not_configured: ["Connect your payments", "Let Aturan note down your payments for you.", "/autotrack"],
     in_progress: ["Finish connecting your payments", "You are part way there. Carry on where you stopped.", "/autotrack"],
-    waiting: ["Send your test message", "One last check to make sure it works.", "/autotrack?step=5"],
-    failed: ["Fix the connection", "Your last test did not arrive. We will help you find out why.", "/autotrack?step=5"],
-    connected: ["Payments are connected", "Everything works. Tap to run the test again.", "/autotrack?step=5"],
+    connected: ["Payments are set up", "Your apps and key are in place. Tap to see the steps again.", "/autotrack?step=4"],
   }[status];
   return (
     <Link href={copy[2]} className={`${row} ${status === "connected" ? "" : "border-accent/50"}`}>

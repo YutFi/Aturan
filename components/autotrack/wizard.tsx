@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, Check, CheckCircle2, CloudUpload, Copy, Loader2, Smartphone } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, CloudUpload, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AndroidWizard } from "@/components/autotrack/android-wizard";
 import { usePlatform } from "@/components/autotrack/use-platform";
 import { Confetti } from "@/components/autotrack/confetti";
@@ -11,16 +11,11 @@ import { PhoneMock } from "@/components/autotrack/phone-mock";
 import { GuideShot } from "@/components/setup/guide-shot";
 import { KeyPanel } from "@/components/setup/key-panel";
 import {
-  BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, computeStatus, iosChoiceFromStored, makeTestCode,
-  testMessage, testShortcutUrl, STATUS_LABEL, type IosVersionChoice, type MethodId, type SetupRow,
+  BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, iosChoiceFromStored,
+  type IosVersionChoice, type MethodId, type SetupRow,
 } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
 import { createClient } from "@/lib/supabase/client";
-
-const POLL_MS = 3000;
-const POLL_LIMIT = 40; // about two minutes
-
-type Verify = "idle" | "checking" | "ok" | "failed";
 
 const primary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-5 font-medium hover:border-accent/60";
@@ -29,21 +24,14 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
-  const [step, setStep] = useState(() => startStep ?? (initial?.completed_at ? 2 : Math.min(Math.max(initial?.current_step ?? 1, 1), WIZARD_STEPS)));
+  const [step, setStep] = useState(() => Math.min(startStep ?? (initial?.completed_at ? 2 : Math.max(initial?.current_step ?? 1, 1)), WIZARD_STEPS));
   const [dir, setDir] = useState(1);
   const [banks, setBanks] = useState<string[]>(() => cleanIds(initial?.banks, BANK_IDS));
   const [methods, setMethods] = useState<MethodId[]>(() => cleanIds(initial?.methods, METHOD_IDS) as MethodId[]);
   const [iosVersion, setIosVersion] = useState<IosVersionChoice>(iosChoiceFromStored(initial?.os_version));
   const [tutorialMethod, setTutorialMethod] = useState<MethodId | null>(null);
   const [tutorialIndex, setTutorialIndex] = useState(0);
-  // Opening the test on purpose (re-test) always starts with a fresh message and a fresh result.
-  const retest = startStep === 5;
-  const [code, setCode] = useState<string | null>(retest ? null : (initial?.test_code ?? null));
-  const [verify, setVerify] = useState<Verify>(retest ? "idle" : initial?.verified_at ? "ok" : initial?.verify_failed ? "failed" : "idle");
-  const [verifiedAt, setVerifiedAt] = useState<string | null>(initial?.verified_at ?? null);
-  const [copied, setCopied] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const polls = useRef(0);
 
   const platform = usePlatform();
 
@@ -98,69 +86,12 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
     }
   }
 
-  // Make the test message. The clock starts now, so only a message sent after this counts.
-  function prepareTest() {
-    const nextCode = code ?? makeTestCode();
-    setCode(nextCode);
-    if (verify !== "ok") setVerify("idle");
-    void save({ test_code: nextCode, test_started_at: new Date().toISOString(), verify_failed: false, platform });
-  }
-
-  function check() {
-    polls.current = 0;
-    setVerify("checking");
-    void save({ verify_failed: false });
-  }
-
-  // Ask the server, every few seconds, whether a message with this code has really been saved.
-  useEffect(() => {
-    if (step !== 5 || verify !== "checking" || !code) return;
-    let stop = false;
-    const tick = async () => {
-      if (stop) return;
-      const { data, error } = await supabase.rpc("autotrack_verify", { p_code: code });
-      if (stop) return;
-      if (!error && data === true) {
-        setVerify("ok");
-        setVerifiedAt(new Date().toISOString());
-        return;
-      }
-      polls.current += 1;
-      if (polls.current >= POLL_LIMIT || error) {
-        setVerify("failed");
-        void save({ verify_failed: true });
-        return;
-      }
-      timer = setTimeout(tick, POLL_MS);
-    };
-    let timer = setTimeout(tick, 1500);
-    return () => { stop = true; clearTimeout(timer); };
-  }, [step, verify, code, supabase, save]);
-
   async function finish(to = "/dashboard") {
     await save({ completed_at: new Date().toISOString(), current_step: WIZARD_STEPS });
     router.push(to);
     router.refresh();
   }
 
-  // The test button opens the Shortcut with the message already filled in, then returns here.
-  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
-  useEffect(() => {
-    // Only on first load: coming back from the Shortcuts app starts the check by itself.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (step === 5 && code && verify === "idle" && new URLSearchParams(window.location.search).has("tested")) check();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function copyMessage() {
-    if (!code) return;
-    try { await navigator.clipboard.writeText(testMessage(code)); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the text is also on screen */ }
-  }
-
-  const summary = computeStatus({
-    current_step: step, skipped: false, completed_at: null, banks, methods, platform, os_version: null,
-    test_code: code, test_started_at: code ? "x" : null, verify_failed: verify === "failed", verified_at: verifiedAt,
-  });
   const style = { "--dir": `${dir * 24}px` } as React.CSSProperties;
 
   // Android uses the Aturan AutoTrack app instead of Shortcuts; it has its own six steps.
@@ -175,7 +106,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(step / WIZARD_STEPS) * 100}%`, background: "var(--grad)" }} />
           </div>
         </div>
-        {step < 6 && <button type="button" onClick={skip} className="press h-11 shrink-0 rounded-xl px-3 text-sm text-muted hover:text-text">Skip for now</button>}
+        {step < WIZARD_STEPS && <button type="button" onClick={skip} className="press h-11 shrink-0 rounded-xl px-3 text-sm text-muted hover:text-text">Skip for now</button>}
       </div>
 
       {saveError && (
@@ -307,7 +238,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                   </div>
                   <Nav
                     onBack={() => (tutorialIndex === 0 ? go(3) : setTutorialIndex(tutorialIndex - 1))}
-                    onNext={() => (tutorialIndex >= tutorial.length - 1 ? (prepareTest(), go(5)) : setTutorialIndex(tutorialIndex + 1))}
+                    onNext={() => (tutorialIndex >= tutorial.length - 1 ? go(5) : setTutorialIndex(tutorialIndex + 1))}
                     nextLabel={tutorialIndex >= tutorial.length - 1 ? "I have done this" : "Continue"}
                   />
                 </div>
@@ -319,83 +250,15 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
 
         {step === 5 && (
           <>
-            <div className="space-y-1.5">
-              <h1 id="at-title" className="text-2xl font-bold tracking-tight">Let&apos;s make sure everything works!</h1>
-              <p className="text-muted">Tap the button once. Aturan sends itself a made-up RM 1.00 payment and checks that it arrived.</p>
-            </div>
-
-            {!code && <button type="button" onClick={prepareTest} className={primary}>Get my test ready</button>}
-            {code && verify !== "ok" && (
-              <a
-                href={testShortcutUrl(code, origin)}
-                onClick={check}
-                aria-disabled={verify === "checking"}
-                className={`${primary} ${verify === "checking" ? "pointer-events-none opacity-70" : ""}`}
-              >
-                {verify === "checking" ? "Sending…" : verify === "failed" ? "Send the test again" : "Send a test payment"}
-              </a>
-            )}
-
-            <div aria-live="polite" className="rounded-2xl border border-border bg-surface-2 p-4 text-center">
-              {verify === "idle" && <p className="text-sm text-muted">Your iPhone will flash the Shortcuts app for a second, then come back here.</p>}
-              {verify === "checking" && (
-                <p className="inline-flex items-center gap-2 text-sm"><Loader2 size={18} className="animate-spin text-accent-strong" aria-hidden="true" /> Waiting for your test message…</p>
-              )}
-              {verify === "ok" && <p className="inline-flex items-center gap-2 font-semibold text-good"><CheckCircle2 size={20} aria-hidden="true" /> Aturan received your test message.</p>}
-              {verify === "failed" && (
-                <div className="space-y-2 text-left">
-                  <p className="inline-flex items-center gap-2 font-semibold text-warning"><AlertTriangle size={18} aria-hidden="true" /> We did not receive it yet.</p>
-                  <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-                    <li>Check the Shortcut is called <b className="text-text">Aturan</b>.</li>
-                    <li>Go back to step 4 and check your key is pasted into the Shortcut.</li>
-                    <li>Check your phone has internet, then tap the button again.</li>
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            {code && verify !== "ok" && (
-              <details className="rounded-2xl border border-border bg-surface-2 px-4 py-2 text-sm">
-                <summary className="flex min-h-11 cursor-pointer items-center font-medium">The button did not open Shortcuts?</summary>
-                <div className="space-y-2 pb-3 text-muted">
-                  <p>Copy the test message, paste it into any note, select the text, tap Share and choose <b className="text-text">Aturan</b>.</p>
-                  <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-3">
-                    <code className="min-w-0 flex-1 break-words text-xs">{testMessage(code)}</code>
-                    <button type="button" onClick={copyMessage} aria-label="Copy the test message" className="press inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
-                      {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
-                    </button>
-                  </div>
-                  <button type="button" onClick={check} disabled={verify === "checking"} className={secondary}>I sent it, check now</button>
-                </div>
-              </details>
-            )}
-
-            <div className="space-y-2.5">
-              {verify === "ok" && <button type="button" onClick={() => go(6)} className={primary}>Continue</button>}
-              <div className="flex gap-2.5">
-                <button type="button" onClick={() => go(4)} className={secondary}><ArrowLeft size={16} aria-hidden="true" /> Back</button>
-                {verify !== "ok" && <button type="button" onClick={() => go(6)} className={secondary}>Skip the test</button>}
-              </div>
-            </div>
-          </>
-        )}
-
-        {step === 6 && (
-          <>
-            {verify === "ok" && <Confetti />}
+            <Confetti />
             <div className="space-y-3 text-center">
-              <span className={`relative mx-auto grid size-20 place-items-center rounded-full ${verify === "ok" ? "bg-good/15 text-good" : "bg-warning/15 text-warning"}`}>
-                {verify === "ok" ? <CheckCircle2 size={44} aria-hidden="true" /> : <AlertTriangle size={40} aria-hidden="true" />}
+              <span className="relative mx-auto grid size-20 place-items-center rounded-full bg-good/15 text-good">
+                <CheckCircle2 size={44} aria-hidden="true" />
               </span>
-              <h1 id="at-title" className="text-3xl font-bold tracking-tight">{verify === "ok" ? "You're all set!" : "Almost there"}</h1>
-              <p className="text-muted">
-                {verify === "ok"
-                  ? "Your AutoTrack setup is complete. Let's make managing your money easier."
-                  : "Your choices are saved, but we have not seen a test message yet. You can verify it any time from the dashboard."}
-              </p>
+              <h1 id="at-title" className="text-3xl font-bold tracking-tight">You&apos;re all set!</h1>
+              <p className="text-muted">Your apps are picked and your key is in the Shortcut. When one of them shows a payment alert, Aturan will note it down for you.</p>
             </div>
             <dl className="space-y-2.5 rounded-2xl border border-border bg-surface-2 p-4 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-muted">Status</dt><dd className="font-semibold">{STATUS_LABEL[summary]}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Apps</dt><dd className="text-right font-medium">{bankNames(banks).join(", ") || "None picked"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Capture</dt><dd className="text-right font-medium">{chosen.map((m) => options.find((o) => o.method.id === m)?.method.name).join(", ") || "Add by hand"}</dd></div>
             </dl>
@@ -406,7 +269,6 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
             </div>
             <div className="space-y-2.5">
               <button type="button" onClick={() => finish()} className={primary}>Continue to dashboard</button>
-              {verify !== "ok" && <button type="button" onClick={() => go(5)} className={secondary}>Run the test</button>}
             </div>
           </>
         )}

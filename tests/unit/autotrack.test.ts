@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, makeTestCode, parseStep, testMessage, type SetupRow } from "@/lib/autotrack";
+import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, parseStep, type SetupRow } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
-import { parseTransaction } from "@/lib/parser";
 
 const row = (over: Partial<SetupRow> = {}): SetupRow => ({
   current_step: 1, skipped: false, completed_at: null, banks: [], methods: [], platform: "unknown", os_version: null,
@@ -45,30 +44,16 @@ describe("computeStatus", () => {
     expect(computeStatus(row({ banks: ["maybank"] }))).toBe("in_progress");
     expect(computeStatus(row({ current_step: 3 }))).toBe("in_progress");
   });
-  it("waits, fails, then connects only after the server has verified", () => {
-    const testing = { test_code: "ABCDEF", test_started_at: "2026-12-03T00:00:00Z" };
-    expect(computeStatus(row(testing))).toBe("waiting");
-    expect(computeStatus(row({ ...testing, verify_failed: true }))).toBe("failed");
-    expect(computeStatus(row({ ...testing, verified_at: "2026-12-03T00:01:00Z" }))).toBe("connected");
+  it("is set up on iPhone once the guide is finished, with no test needed", () => {
+    expect(computeStatus(row({ current_step: 5, completed_at: "2026-12-03T00:00:00Z", banks: ["maybank"], methods: ["ios-notification"], platform: "ios" }))).toBe("connected");
   });
-  it("shows a failed re-test as failed even if an earlier test worked", () => {
-    expect(computeStatus(row({ test_code: "ABCDEF", test_started_at: "2026-12-03T02:00:00Z", verified_at: "2026-12-03T00:01:00Z", verify_failed: true }))).toBe("failed");
+  it("is not set up if the guide was only skipped", () => {
+    expect(computeStatus(row({ skipped: true }))).toBe("not_configured");
   });
-  it("is never connected just because the tutorial was finished", () => {
-    expect(computeStatus(row({ current_step: 6, completed_at: "2026-12-03T00:00:00Z", banks: ["maybank"], methods: ["sms"] }))).not.toBe("connected");
-  });
-});
-
-describe("test code and message", () => {
-  it("makes a 6 character code from easy letters and digits", () => {
-    for (let i = 0; i < 50; i++) expect(makeTestCode()).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
-  });
-  it("sends a message the parser saves as a RM1.00 expense with the code in the shop name", () => {
-    const parsed = parseTransaction(testMessage("K7P3QX"), { source: "Shortcut", timeZone: "Asia/Kuala_Lumpur" });
-    expect(parsed.canAutoSave).toBe(true);
-    expect(parsed.amount).toBe("1.00");
-    expect(parsed.entryType).toBe("expense");
-    expect(parsed.merchant.toUpperCase()).toContain("K7P3QX");
+  it("needs a verified phone on Android, where the app reports in", () => {
+    const done = { current_step: 6, completed_at: "2026-12-03T00:00:00Z", banks: ["maybank"], platform: "android" };
+    expect(computeStatus(row(done))).toBe("in_progress");
+    expect(computeStatus(row({ ...done, verified_at: "2026-12-03T00:01:00Z" }))).toBe("connected");
   });
 });
 
@@ -101,10 +86,10 @@ describe("describeCapture, parseStep and iosChoiceFromStored", () => {
     expect(describeCapture("2026-12-03T01:41:00Z", "Not/AZone")).toBeNull();
   });
   it("keeps ?step= inside the wizard", () => {
-    expect(parseStep("5")).toBe(5);
+    expect(parseStep("6")).toBe(6);
     expect(parseStep(["4", "2"])).toBe(4);
     expect(parseStep("0")).toBeNull();
-    expect(parseStep("9")).toBeNull();
+    expect(parseStep("7")).toBeNull();
     expect(parseStep("abc", 2)).toBe(2);
     expect(parseStep(undefined)).toBeNull();
   });

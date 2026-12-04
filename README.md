@@ -71,7 +71,7 @@ All screenshots are taken from the real app with invented demo data, in the fros
 | | |
 | --- | --- |
 | 🧠 **Reads payment messages** | A built-in parser in plain TypeScript. No AI service and no paid API. It tells apart money you **spent**, money you **received** and your own **top-ups** (for example bank to Touch 'n Go), so only real spending counts. |
-| ⚡ **AutoTrack setup** | A friendly guide with one step per screen and real pictures. Pick your bank apps, add the Shortcut, then tap **Send a test payment**: Aturan only says **Connected** after it has actually received a test message from your phone. Android has its own guided app setup. |
+| ⚡ **AutoTrack setup** | A friendly guide with one step per screen and real pictures. Pick your bank apps, add the Shortcut, and paste your key into the Shortcut. That is all, with no test step. Android has its own guided app setup. |
 | 📊 **Dashboard, analytics, budgets** | Monthly totals, top categories, plain-language insights and budgets, with Malaysian categories such as Fuel and Tolls & Parking. Brand badges (Shopee, Grab, Petronas and more) mark each payment. Currencies are never mixed. |
 | 🔁 **Recurring bills** | Add things you pay regularly (Unifi, Netflix, rent) and Aturan reminds you on the dashboard before each one is due. |
 | 🪟 **Glass look, light and dark** | Frosted, translucent cards, a floating tab bar and glass pop-up sheets. Real blur is used on only three surfaces to stay smooth, the welcome screen is a still greeting, and a **Glass look** switch in Settings turns it off (it also starts off when your iPhone has Reduce Transparency on). Made for one-handed iPhone use, from the smallest iPhone SE to the Pro Max. Add it to your Home Screen to use it like a native app. |
@@ -102,7 +102,7 @@ flowchart LR
 
 **Using the live app (you or a friend)**
 1. Open **<https://aturan.vercel.app>** on your iPhone in Safari and register.
-2. Follow the **Setup** guide: make your private key, add the Shortcut, pick your bank apps and tap **Send a test payment**.
+2. Follow the **Setup** guide: make your private key, add the Shortcut, and pick your bank apps.
 3. Optionally connect Google Drive for monthly backups.
 4. Add Aturan to your Home Screen (the guide shows the four taps) to get the icon on your phone.
 
@@ -181,7 +181,7 @@ Work happens on feature branches. `main` only receives tested changes, and CI ru
 - [x] PWA, iPhone Shortcut and Google Drive backups with verified 60-day retention
 - [x] Security review, end-to-end tests and production launch
 - [x] Malaysian merchants, money in and top-ups, purple light and dark design
-- [x] AutoTrack guided setup, verified test and dashboard status
+- [x] AutoTrack guided setup and dashboard status
 - [x] Android AutoTrack app, recurring bills, smart insights and a friendlier setup guide
 - [x] Glass look with a Settings switch
 - [ ] Real-world testing with more banks and wallets, then wider use

@@ -9,8 +9,6 @@ export type SecretStatus = { has_secret: boolean; secret_hint: string | null; cr
 
 const subscribe = () => () => {};
 
-const TEST_MESSAGE = "RM1.00 spent at Aturan Setup Test using card ending 0000.";
-
 export function WebhookPanel({ status }: { status: SecretStatus }) {
   const router = useRouter();
   const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => "");
@@ -20,8 +18,6 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"secret" | "url" | "body" | null>(null);
-  const [testResult, setTestResult] = useState<string | null>(null);
-  const [testing, setTesting] = useState(false);
 
   async function copy(text: string, what: "secret" | "url" | "body") {
     try {
@@ -36,7 +32,6 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
   async function generate() {
     setBusy(true);
     setError(null);
-    setTestResult(null);
     const { data, error: rpcError } = await createClient().rpc("rotate_webhook_secret");
     setBusy(false);
     setConfirmRotate(false);
@@ -46,28 +41,6 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
     }
     setSecret(data);
     router.refresh();
-  }
-
-  async function sendTest() {
-    if (!secret) return;
-    setTesting(true);
-    setTestResult(null);
-    try {
-      const res = await fetch("/api/ingest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ webhook_secret: secret, raw_text: TEST_MESSAGE, source: "Setup test" }),
-      });
-      const json = await res.json().catch(() => null);
-      setTestResult(
-        json?.status === "success" ? "Success. A RM1.00 test expense was saved (source: Setup test). You can delete it in Settings."
-          : json?.status === "ignored_duplicate_transaction" ? "Reached the API. It treated this as a duplicate of a test you just sent, which is the duplicate guard working."
-          : `The API answered "${json?.status ?? res.status}". ${json?.message ?? ""}`,
-      );
-    } catch {
-      setTestResult("Could not reach the API. Check your connection.");
-    }
-    setTesting(false);
   }
 
   const bodyExample = JSON.stringify({ webhook_secret: secret ?? "<your secret>", raw_text: "<notification text>", source: "Maybank Notification" }, null, 2);
@@ -115,16 +88,6 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>
-      </Card>
-
-      <Card title="Check that it works">
-        <p className="text-sm text-muted">
-          After you make your key, you can send a made-up message (&ldquo;{TEST_MESSAGE}&rdquo;) to check that everything is connected. You can delete the test later in Settings.
-        </p>
-        <button type="button" onClick={sendTest} disabled={!secret || testing} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:cursor-not-allowed disabled:opacity-50">
-          {testing ? "Sending…" : secret ? "Send a test message" : "Make your key first"}
-        </button>
-        {testResult && <p role="status" className="text-sm">{testResult}</p>}
       </Card>
 
       <details className="card px-4 py-3 text-sm">

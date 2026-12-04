@@ -112,51 +112,30 @@ export type SetupRow = {
   verified_at: string | null;
 };
 
-export type SetupStatus = "not_configured" | "in_progress" | "waiting" | "connected" | "failed";
+export type SetupStatus = "not_configured" | "in_progress" | "connected";
 
 export const STATUS_LABEL: Record<SetupStatus, string> = {
   not_configured: "Not configured",
   in_progress: "Setup in progress",
-  waiting: "Waiting for verification",
-  connected: "Connected",
-  failed: "Connection failed",
+  connected: "Set up",
 };
 
-/** Connected only when the server has verified a real test message. Finishing the tutorial is not enough. */
+/**
+ * On iPhone, "Set up" means the person finished the guide: picked their apps and added the Shortcut with their key.
+ * There is no test message any more. On Android the app itself reports in, so that still needs a verified phone.
+ */
 export function computeStatus(row: SetupRow | null): SetupStatus {
   if (!row) return "not_configured";
-  // A test that was sent and not received is a failure, even if an earlier test worked.
-  if (row.test_code && row.verify_failed) return "failed";
   if (row.verified_at) return "connected";
-  if (row.test_code && row.test_started_at) return "waiting";
+  if (row.completed_at && row.platform !== "android") return "connected";
   if (row.current_step > 1 || row.banks.length > 0 || row.methods.length > 0) return "in_progress";
   return "not_configured";
 }
 
-const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, easy to read out
-
-/** A short random code the person sends in a test message, so we know it was this test. */
-export function makeTestCode(random: (max: number) => number = (n) => Math.floor(Math.random() * n)): string {
-  let out = "";
-  for (let i = 0; i < 6; i++) out += CODE_CHARS[random(CODE_CHARS.length)];
-  return out;
-}
-
-/** The made-up message to send through the Shortcut. It reads as a normal small payment. */
-export function testMessage(code: string): string {
-  return `RM1.00 spent at Aturan Test ${code} using card ending 0000.`;
-}
-
-/**
- * A link that opens the person's "Aturan" Shortcut with the test message already filled in, then
- * brings them back to the wizard. One tap, nothing to copy or paste.
- */
-export function testShortcutUrl(code: string, origin: string): string {
-  const back = `${origin}/autotrack?tested=1`;
-  return `shortcuts://x-callback-url/run-shortcut?name=${encodeURIComponent("Aturan")}&input=text&text=${encodeURIComponent(testMessage(code))}&x-success=${encodeURIComponent(back)}&x-cancel=${encodeURIComponent(back)}`;
-}
-
-export const WIZARD_STEPS = 6;
+/** The iPhone guide: welcome, apps, iPhone, Shortcut steps, done. */
+export const WIZARD_STEPS = 5;
+/** The Android guide has its own extra check that the app is tracking. */
+export const ANDROID_WIZARD_STEPS = 6;
 
 /** "3 Dec, 9:41 am" in the person's own time zone, or null when there is nothing to show. */
 export function describeCapture(iso: string | null | undefined, timeZone: string): string | null {
@@ -170,10 +149,10 @@ export function describeCapture(iso: string | null | undefined, timeZone: string
   }
 }
 
-/** Reads ?step= from the address and keeps it inside the wizard. */
+/** Reads ?step= from the address and keeps it inside the longest wizard (Android); the iPhone one clamps it again. */
 export function parseStep(value: string | string[] | undefined, fallback: number | null = null): number | null {
   const n = Number(Array.isArray(value) ? value[0] : value);
-  return Number.isInteger(n) && n >= 1 && n <= WIZARD_STEPS ? n : fallback;
+  return Number.isInteger(n) && n >= 1 && n <= ANDROID_WIZARD_STEPS ? n : fallback;
 }
 
 export function iosChoiceFromStored(value: string | null | undefined): IosVersionChoice {

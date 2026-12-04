@@ -90,9 +90,8 @@ export function ManagePanel({ userId, initial }: { userId: string; initial: Setu
         {state === "saved" ? "Saved." : state === "error" ? "Could not save. Check your internet and try again." : "Changes save as you tap."}
       </p>
 
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         <Link href="/autotrack?step=4" className={link}>See the setup steps</Link>
-        <Link href="/autotrack?step=5" className={link}>Test the connection</Link>
         <Link href="/dashboard" className={link}>Back to dashboard</Link>
       </div>
     </div>

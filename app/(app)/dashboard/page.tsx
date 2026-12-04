@@ -55,8 +55,7 @@ async function Dashboard() {
   const captureStats = !captured.error && statsRow ? { count: Number(statsRow.captured_count) || 0, lastAt: (statsRow.last_captured_at as string | null) ?? null } : null;
   const autoStatus = computeStatus(setupRow);
   // Once someone has finished or skipped setup, the dashboard never nags them about it again.
-  // The one exception is a test that failed, because then nothing is being saved.
-  const showAutoTrack = autoStatus === "failed" || !(setupRow?.completed_at || setupRow?.skipped || autoStatus === "connected");
+  const showAutoTrack = !(setupRow?.completed_at || setupRow?.skipped || autoStatus === "connected");
   const now = nowMs();
   const ym = currentYearMonth(now, tz);
   const prev = addMonths(ym, -1);
