@@ -12,7 +12,7 @@ Everything here uses the Shortcuts app and Safari that come with iOS. No install
 What works offline: the app opens and shows an "You're offline" page. Your expenses, budgets and totals always come from the server and are never stored on the phone by the service worker, so a lost or shared phone can't leak them from a cache.
 
 ## 2. What iOS can and can't trigger on
-iOS has **no** automation trigger for "any app notification arrived", so Aturan can't read a banking app's push notification by itself. These options do exist:
+On iOS 26 and older there is **no** automation trigger for "an app notification arrived". iOS 27 adds one: **When I receive a notification from** (pick the apps, add filters such as *Title contains payment*), which can sit at the top of the Aturan Shortcut itself. The guided setup in the app (AutoTrack) shows it with real screenshots. For older iPhones these options exist:
 
 | Source | How | Good for |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Build one reusable shortcut called **Aturan Send** that sends any text to Aturan
    - Show More → Method **POST**.
    - Headers: `Content-Type` = `application/json`.
    - Request Body **JSON** with three Text fields: `webhook_secret` (your secret from Setup), `raw_text` (the variable **Shortcut Input**) and `source` (for example `iOS Shortcut`).
-3. Add **Get Dictionary Value** for `status` from **Contents of URL**, then **Show Notification** with it.
+3. Add **Get Dictionary Value** for `message` from **Contents of URL**, then **Show Notification** with it. `message` is a ready-made friendly sentence such as "Successfully entered RM 12.50 from Grab into Aturan!", or a short plain explanation when something was not saved. (`status` is the short code in the table below. Use it only if you want to react to the result in your own way.) If your Shortcut still reads `status`, tap that word in the step and type `message`.
 4. In the shortcut's details, turn on **Show in Share Sheet** (Text), so you can test by sharing text to it.
 
 #### 3b. Automations that call it

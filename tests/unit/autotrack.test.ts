@@ -82,7 +82,7 @@ describe("cleanIds", () => {
 describe("tutorials", () => {
   it("have plain, complete steps for every method and never claim a trigger that does not exist", () => {
     for (const [method, steps] of Object.entries(TUTORIALS)) {
-      expect(steps.length).toBeGreaterThanOrEqual(6);
+      expect(steps.length).toBeGreaterThanOrEqual(5);
       for (const step of steps) {
         expect(step.title.length).toBeGreaterThan(3);
         expect(step.body.length).toBeGreaterThan(10);

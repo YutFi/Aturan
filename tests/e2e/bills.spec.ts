@@ -63,8 +63,8 @@ test.describe("recurring bills", () => {
   });
 
   test("adds a bill by hand and marks it as paid", async ({ page }) => {
-    await page.goto("/dashboard");
-    await page.getByRole("region", { name: "Upcoming bills" }).getByRole("link", { name: "Add a bill" }).click();
+    // With no bills yet the dashboard stays quiet, so add the first one from the Bills page.
+    await page.goto("/bills?add=1");
     const sheet = page.getByRole("dialog", { name: "Add a bill" });
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: "Add bill" }).click();

@@ -11,26 +11,51 @@ export type MockScreen = {
   plusHighlight?: boolean;
 };
 
+/** A real iPhone screenshot (cropped, with the important part circled). Files live in public/guide. */
+export type GuideImage = { src: string; width: number; height: number; alt: string };
+
 export type TutorialStep = {
   title: string;
   body: string;
   /** Why this step is needed, in plain words. */
   why?: string;
+  /** A real screenshot. Used instead of the drawn phone when there is one. */
+  image?: GuideImage;
+  /** A built-in panel instead of a picture: "codes" makes and copies the key, "add" opens the Shortcut. */
+  panel?: "codes" | "add";
   mock: MockScreen | null;
   optional?: boolean;
 };
 
+export const GUIDE_IMAGES = {
+  key: { src: "/guide/key.png", width: 860, height: 273, alt: "A box in the Shortcut that says PASTE-KEY-HERE. Your key goes there." },
+  bankApps: { src: "/guide/bank-apps.png", width: 860, height: 287, alt: "The Shortcut's notification trigger. The circled box lists your bank and wallet apps, for example MAE and TNG eWallet." },
+  filter: { src: "/guide/filter.png", width: 860, height: 187, alt: "A filter row that says Title contains payment, with Add Filter below it." },
+  switches: { src: "/guide/switches.png", width: 860, height: 293, alt: "The three switches under the trigger. Automation is on and Confirm Before Run is off." },
+  message: { src: "/guide/message.png", width: 860, height: 360, alt: "The Shortcut's last two steps. The circled word says message, which is what makes the friendly sentence appear." },
+} satisfies Record<string, GuideImage>;
+
+const codesStep: TutorialStep = {
+  title: "Make your key",
+  body: "Tap the button. Aturan makes a private key for you and copies it. You will paste it into the Shortcut in the next step.",
+  why: "The key tells Aturan a payment really came from you. Never share it.",
+  panel: "codes",
+  mock: null,
+};
+
 const addShortcutStep: TutorialStep = {
-  title: "Add the Aturan Send Shortcut",
-  body: "Open the Setup page and finish its first three steps: add the Shortcut, make your private key and paste the key in. You only do this once.",
+  title: "Add the Aturan Shortcut",
+  body: "Tap the button, then tap Add Shortcut. Your iPhone asks “Paste your Aturan key.” Press and hold the box, tap Paste, then tap Add Shortcut. Skipped it? Open the Shortcut and paste your key in the box that says PASTE-KEY-HERE, like in the picture.",
   why: "This small Shortcut is what carries each payment message safely to your Aturan account.",
+  panel: "add",
+  image: GUIDE_IMAGES.key,
   mock: null,
 };
 
 const automationTab: TutorialStep = {
   title: "Open Shortcuts, then tap Automation",
   body: "Open the Shortcuts app that comes with your iPhone. At the bottom, tap Automation.",
-  mock: { title: "Shortcuts", tabs: ["Shortcuts", "Automation", "Gallery"], activeTab: 1, rows: [{ label: "Aturan Send" }] },
+  mock: { title: "Shortcuts", tabs: ["Shortcuts", "Automation", "Gallery"], activeTab: 1, rows: [{ label: "Aturan" }] },
 };
 
 const newAutomation: TutorialStep = {
@@ -47,41 +72,49 @@ const runImmediately: TutorialStep = {
 };
 
 const runShortcut = (what: string): TutorialStep => ({
-  title: "Make it run Aturan Send",
-  body: `For the action, choose Run Shortcut and pick Aturan Send. Send ${what} to it, then tap Next. If your screen looks a little different, choose the closest match.`,
+  title: "Make it run Aturan",
+  body: `For the action, choose Run Shortcut and pick Aturan. Send ${what} to it, then tap Next. If your screen looks a little different, choose the closest match.`,
   why: "This hands the payment text to Aturan so it can read the amount and shop for you.",
-  mock: { title: "Actions", rows: [{ label: "Run Shortcut", sub: "Aturan Send", highlight: true }] },
+  mock: { title: "Actions", rows: [{ label: "Run Shortcut", sub: "Aturan", highlight: true }] },
 });
 
 export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
   "ios-notification": [
+    codesStep,
     addShortcutStep,
-    automationTab,
-    newAutomation,
     {
-      title: "Choose the Notification trigger",
-      body: "In the list, tap Notification. It only exists on iOS 27 or later. If you cannot find it, go back and pick another method.",
-      mock: {
-        title: "New Automation",
-        rows: [{ label: "Time of Day" }, { label: "Message" }, { label: "Email" }, { label: "Notification", highlight: true }, { label: "Wi-Fi" }],
-      },
+      title: "Choose your bank apps",
+      body: "In the Shortcut, find “When I receive a notification from”. Tap the circled box and pick the apps you pay with, like Maybank (MAE) or TNG eWallet.",
+      why: "Aturan only wants payment alerts, so we tell your iPhone which apps to watch.",
+      image: GUIDE_IMAGES.bankApps,
+      mock: null,
     },
     {
-      title: "Pick your bank app",
-      body: "Tap App and choose your bank or wallet app, for example Maybank. You can add more apps later.",
-      why: "Aturan only wants payment alerts, so we tell your iPhone which app to watch.",
-      mock: { title: "Notification", rows: [{ label: "When I receive a notification from", sub: "Maybank", highlight: true }, { label: "Add Filter" }] },
-    },
-    {
-      title: "Only match payments",
-      body: "Tap Add Filter and choose that the text contains a word like payment. This skips offers and reminders.",
+      title: "Only catch payments",
+      body: "Under the apps, tap Add Filter, choose Title, then contains, and type payment. Now offers and reminders from the same apps are skipped.",
+      why: "Banks and wallets also send adverts. The filter keeps them out of Aturan.",
+      image: GUIDE_IMAGES.filter,
       optional: true,
-      mock: { title: "Notification", rows: [{ label: "When I receive a notification from", sub: "Maybank" }, { label: "Add Filter", sub: "Text contains: payment", highlight: true }] },
+      mock: null,
     },
-    runShortcut("the notification text"),
-    runImmediately,
+    {
+      title: "Switch it on",
+      body: "Just under the apps, turn Automation on and turn Confirm Before Run off. Then your iPhone sends each payment to Aturan by itself, without asking you.",
+      why: "If Confirm Before Run stays on, your iPhone asks you every time and nothing is saved on its own.",
+      image: GUIDE_IMAGES.switches,
+      mock: null,
+    },
+    {
+      title: "Check the friendly message",
+      body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",
+      why: "Only needed if your Shortcut shows a short code word such as “success”. The newest Shortcut already does this.",
+      image: GUIDE_IMAGES.message,
+      optional: true,
+      mock: null,
+    },
   ],
   sms: [
+    codesStep,
     addShortcutStep,
     automationTab,
     newAutomation,
@@ -100,6 +133,7 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
     runImmediately,
   ],
   email: [
+    codesStep,
     addShortcutStep,
     automationTab,
     newAutomation,
@@ -118,6 +152,7 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
     runImmediately,
   ],
   "apple-pay": [
+    codesStep,
     addShortcutStep,
     automationTab,
     newAutomation,

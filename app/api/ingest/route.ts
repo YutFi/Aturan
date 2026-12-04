@@ -1,6 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { clientIp, hashedKey, readJsonBody } from "@/lib/api/request";
-import { describeSaved } from "@/lib/ingest-message";
+import { FRIENDLY, describeSaved } from "@/lib/ingest-message";
 import { parseTransaction } from "@/lib/parser";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MAX_INGEST_BODY_BYTES, ingestPayloadSchema } from "@/lib/validation";
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     admin = createAdminClient();
   } catch {
     console.error("[ingest] server is not configured");
-    return reply("error", 500, { message: "The server is not configured." });
+    return reply("error", 500, { message: FRIENDLY.broken });
   }
 
   const ip = clientIp(request);
@@ -47,25 +47,26 @@ export async function POST(request: Request) {
     ]);
     if (ipOk.error || notLocked.error) throw ipOk.error ?? notLocked.error;
     if (!ipOk.data || !notLocked.data) {
-      return reply("rate_limited", 429, { message: "Too many requests. Try again later." }, { "Retry-After": "60" });
+      return reply("rate_limited", 429, { message: FRIENDLY.tooMany }, { "Retry-After": "60" });
     }
 
     // 2. Content type, size and JSON.
     const body = await readJsonBody(request, MAX_INGEST_BODY_BYTES);
     if (!body.ok) {
-      const message = {
+      const detail = {
         bad_content_type: "Send the request with Content-Type: application/json.",
         payload_too_large: "The request body is too large.",
         invalid_json: "The request body is not valid JSON.",
       }[body.code];
-      return reply("invalid_request", body.status, { message });
+      return reply("invalid_request", body.status, { message: FRIENDLY.badRequest, detail });
     }
 
     // 3. Shape.
     const parsedBody = ingestPayloadSchema.safeParse(body.json);
     if (!parsedBody.success) {
       return reply("invalid_request", 400, {
-        message: "Send JSON with webhook_secret, raw_text and source.",
+        message: FRIENDLY.badRequest,
+        detail: "Send JSON with webhook_secret, raw_text and source.",
         fields: [...new Set(parsedBody.error.issues.map((i) => String(i.path[0] ?? "body")))],
       });
     }
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     const userId = resolved.data as string | null;
     if (!userId) {
       await admin.rpc("rate_limit_hit", { p_key: badSecretKey, p_limit: BAD_SECRET_LIMIT.limit, p_window_seconds: BAD_SECRET_LIMIT.windowSeconds });
-      return reply("unauthorized", 401, { message: "The webhook secret is not valid." });
+      return reply("unauthorized", 401, { message: FRIENDLY.unauthorized });
     }
 
     // 5. Per-user limit.
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
     });
     if (userOk.error) throw userOk.error;
     if (!userOk.data) {
-      return reply("rate_limited", 429, { message: "Too many requests. Try again later." }, { "Retry-After": "60" });
+      return reply("rate_limited", 429, { message: FRIENDLY.tooMany }, { "Retry-After": "60" });
     }
 
     // 6. Parse (time zone from the user's profile).
@@ -96,11 +97,11 @@ export async function POST(request: Request) {
     const parsed = parseTransaction(raw_text, { source, timeZone });
 
     if (parsed.kind === "promotional") {
-      return reply("ignored_promotional_message", 200, { message: "Promotional message ignored." });
+      return reply("ignored_promotional_message", 200, { message: FRIENDLY.promotional });
     }
     if (!parsed.canAutoSave || !parsed.amount || !parsed.currency) {
       return reply("invalid_transaction", 422, {
-        message: "This message could not be saved automatically. Add it manually or check the parser test page.",
+        message: FRIENDLY.unreadable,
         reasons: parsed.warnings,
         confidence: parsed.confidence,
       });
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
     if (!row) throw new Error("ingest_expense returned no row");
 
     if (row.result_status === "duplicate") {
-      return reply("ignored_duplicate_transaction", 200, { message: "This looks like a repeat of a transaction you already have.", id: row.expense_id });
+      return reply("ignored_duplicate_transaction", 200, { message: FRIENDLY.duplicate, id: row.expense_id });
     }
     return reply("success", 201, {
       message: describeSaved({
@@ -167,7 +168,7 @@ export async function POST(request: Request) {
     // header problem such as "fetch failed", never request data, so it is safe to log.
     const detail = !code && typeof error === "object" && error && "message" in error ? ` ${String((error as { message: unknown }).message).slice(0, 120)}` : "";
     console.error(`[ingest] failed: ${name} ${code}${detail}`.trim());
-    return reply("error", 500, { message: "Could not save the transaction. Try again later." });
+    return reply("error", 500, { message: FRIENDLY.broken });
   }
 }
 
