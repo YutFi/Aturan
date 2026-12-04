@@ -18,7 +18,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <header className="safe-top safe-x glass-header sticky top-0 z-20 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <LogoMark size={30} animated />
+            <LogoMark size={30} />
             <Wordmark className="text-[1.45rem] leading-none" />
           </div>
           <AppNav variant="top" />

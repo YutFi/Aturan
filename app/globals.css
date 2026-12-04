@@ -209,10 +209,20 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
 .splash[data-hidden="true"] { visibility: hidden; pointer-events: none; }
 @keyframes splash-failsafe { to { visibility: hidden; pointer-events: none; } }
 .splash .wordmark { animation: none; }
+
+/* Soft coloured blobs used behind the AutoTrack hero pictures. Still, and a gradient rather than a blur filter. */
+.orb {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.55;
+}
+.orb-a { width: 22rem; height: 22rem; top: 2%; left: -7rem; background: radial-gradient(closest-side, #8b5cf6, transparent); }
+.orb-b { width: 20rem; height: 20rem; bottom: 0; right: -6rem; background: radial-gradient(closest-side, #c026d3, transparent); }
+:root[data-theme="light"] .orb { opacity: 0.35; }
 .splash-title { font-size: clamp(3.25rem, 17vw, 5.5rem); line-height: 1; font-weight: 800; letter-spacing: -0.05em; }
 /* ------------------------------------------------------------------ brand */
 
-/* The word "Aturan" in the brand gradient, slowly shimmering. */
+/* The word "Aturan" in the brand gradient. Still: no shimmer. */
 .wordmark {
   background: var(--grad-text);
   background-size: 220% 100%;
@@ -223,13 +233,7 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
   font-family: var(--font-display);
   font-weight: 800;
   letter-spacing: -0.045em;
-  animation: shine 6s linear infinite;
 }
-@keyframes shine { to { background-position: -220% 0; } }
-
-/* The logo's coin (the full stop of "a.") bobs gently. */
-.logo-animated .logo-coin { transform-box: fill-box; transform-origin: center; animation: coin-bob 3.2s ease-in-out infinite; }
-@keyframes coin-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
 
 /* Primary buttons carry the brand gradient and a soft glow. */
 button.bg-accent, a.bg-accent {
@@ -244,35 +248,18 @@ button.bg-accent:disabled { box-shadow: none; }
 .lift { transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s; }
 .lift:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
 
-/* A soft sheen sweeps over the hero figure once when it appears. */
-.sheen { position: relative; overflow: hidden; }
-.sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.12) 50%, transparent 65%);
-  transform: translateX(-120%);
-  animation: sheen 1.4s var(--ease) 0.8s 1 forwards;
-  pointer-events: none;
-}
-@keyframes sheen { to { transform: translateX(120%); } }
-
-
 /* ------------------------------------------------------------------ AutoTrack onboarding */
 
 @keyframes at-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
-@keyframes at-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); } }
 @keyframes at-arrow { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-7px); } }
 @keyframes at-step-in { from { opacity: 0; transform: translateX(var(--dir, 24px)); } to { opacity: 1; transform: none; } }
 @keyframes at-confetti { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(var(--spin, 540deg)); opacity: 0; } }
-@keyframes at-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
 @keyframes at-bubble { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
 
 .at-float { animation: at-float var(--dur, 5s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
-.at-pulse { animation: at-pulse 1.6s ease-in-out infinite; }
+.at-pulse { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
 .at-arrow { animation: at-arrow 1s ease-in-out infinite; }
 .at-step { animation: at-step-in 0.4s var(--ease) both; }
-.at-ping { animation: at-ping 1.6s ease-out infinite; }
 .at-bubble { animation: at-bubble 5s ease-in-out infinite; }
 .at-confetti {
   position: fixed;
@@ -299,7 +286,7 @@ button.bg-accent:disabled { box-shadow: none; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .at-float, .at-pulse, .at-arrow, .at-ping, .at-bubble { animation: none; }
+  .at-float, .at-arrow, .at-bubble { animation: none; }
   .at-confetti { display: none; }
   .splash { animation-duration: 0.01ms !important; animation-delay: 5s !important; }
 }

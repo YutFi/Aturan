@@ -32,7 +32,6 @@ export type TutorialStep = {
 export const GUIDE_IMAGES = {
   key: { src: "/guide/key.png", width: 860, height: 273, alt: "A box in the Shortcut that says PASTE-KEY-HERE. Your key goes there." },
   bankApps: { src: "/guide/bank-apps.png", width: 860, height: 287, alt: "The Shortcut's notification trigger. The circled box lists your bank and wallet apps, for example MAE and TNG eWallet." },
-  filter: { src: "/guide/filter.png", width: 860, height: 187, alt: "A filter row that says Title contains payment, with Add Filter below it." },
   message: { src: "/guide/message.png", width: 860, height: 360, alt: "The Shortcut's last two steps. The circled word says message, which is what makes the friendly sentence appear." },
 } satisfies Record<string, GuideImage>;
 
@@ -63,14 +62,6 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
       why: "Your iPhone only watches the apps you tick here, so other apps and chats are never read.",
       showApps: true,
       image: GUIDE_IMAGES.bankApps,
-      mock: null,
-    },
-    {
-      title: "Only catch payments",
-      body: "Under the apps, tap Add Filter, choose Title, then contains, and type payment. Now offers and reminders from the same apps are skipped.",
-      why: "Banks and wallets also send adverts. The filter keeps them out of Aturan.",
-      image: GUIDE_IMAGES.filter,
-      optional: true,
       mock: null,
     },
     {
