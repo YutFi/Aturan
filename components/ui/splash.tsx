@@ -76,7 +76,6 @@ export function Splash() {
         </div>
         <div className="splash-greet text-lg font-medium" data-testid="splash-greeting">{greeting}</div>
         <div className="splash-tag -mt-3 text-sm text-muted">Your Money. Your Rules.</div>
-        <div className="splash-line" />
       </div>
     </div>
   );

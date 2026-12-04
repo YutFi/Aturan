@@ -248,28 +248,6 @@ dialog[open]::backdrop { animation: fade 0.3s ease; }
 }
 .splash-greet { animation: rise 0.7s var(--ease) 1s both; }
 .splash-tag { animation: rise 0.7s var(--ease) 1.15s both; }
-.splash-line {
-  height: 3px;
-  width: 5rem;
-  border-radius: 3px;
-  background: var(--border);
-  overflow: hidden;
-  animation: fade 0.4s ease 1.2s both;
-}
-.splash-line::after {
-  content: "";
-  display: block;
-  height: 100%;
-  width: 40%;
-  border-radius: 3px;
-  background: var(--grad);
-  animation: splash-slide 1s var(--ease) 1.2s infinite;
-}
-@keyframes splash-slide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(250%); }
-}
-
 /* ------------------------------------------------------------------ brand */
 
 /* The word "Aturan" in the brand gradient, slowly shimmering. */
@@ -361,7 +339,7 @@ button.bg-accent:disabled { box-shadow: none; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .splash-line::after, .orb, .splash-ring { animation: none; }
+  .orb, .splash-ring { animation: none; }
   .at-float, .at-pulse, .at-arrow, .at-ping, .at-bubble { animation: none; }
   .at-confetti { display: none; }
   .splash { animation-duration: 0.01ms !important; animation-delay: 5s !important; }
