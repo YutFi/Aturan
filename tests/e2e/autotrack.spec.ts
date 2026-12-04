@@ -52,6 +52,11 @@ test.describe("AutoTrack onboarding", () => {
 
     await expect(page.getByRole("heading", { name: "Follow these steps." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
+    // The step that asks which apps to capture from lists the apps picked on step 2.
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Choose the apps to capture from" })).toBeVisible();
+    await expect(page.getByText("Look for “MAE or M2U ID”")).toBeVisible();
     for (let i = 0; i < 12; i++) {
       const done = page.getByRole("button", { name: "I have done this" });
       if (await done.isVisible()) { await done.click(); break; }

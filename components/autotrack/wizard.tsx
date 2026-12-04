@@ -203,7 +203,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
           <>
             <div className="space-y-1.5">
               <h1 id="at-title" className="text-2xl font-bold tracking-tight">Which apps do you use?</h1>
-              <p className="text-muted">Tap every bank or wallet you pay with. You can change this later.</p>
+              <p className="text-muted">Tap every bank or wallet you pay with. Aturan only captures payment alerts from the apps you pick, and you will tick the same ones in the Shortcut soon.</p>
             </div>
             <ul className="grid grid-cols-2 gap-2.5">
               {BANKS.map((bank) => {
@@ -281,6 +281,20 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                         <h2 className="text-xl font-semibold">{current.title}</h2>
                         <p className="text-muted">{current.body}</p>
                         {current.why && <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm"><span className="font-semibold">Good to know: </span>{current.why}</p>}
+                        {current.showApps && (
+                          <div className="space-y-2 pt-1">
+                            <h3 className="text-sm font-semibold">Tick these in the list</h3>
+                            <ul className="space-y-1.5">
+                              {banks.map((id) => BANKS.find((b) => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)).map((b) => (
+                                <li key={b.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2">
+                                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ background: b.color, color: b.text }}>{b.short}</span>
+                                  <span className="min-w-0 text-sm"><b>{b.name}</b><span className="block text-muted">Look for “{b.appName}”</span></span>
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="text-xs text-muted">Not in the list? Tap + to add more apps. You can change this later in the Shortcut.</p>
+                          </div>
+                        )}
                       </div>
                     );
                     const panel = current.panel && <KeyPanel panel={current.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />;
