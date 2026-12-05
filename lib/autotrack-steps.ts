@@ -12,7 +12,19 @@ export type MockScreen = {
 };
 
 /** A real iPhone screenshot (cropped, with the important part circled). Files live in public/guide. */
-export type GuideImage = { src: string; width: number; height: number; alt: string };
+export type GuideImage = { src: string; width: number; height: number; alt: string; /** Short label shown under the picture. */ caption?: string };
+
+/** One numbered job inside a step that holds several jobs on one scrollable page. */
+export type TutorialPart = {
+  title: string;
+  body: string;
+  /** A short extra tip, shown in a quiet box. */
+  why?: string;
+  panel?: "add";
+  /** Lists the apps the person picked earlier, so they know which ones to tick. */
+  showApps?: boolean;
+  images?: GuideImage[];
+};
 
 export type TutorialStep = {
   title: string;
@@ -23,8 +35,8 @@ export type TutorialStep = {
   image?: GuideImage;
   /** A built-in panel instead of a picture: "codes" makes and copies the key, "add" opens the Shortcut. */
   panel?: "codes" | "add";
-  /** Lists the apps the person picked earlier, so they know which ones to tick. */
-  showApps?: boolean;
+  /** Several numbered jobs on one page, in order. Shown as numbered cards under the step's text. */
+  parts?: TutorialPart[];
   mock: MockScreen | null;
   optional?: boolean;
 };
@@ -32,6 +44,8 @@ export type TutorialStep = {
 export const GUIDE_IMAGES = {
   key: { src: "/guide/key.png", width: 860, height: 273, alt: "A box in the Shortcut that says PASTE-KEY-HERE. Your key goes there." },
   bankApps: { src: "/guide/bank-apps.png", width: 860, height: 287, alt: "The Shortcut's notification trigger. The circled box lists your bank and wallet apps, for example MAE and TNG eWallet." },
+  automationOff: { src: "/guide/automation-off.png", width: 860, height: 530, alt: "The Shortcut's notification trigger when it is off. The circled label says Automation is turned off and the circled Automation switch is grey." },
+  automationOn: { src: "/guide/automation-on.png", width: 860, height: 624, alt: "The same trigger when it is on. The circled Automation switch is green." },
   message: { src: "/guide/message.png", width: 860, height: 360, alt: "The Shortcut's last two steps. The circled word says message, which is what makes the friendly sentence appear." },
 } satisfies Record<string, GuideImage>;
 
@@ -43,27 +57,36 @@ const codesStep: TutorialStep = {
   mock: null,
 };
 
-const addShortcutStep: TutorialStep = {
-  title: "Add the Aturan Shortcut",
-  body: "Tap the button, then tap Add Shortcut. Your iPhone asks “Paste your Aturan key.” Press and hold the box, tap Paste, then tap Add Shortcut. Skipped it? Open the Shortcut and paste your key in the box that says PASTE-KEY-HERE, like in the picture.",
-  why: "This small Shortcut is what carries each payment message safely to your Aturan account.",
-  panel: "add",
-  image: GUIDE_IMAGES.key,
+const shortcutStep: TutorialStep = {
+  title: "Set up the Shortcut",
+  body: "Do these three things in order. Everything is on this one page, so scroll down as you go.",
+  parts: [
+    {
+      title: "Add the Shortcut and paste your key",
+      body: "Tap the button, then tap Add Shortcut. When your iPhone asks “Paste your Aturan key.”, press and hold the box, tap Paste, then tap Add Shortcut. Skipped it? Open the Shortcut and paste your key in the box that says PASTE-KEY-HERE.",
+      panel: "add",
+      images: [GUIDE_IMAGES.key],
+    },
+    {
+      title: "Pick your bank and wallet apps",
+      body: "In the Shortcuts app, tap ••• on the Aturan card to edit it. Find “When I receive a notification from”, tap the circled box, then tick every app you pay with. Only alerts from the apps you tick are sent to Aturan.",
+      showApps: true,
+      images: [GUIDE_IMAGES.bankApps],
+    },
+    {
+      title: "Switch the Automation on",
+      body: "Look at the same box. If it says “Automation is turned off” and the Automation switch is grey, tap the switch until it turns green. Then go back and open the Shortcut again to check it stayed green. Leave the other switches as they are, and keep Confirm Before Run off.",
+      why: "iPhone often switches it off after you choose the apps. While it is off, Aturan gets nothing.",
+      images: [{ ...GUIDE_IMAGES.automationOff, caption: "Off. Tap the switch." }, { ...GUIDE_IMAGES.automationOn, caption: "On. This is what you want." }],
+    },
+  ],
   mock: null,
 };
 
 export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
   "ios-notification": [
     codesStep,
-    addShortcutStep,
-    {
-      title: "Choose the apps to capture from",
-      body: "In the Shortcut, find “When I receive a notification from”. Tap the circled box, then tick every bank or wallet app you pay with. Only alerts from the apps you pick are sent to Aturan.",
-      why: "Your iPhone only watches the apps you tick here, so other apps and chats are never read.",
-      showApps: true,
-      image: GUIDE_IMAGES.bankApps,
-      mock: null,
-    },
+    shortcutStep,
     {
       title: "Check the friendly message",
       body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",

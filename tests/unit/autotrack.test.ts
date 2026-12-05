@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, parseStep, type SetupRow } from "@/lib/autotrack";
+import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, iosStepFromUrl, parseStep, resumeStep, type SetupRow } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
 
 const row = (over: Partial<SetupRow> = {}): SetupRow => ({
@@ -68,7 +68,7 @@ describe("cleanIds", () => {
 describe("tutorials", () => {
   it("have plain, complete steps for every method and never claim a trigger that does not exist", () => {
     for (const [method, steps] of Object.entries(TUTORIALS)) {
-      expect(steps.length).toBeGreaterThanOrEqual(4);
+      expect(steps.length).toBeGreaterThanOrEqual(3);
       for (const step of steps) {
         expect(step.title.length).toBeGreaterThan(3);
         expect(step.body.length).toBeGreaterThan(10);
@@ -97,5 +97,18 @@ describe("describeCapture, parseStep and iosChoiceFromStored", () => {
     expect(iosChoiceFromStored("27+")).toBe("27-plus");
     expect(iosChoiceFromStored("older")).toBe("26-or-older");
     expect(iosChoiceFromStored(null)).toBe("not-sure");
+  });
+});
+
+describe("iPhone guide step numbers", () => {
+  it("shifts old ?step= links past the removed apps page and keeps them in range", () => {
+    expect([1, 2, 3, 4, 5, 6].map(iosStepFromUrl)).toEqual([1, 2, 2, 3, 4, 4]);
+  });
+  it("resumes part way without landing on the finish page or on Shortcut steps with no iPhone chosen", () => {
+    expect(resumeStep(null)).toBe(1);
+    expect(resumeStep(row({ completed_at: "2026-12-03T00:00:00Z", current_step: 4 }))).toBe(2);
+    expect(resumeStep(row({ current_step: 5 }))).toBe(2);
+    expect(resumeStep(row({ current_step: 4, methods: ["ios-notification"] }))).toBe(3);
+    expect(resumeStep(row({ current_step: 2 }))).toBe(2);
   });
 });

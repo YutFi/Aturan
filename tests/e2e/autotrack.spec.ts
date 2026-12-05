@@ -28,17 +28,14 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page).toHaveURL(/\/dashboard/);
   });
 
-  test("walks through every step: pick apps, add the Shortcut with the key, and finish with no test", async ({ page }) => {
+  test("walks through every step: pick the iPhone, add the Shortcut with the key, and finish with no test", async ({ page }) => {
     await control("/__autotrack", { present: false });
     await page.goto("/autotrack");
     await page.getByRole("button", { name: "Get started" }).click();
 
-    await expect(page.getByRole("heading", { name: "Which apps do you use?" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-    await page.getByRole("button", { name: /Maybank/ }).click();
-    await expect(page.getByRole("button", { name: /Maybank/ })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Continue" }).click();
-
+    // There is no separate "Which apps do you use?" page: the apps are picked inside the Shortcut.
+    await expect(page.getByRole("heading", { name: "Which apps do you use?" })).toHaveCount(0);
+    await expect(page.getByText("Step 2 of 4")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Which iPhone do you have?" })).toBeVisible();
     // An older iPhone cannot use the notification trigger, and the page says so.
     await page.getByLabel("iOS 26 or older").check();
@@ -52,11 +49,11 @@ test.describe("AutoTrack onboarding", () => {
 
     await expect(page.getByRole("heading", { name: "Follow these steps." })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
-    // The step that asks which apps to capture from lists the apps picked on step 2.
+    // One page adds the Shortcut, shows how to pick the apps and says to switch the Automation on.
     await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Choose the apps to capture from" })).toBeVisible();
-    await expect(page.getByText("Look for “MAE or M2U ID”")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Set up the Shortcut" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Switch the Automation on" })).toBeVisible();
+    await expect(page.getByText("“MAE or M2U ID”")).toBeVisible();
     for (let i = 0; i < 12; i++) {
       const done = page.getByRole("button", { name: "I have done this" });
       if (await done.isVisible()) { await done.click(); break; }
@@ -68,7 +65,7 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page.getByRole("heading", { name: "You're all set!" })).toBeVisible();
     await page.getByRole("button", { name: "Continue to dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    expect((await state()).autotrack).toMatchObject({ banks: ["maybank"], methods: ["ios-notification"] });
+    expect((await state()).autotrack).toMatchObject({ methods: ["ios-notification"], completed_at: expect.any(String) });
   });
 });
 
