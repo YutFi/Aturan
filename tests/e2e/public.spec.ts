@@ -12,6 +12,33 @@ test.describe("signed out", () => {
     });
   }
 
+  test("the sign-in password can be peeked at and hidden again", async ({ page }) => {
+    await page.goto("/login");
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill("synthetic-pass-1");
+    await expect(password).toHaveAttribute("type", "password");
+    const eye = page.getByRole("button", { name: "Show password" });
+    const box = await eye.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await eye.click();
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(password).toHaveValue("synthetic-pass-1");
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
+  });
+
+  test("register has a separate eye on the password and the confirm field", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("tab", { name: "Register" }).click();
+    await expect(page.getByRole("button", { name: "Show password" })).toHaveCount(2);
+    const confirm = page.getByLabel("Confirm password");
+    await confirm.fill("synthetic-pass-1");
+    await page.getByRole("button", { name: "Show password" }).nth(1).click();
+    await expect(confirm).toHaveAttribute("type", "text");
+    await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
+  });
+
   test("sends security headers", async ({ request }) => {
     const res = await request.get("/login");
     const h = res.headers();
