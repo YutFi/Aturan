@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, CheckCircle2, CloudUpload, Smartphone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CloudUpload, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AndroidWizard } from "@/components/autotrack/android-wizard";
@@ -11,7 +11,7 @@ import { PhoneMock } from "@/components/autotrack/phone-mock";
 import { GuideShot } from "@/components/setup/guide-shot";
 import { KeyPanel } from "@/components/setup/key-panel";
 import {
-  BANKS, BANK_IDS, METHOD_IDS, WIZARD_STEPS, availableMethods, bankNames, cleanIds, iosChoiceFromStored,
+  BANKS, METHOD_IDS, WIZARD_STEPS, availableMethods, cleanIds, iosChoiceFromStored, iosStepFromUrl, resumeStep,
   type IosVersionChoice, type MethodId, type SetupRow,
 } from "@/lib/autotrack";
 import { TUTORIALS } from "@/lib/autotrack-steps";
@@ -24,9 +24,8 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
-  const [step, setStep] = useState(() => Math.min(startStep ?? (initial?.completed_at ? 2 : Math.max(initial?.current_step ?? 1, 1)), WIZARD_STEPS));
+  const [step, setStep] = useState(() => startStep !== null ? iosStepFromUrl(startStep) : resumeStep(initial));
   const [dir, setDir] = useState(1);
-  const [banks, setBanks] = useState<string[]>(() => cleanIds(initial?.banks, BANK_IDS));
   const [methods, setMethods] = useState<MethodId[]>(() => cleanIds(initial?.methods, METHOD_IDS) as MethodId[]);
   const [iosVersion, setIosVersion] = useState<IosVersionChoice>(iosChoiceFromStored(initial?.os_version));
   const [tutorialMethod, setTutorialMethod] = useState<MethodId | null>(null);
@@ -67,12 +66,6 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
     router.refresh();
   }
 
-  function toggleBank(id: string) {
-    const next = banks.includes(id) ? banks.filter((b) => b !== id) : [...banks, id];
-    setBanks(next);
-    void save({ banks: next });
-  }
-
   function chooseIos(v: IosVersionChoice) {
     setIosVersion(v);
     void save({ os_version: v === "27-plus" ? "27+" : v === "26-or-older" ? "older" : null, platform });
@@ -101,7 +94,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
     <div className="mx-auto w-full max-w-xl pb-10">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-muted" aria-live="polite">Step {step} of {WIZARD_STEPS}{step === 4 && tutorial.length > 0 ? ` · part ${Math.min(tutorialIndex, tutorial.length - 1) + 1} of ${tutorial.length}` : ""}</p>
+          <p className="text-xs font-medium text-muted" aria-live="polite">Step {step} of {WIZARD_STEPS}{step === 3 && tutorial.length > 0 ? ` · part ${Math.min(tutorialIndex, tutorial.length - 1) + 1} of ${tutorial.length}` : ""}</p>
           <div role="progressbar" aria-valuemin={1} aria-valuemax={WIZARD_STEPS} aria-valuenow={step} aria-label="Setup progress" className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(step / WIZARD_STEPS) * 100}%`, background: "var(--grad)" }} />
           </div>
@@ -133,35 +126,6 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
         {step === 2 && (
           <>
             <div className="space-y-1.5">
-              <h1 id="at-title" className="text-2xl font-bold tracking-tight">Which apps do you use?</h1>
-              <p className="text-muted">Tap every bank or wallet you pay with. Aturan only captures payment alerts from the apps you pick, and you will tick the same ones in the Shortcut soon.</p>
-            </div>
-            <ul className="grid grid-cols-2 gap-2.5">
-              {BANKS.map((bank) => {
-                const on = banks.includes(bank.id);
-                return (
-                  <li key={bank.id}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleBank(bank.id)}
-                      className={`press relative flex min-h-16 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left ${on ? "border-accent bg-accent/10" : "border-border bg-surface-2 hover:border-accent/60"}`}
-                    >
-                      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl text-xs font-bold" style={{ background: bank.color, color: bank.text }}>{bank.short}</span>
-                      <span className="min-w-0 text-sm font-medium leading-tight">{bank.name}</span>
-                      {on && <span aria-hidden="true" className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-accent text-accent-ink"><Check size={12} /></span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <Nav onBack={() => go(1)} onNext={() => go(3)} disabled={banks.length === 0} />
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <div className="space-y-1.5">
               <h1 id="at-title" className="text-2xl font-bold tracking-tight">Which iPhone do you have?</h1>
               <p className="text-muted">Aturan reads the payment alert your bank or wallet app shows. This needs iOS 27 or later.</p>
             </div>
@@ -183,11 +147,11 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
             {chosen.length === 0 && (
               <button type="button" onClick={skip} className={secondary}>Skip for now</button>
             )}
-            <Nav onBack={() => go(2)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); setMethods(chosen); void save({ methods: chosen }); go(4); }} disabled={chosen.length === 0} />
+            <Nav onBack={() => go(1)} onNext={() => { setTutorialIndex(0); setTutorialMethod(chosen[0] ?? null); setMethods(chosen); void save({ methods: chosen }); go(3); }} disabled={chosen.length === 0} />
           </>
         )}
 
-        {step === 4 && activeMethod && tutorial.length > 0 && (
+        {step === 3 && activeMethod && tutorial.length > 0 && (
           <>
             <div className="space-y-1.5">
               <h1 id="at-title" className="text-2xl font-bold tracking-tight">Follow these steps.</h1>
@@ -212,24 +176,42 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                         <h2 className="text-xl font-semibold">{current.title}</h2>
                         <p className="text-muted">{current.body}</p>
                         {current.why && <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm"><span className="font-semibold">Good to know: </span>{current.why}</p>}
-                        {current.showApps && (
-                          <div className="space-y-2 pt-1">
-                            <h3 className="text-sm font-semibold">Tick these in the list</h3>
-                            <ul className="space-y-1.5">
-                              {banks.map((id) => BANKS.find((b) => b.id === id)).filter((b): b is NonNullable<typeof b> => Boolean(b)).map((b) => (
-                                <li key={b.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2">
-                                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ background: b.color, color: b.text }}>{b.short}</span>
-                                  <span className="min-w-0 text-sm"><b>{b.name}</b><span className="block text-muted">Look for “{b.appName}”</span></span>
-                                </li>
-                              ))}
-                            </ul>
-                            <p className="text-xs text-muted">Not in the list? Tap + to add more apps. You can change this later in the Shortcut.</p>
-                          </div>
+                        {current.parts && (
+                          <ol className="space-y-4 pt-3">
+                            {current.parts.map((part, n) => (
+                              <li key={part.title} className="space-y-3 rounded-2xl border border-border bg-surface-2/60 p-4">
+                                <div className="flex items-start gap-3">
+                                  <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink">{n + 1}</span>
+                                  <div className="min-w-0 space-y-1.5">
+                                    <h3 className="text-lg font-semibold leading-snug">{part.title}</h3>
+                                    <p className="text-muted">{part.body}</p>
+                                  </div>
+                                </div>
+                                {part.panel && <KeyPanel panel={part.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />}
+                                {part.images?.map((img) => <GuideShot key={img.src} image={img} />)}
+                                {part.showApps && (
+                                  <div className="space-y-2">
+                                    <h4 className="text-sm font-semibold">Common names to look for</h4>
+                                    <ul className="space-y-1.5">
+                                      {BANKS.filter((b) => b.id !== "other").map((b) => (
+                                        <li key={b.id} className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2">
+                                          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ background: b.color, color: b.text }}>{b.short}</span>
+                                          <span className="min-w-0 text-sm"><b>{b.name}</b><span className="block text-muted">“{b.appName}”</span></span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                    <p className="text-xs text-muted">Not in the list? Tap + to add more apps. You can change this later in the Shortcut.</p>
+                                  </div>
+                                )}
+                                {part.why && <p className="rounded-xl bg-surface px-3.5 py-2.5 text-sm"><span className="font-semibold">Good to know: </span>{part.why}</p>}
+                              </li>
+                            ))}
+                          </ol>
                         )}
                       </div>
                     );
                     const panel = current.panel && <KeyPanel panel={current.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />;
-                    const picture = current.image ? <GuideShot image={current.image} /> : current.panel ? null : current.mock ? <PhoneMock screen={current.mock} /> : <div aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-3xl bg-accent/10 text-accent-strong"><Smartphone size={40} /></div>;
+                    const picture = current.parts ? null : current.image ? <GuideShot image={current.image} /> : current.panel ? null : current.mock ? <PhoneMock screen={current.mock} /> : <div aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-3xl bg-accent/10 text-accent-strong"><Smartphone size={40} /></div>;
                     // Buttons come after the words that explain them. Pictures come first, then the words about the picture.
                     return current.panel ? <>{text}{panel}{picture}</> : <>{picture}{text}</>;
                   })()}
@@ -237,8 +219,8 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                     {tutorial.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === tutorialIndex ? "w-6 bg-accent" : "w-1.5 bg-border"}`} />)}
                   </div>
                   <Nav
-                    onBack={() => (tutorialIndex === 0 ? go(3) : setTutorialIndex(tutorialIndex - 1))}
-                    onNext={() => (tutorialIndex >= tutorial.length - 1 ? go(5) : setTutorialIndex(tutorialIndex + 1))}
+                    onBack={() => (tutorialIndex === 0 ? go(2) : setTutorialIndex(tutorialIndex - 1))}
+                    onNext={() => (tutorialIndex >= tutorial.length - 1 ? go(4) : setTutorialIndex(tutorialIndex + 1))}
                     nextLabel={tutorialIndex >= tutorial.length - 1 ? "I have done this" : "Continue"}
                   />
                 </div>
@@ -248,7 +230,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
           </>
         )}
 
-        {step === 5 && (
+        {step === 4 && (
           <>
             <Confetti />
             <div className="space-y-3 text-center">
@@ -256,10 +238,9 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                 <CheckCircle2 size={44} aria-hidden="true" />
               </span>
               <h1 id="at-title" className="text-3xl font-bold tracking-tight">You&apos;re all set!</h1>
-              <p className="text-muted">Your apps are picked and your key is in the Shortcut. When one of them shows a payment alert, Aturan will note it down for you.</p>
+              <p className="text-muted">Your key is in the Shortcut and the Automation is on. When one of your bank or wallet apps shows a payment alert, Aturan will note it down for you.</p>
             </div>
             <dl className="space-y-2.5 rounded-2xl border border-border bg-surface-2 p-4 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-muted">Apps</dt><dd className="text-right font-medium">{bankNames(banks).join(", ") || "None picked"}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Capture</dt><dd className="text-right font-medium">{chosen.map((m) => options.find((o) => o.method.id === m)?.method.name).join(", ") || "Add by hand"}</dd></div>
             </dl>
             <div className="rounded-2xl border border-border bg-surface-2 p-4">

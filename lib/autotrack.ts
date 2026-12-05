@@ -132,8 +132,8 @@ export function computeStatus(row: SetupRow | null): SetupStatus {
   return "not_configured";
 }
 
-/** The iPhone guide: welcome, apps, iPhone, Shortcut steps, done. */
-export const WIZARD_STEPS = 5;
+/** The iPhone guide: welcome, iPhone, Shortcut steps, done. */
+export const WIZARD_STEPS = 4;
 /** The Android guide has its own extra check that the app is tracking. */
 export const ANDROID_WIZARD_STEPS = 6;
 
@@ -172,4 +172,24 @@ export function cleanIds(values: unknown, allowed: Set<string>, max = 20): strin
 
 export function bankNames(ids: string[]): string[] {
   return ids.map((id) => BANKS.find((b) => b.id === id)?.name).filter((n): n is string => Boolean(n));
+}
+
+/**
+ * Links such as /autotrack?step=4 were written when the iPhone guide had a separate "Which apps do you use?" page
+ * (step 2) and the Shortcut steps were step 4. Android still counts that way, so the iPhone guide shifts any
+ * number past 2 down by one and stays inside its own length.
+ */
+export function iosStepFromUrl(step: number): number {
+  return Math.min(Math.max(step > 2 ? step - 1 : step, 1), WIZARD_STEPS);
+}
+
+/**
+ * Where an iPhone person starts when no ?step= is given. Someone who finished goes to the first editable page.
+ * Someone part way never lands on the finish page, and never on the Shortcut steps before saying which iPhone they have.
+ */
+export function resumeStep(row: Pick<SetupRow, "current_step" | "completed_at" | "methods"> | null | undefined): number {
+  if (!row) return 1;
+  if (row.completed_at) return 2;
+  const step = Math.min(Math.max(row.current_step, 1), WIZARD_STEPS - 1);
+  return step === 3 && row.methods.length === 0 ? 2 : step;
 }

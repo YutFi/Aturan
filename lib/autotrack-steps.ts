@@ -12,7 +12,19 @@ export type MockScreen = {
 };
 
 /** A real iPhone screenshot (cropped, with the important part circled). Files live in public/guide. */
-export type GuideImage = { src: string; width: number; height: number; alt: string };
+export type GuideImage = { src: string; width: number; height: number; alt: string; /** Short label shown under the picture. */ caption?: string };
+
+/** One numbered job inside a step that holds several jobs on one scrollable page. */
+export type TutorialPart = {
+  title: string;
+  body: string;
+  /** A short extra tip, shown in a quiet box. */
+  why?: string;
+  panel?: "add";
+  /** Lists the apps the person picked earlier, so they know which ones to tick. */
+  showApps?: boolean;
+  images?: GuideImage[];
+};
 
 export type TutorialStep = {
   title: string;
@@ -23,8 +35,8 @@ export type TutorialStep = {
   image?: GuideImage;
   /** A built-in panel instead of a picture: "codes" makes and copies the key, "add" opens the Shortcut. */
   panel?: "codes" | "add";
-  /** Lists the apps the person picked earlier, so they know which ones to tick. */
-  showApps?: boolean;
+  /** Several numbered jobs on one page, in order. Shown as numbered cards under the step's text. */
+  parts?: TutorialPart[];
   mock: MockScreen | null;
   optional?: boolean;
 };
@@ -45,41 +57,36 @@ const codesStep: TutorialStep = {
   mock: null,
 };
 
-const addShortcutStep: TutorialStep = {
-  title: "Add the Aturan Shortcut",
-  body: "Tap the button, then tap Add Shortcut. Your iPhone asks “Paste your Aturan key.” Press and hold the box, tap Paste, then tap Add Shortcut. Skipped it? Open the Shortcut and paste your key in the box that says PASTE-KEY-HERE, like in the picture.",
-  why: "This small Shortcut is what carries each payment message safely to your Aturan account.",
-  panel: "add",
-  image: GUIDE_IMAGES.key,
+const shortcutStep: TutorialStep = {
+  title: "Set up the Shortcut",
+  body: "Do these three things in order. Everything is on this one page, so scroll down as you go.",
+  parts: [
+    {
+      title: "Add the Shortcut and paste your key",
+      body: "Tap the button, then tap Add Shortcut. When your iPhone asks “Paste your Aturan key.”, press and hold the box, tap Paste, then tap Add Shortcut. Skipped it? Open the Shortcut and paste your key in the box that says PASTE-KEY-HERE.",
+      panel: "add",
+      images: [GUIDE_IMAGES.key],
+    },
+    {
+      title: "Pick your bank and wallet apps",
+      body: "In the Shortcuts app, tap ••• on the Aturan card to edit it. Find “When I receive a notification from”, tap the circled box, then tick every app you pay with. Only alerts from the apps you tick are sent to Aturan.",
+      showApps: true,
+      images: [GUIDE_IMAGES.bankApps],
+    },
+    {
+      title: "Switch the Automation on",
+      body: "Look at the same box. If it says “Automation is turned off” and the Automation switch is grey, tap the switch until it turns green. Then go back and open the Shortcut again to check it stayed green. Leave the other switches as they are, and keep Confirm Before Run off.",
+      why: "iPhone often switches it off after you choose the apps. While it is off, Aturan gets nothing.",
+      images: [{ ...GUIDE_IMAGES.automationOff, caption: "Off. Tap the switch." }, { ...GUIDE_IMAGES.automationOn, caption: "On. This is what you want." }],
+    },
+  ],
   mock: null,
 };
 
 export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
   "ios-notification": [
     codesStep,
-    addShortcutStep,
-    {
-      title: "Choose the apps to capture from",
-      body: "In the Shortcut, find “When I receive a notification from”. Tap the circled box, then tick every bank or wallet app you pay with. Only alerts from the apps you pick are sent to Aturan.",
-      why: "Your iPhone only watches the apps you tick here, so other apps and chats are never read.",
-      showApps: true,
-      image: GUIDE_IMAGES.bankApps,
-      mock: null,
-    },
-    {
-      title: "Turn the automation on",
-      body: "Look at the same box. If you see “Automation is turned off” at the top and the Automation switch is grey, as in the picture, your iPhone is not watching yet. Tap the Automation switch once.",
-      why: "iPhone often turns it off by itself after you choose the apps. While it is off, Aturan receives nothing.",
-      image: GUIDE_IMAGES.automationOff,
-      mock: null,
-    },
-    {
-      title: "Check that it stayed on",
-      body: "The Automation switch should now be green, like in the picture. Tap the back arrow at the top left to leave the Shortcut, then open it again. If the switch is grey again, tap it until it stays green. Leave the other switches as they are, and keep Confirm Before Run off so payments are sent without asking.",
-      why: "Skip this and nothing is captured, even when the rest of the Shortcut is perfect.",
-      image: GUIDE_IMAGES.automationOn,
-      mock: null,
-    },
+    shortcutStep,
     {
       title: "Check the friendly message",
       body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",

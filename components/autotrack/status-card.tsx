@@ -40,8 +40,8 @@ export function AutoTrackCard({ row, stats, timeZone }: { row: SetupRow | null; 
       {status === "not_configured" || status === "in_progress" ? (
         <p className="mt-2 text-sm text-muted">Let Aturan read your payment messages for you. Setup takes a few minutes and you can stop any time.</p>
       ) : (
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-          <div><dt className="text-muted">Apps</dt><dd className="font-medium">{banks.join(", ") || "None picked"}</dd></div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+          {banks.length > 0 && <div><dt className="text-muted">Apps</dt><dd className="font-medium">{banks.join(", ")}</dd></div>}
           <div><dt className="text-muted">Capture</dt><dd className="font-medium">{methods.join(", ") || "Add by hand"}</dd></div>
           <div><dt className="text-muted">Last captured</dt><dd className="font-medium">{last ?? "Nothing yet"}</dd></div>
           <div><dt className="text-muted">Captured automatically</dt><dd className="font-medium">{stats ? stats.count : "—"}</dd></div>
