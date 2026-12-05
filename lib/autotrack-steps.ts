@@ -32,6 +32,8 @@ export type TutorialStep = {
 export const GUIDE_IMAGES = {
   key: { src: "/guide/key.png", width: 860, height: 273, alt: "A box in the Shortcut that says PASTE-KEY-HERE. Your key goes there." },
   bankApps: { src: "/guide/bank-apps.png", width: 860, height: 287, alt: "The Shortcut's notification trigger. The circled box lists your bank and wallet apps, for example MAE and TNG eWallet." },
+  automationOff: { src: "/guide/automation-off.png", width: 860, height: 530, alt: "The Shortcut's notification trigger when it is off. The circled label says Automation is turned off and the circled Automation switch is grey." },
+  automationOn: { src: "/guide/automation-on.png", width: 860, height: 624, alt: "The same trigger when it is on. The circled Automation switch is green." },
   message: { src: "/guide/message.png", width: 860, height: 360, alt: "The Shortcut's last two steps. The circled word says message, which is what makes the friendly sentence appear." },
 } satisfies Record<string, GuideImage>;
 
@@ -62,6 +64,20 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
       why: "Your iPhone only watches the apps you tick here, so other apps and chats are never read.",
       showApps: true,
       image: GUIDE_IMAGES.bankApps,
+      mock: null,
+    },
+    {
+      title: "Turn the automation on",
+      body: "Look at the same box. If you see “Automation is turned off” at the top and the Automation switch is grey, as in the picture, your iPhone is not watching yet. Tap the Automation switch once.",
+      why: "iPhone often turns it off by itself after you choose the apps. While it is off, Aturan receives nothing.",
+      image: GUIDE_IMAGES.automationOff,
+      mock: null,
+    },
+    {
+      title: "Check that it stayed on",
+      body: "The Automation switch should now be green, like in the picture. Tap the back arrow at the top left to leave the Shortcut, then open it again. If the switch is grey again, tap it until it stays green. Leave the other switches as they are, and keep Confirm Before Run off so payments are sent without asking.",
+      why: "Skip this and nothing is captured, even when the rest of the Shortcut is perfect.",
+      image: GUIDE_IMAGES.automationOn,
       mock: null,
     },
     {
