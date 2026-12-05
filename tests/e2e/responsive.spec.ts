@@ -51,6 +51,8 @@ async function audit(page: Page) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        // The show/hide eye sits inside its password field on purpose.
+        if (a.el.parentElement === b.el.parentElement && (a.el.hasAttribute("data-password-toggle") || b.el.hasAttribute("data-password-toggle"))) continue;
         const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         // Skip the floating bottom bar: it is meant to sit above the page, and is checked separately.
