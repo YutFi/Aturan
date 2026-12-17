@@ -6,10 +6,11 @@ import { useCallback, useEffect, useState } from "react";
 import { AndroidWizard } from "@/components/autotrack/android-wizard";
 import { usePlatform } from "@/components/autotrack/use-platform";
 import { Confetti } from "@/components/autotrack/confetti";
+import { FirstPaymentCheck } from "@/components/autotrack/first-payment-check";
 import { Hero } from "@/components/autotrack/hero";
 import { PhoneMock } from "@/components/autotrack/phone-mock";
 import { GuideShot } from "@/components/setup/guide-shot";
-import { KeyPanel } from "@/components/setup/key-panel";
+import { AddShortcutPanel, ConnectPanel } from "@/components/setup/key-panel";
 import {
   BANKS, METHOD_IDS, WIZARD_STEPS, availableMethods, cleanIds, iosChoiceFromStored, iosStepFromUrl, resumeStep,
   type IosVersionChoice, type MethodId, type SetupRow,
@@ -187,7 +188,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                                     <p className="text-muted">{part.body}</p>
                                   </div>
                                 </div>
-                                {part.panel && <KeyPanel panel={part.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />}
+                                {part.panel === "connect" ? <ConnectPanel hasSecret={hasSecret} /> : part.panel === "add" && <AddShortcutPanel shortcutUrl={shortcutUrl} />}
                                 {part.images?.map((img) => <GuideShot key={img.src} image={img} />)}
                                 {part.showApps && (
                                   <div className="space-y-2">
@@ -210,7 +211,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                         )}
                       </div>
                     );
-                    const panel = current.panel && <KeyPanel panel={current.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />;
+                    const panel = current.panel === "connect" ? <ConnectPanel hasSecret={hasSecret} /> : current.panel === "add" ? <AddShortcutPanel shortcutUrl={shortcutUrl} /> : null;
                     const picture = current.parts ? null : current.image ? <GuideShot image={current.image} /> : current.panel ? null : current.mock ? <PhoneMock screen={current.mock} /> : <div aria-hidden="true" className="mx-auto grid size-24 place-items-center rounded-3xl bg-accent/10 text-accent-strong"><Smartphone size={40} /></div>;
                     // Buttons come after the words that explain them. Pictures come first, then the words about the picture.
                     return current.panel ? <>{text}{panel}{picture}</> : <>{picture}{text}</>;
@@ -243,6 +244,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
             <dl className="space-y-2.5 rounded-2xl border border-border bg-surface-2 p-4 text-sm">
               <div className="flex justify-between gap-3"><dt className="text-muted">Capture</dt><dd className="text-right font-medium">{chosen.map((m) => options.find((o) => o.method.id === m)?.method.name).join(", ") || "Add by hand"}</dd></div>
             </dl>
+            {chosen.length > 0 && <FirstPaymentCheck />}
             <div className="rounded-2xl border border-border bg-surface-2 p-4">
               <p className="flex items-center gap-2 font-semibold"><CloudUpload size={18} aria-hidden="true" className="text-accent-strong" /> Optional: keep a safe copy in Google Drive</p>
               <p className="mt-1 text-sm text-muted">Aturan can save every month in your own Google Drive. You can do this now or any time later in Settings.</p>

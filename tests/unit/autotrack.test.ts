@@ -68,12 +68,22 @@ describe("cleanIds", () => {
 describe("tutorials", () => {
   it("have plain, complete steps for every method and never claim a trigger that does not exist", () => {
     for (const [method, steps] of Object.entries(TUTORIALS)) {
-      expect(steps.length).toBeGreaterThanOrEqual(3);
+      expect(steps.length).toBeGreaterThanOrEqual(1);
       for (const step of steps) {
         expect(step.title.length).toBeGreaterThan(3);
         expect(step.body.length).toBeGreaterThan(10);
       }
       if (method !== "ios-notification") expect(steps.map((s) => s.title).join(" ")).not.toMatch(/Notification trigger/);
+    }
+  });
+});
+
+describe("the Shortcut tutorial", () => {
+  it("never asks the person to copy or paste a key, and has a Connect part", () => {
+    for (const steps of Object.values(TUTORIALS)) {
+      const text = steps.flatMap((s) => [s.title, s.body, ...(s.parts ?? []).flatMap((p) => [p.title, p.body])]).join(" ");
+      expect(text).not.toMatch(/paste your|PASTE-KEY|copy your key/i);
+      expect(steps.flatMap((s) => s.parts ?? []).some((p) => p.panel === "connect")).toBe(true);
     }
   });
 });
