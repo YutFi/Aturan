@@ -18,7 +18,8 @@ export default function AutoTrackPage({ searchParams }: PageProps<"/autotrack">)
 
 async function Wizard({ searchParams }: { searchParams: PageProps<"/autotrack">["searchParams"] }) {
   const user = await requireUser();
-  const { step } = await searchParams;
+  const params = await searchParams;
+  const { step } = params;
   const supabase = await createClient();
   const [{ data }, secret] = await Promise.all([
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
