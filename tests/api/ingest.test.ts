@@ -90,7 +90,7 @@ describe("POST /api/ingest", () => {
     expect(res.status).toBe(201);
     expect(json.status).toBe("success");
     // The Shortcut shows this sentence as it is, so it must read like a person wrote it.
-    expect(json.message).toBe("Successfully entered RM 25.90 from McDonald's into Aturan!");
+    expect(json.message).toBe("Successfully entered RM25.90 from McDonald's into Aturan!");
     expect(json.expense).toMatchObject({ amount: "25.90", currency: "MYR", merchant: "McDonald's", category: "Food & Drink", payment_method: "Card" });
     expect(fake.expenses).toHaveLength(1);
     expect(fake.expenses[0].user_id).toBe(USER);

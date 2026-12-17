@@ -89,8 +89,8 @@ export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
     shortcutStep,
     {
       title: "Check the friendly message",
-      body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",
-      why: "Only needed if your Shortcut shows a short code word such as “success”. The newest Shortcut already does this.",
+      body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. In Show notification, keep only that one value. If “Contents of URL” sits next to it, tap it and delete it, or you will see code under your sentence. Then every saved payment shows “Successfully entered RM12.50 from Shop into Aturan!”.",
+      why: "Only needed if your Shortcut shows a short code word such as “success”, or extra code after the sentence. The newest Shortcut already does this.",
       image: GUIDE_IMAGES.message,
       optional: true,
       mock: null,

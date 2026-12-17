@@ -10,10 +10,10 @@ type Saved = {
   toAccount: string | null;
 };
 
-/** Money the way people say it: "RM 12.50". Other currencies keep their usual symbol. */
+/** Money the way people write it on a phone: "RM12.50". Other currencies keep their usual symbol. */
 function say(amount: string, currency: string): string {
   const cents = toCents(amount);
-  return currency === "MYR" ? `RM ${centsToDecimalString(cents)}` : formatMoney(cents, currency).replace(/\s+/g, " ");
+  return currency === "MYR" ? `RM${centsToDecimalString(cents)}` : formatMoney(cents, currency).replace(/\s+/g, " ");
 }
 
 /**

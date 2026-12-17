@@ -65,7 +65,7 @@ export function ShortcutGuide() {
         <ol className="mt-3 list-decimal space-y-2 pl-5">
           <li>Create a shortcut named <strong>Aturan Send</strong> with <strong>Get Contents of URL</strong>: your address, Method <strong>POST</strong>, header <code className={code}>Content-Type: application/json</code>, body type <strong>JSON</strong>.</li>
           <li>JSON fields: <code className={code}>webhook_secret</code> (your private key), <code className={code}>raw_text</code> (<em>Shortcut Input</em>), <code className={code}>source</code> (for example “Maybank Notification”).</li>
-          <li>Add <strong>Get Dictionary Value</strong> for <code className={code}>message</code> (a friendly sentence like “Successfully entered RM 12.50 from Shop into Aturan!”), then <strong>Show Notification</strong> with it.</li>
+          <li>Add <strong>Get Dictionary Value</strong> for <code className={code}>message</code> (a friendly sentence like “Successfully entered RM12.50 from Shop into Aturan!”), then <strong>Show Notification</strong> with only that value. Do not add <strong>Contents of URL</strong> to the notification text, or the raw reply shows up under your sentence.</li>
         </ol>
       </details>
     </div>
