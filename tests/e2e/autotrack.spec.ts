@@ -28,7 +28,7 @@ test.describe("AutoTrack onboarding", () => {
     await expect(page).toHaveURL(/\/dashboard/);
   });
 
-  test("walks through every step: pick the iPhone, add the Shortcut with the key, and finish with no test", async ({ page }) => {
+  test("walks through every step: pick the iPhone, add and connect the Shortcut, and finish with no test", async ({ page }) => {
     await control("/__autotrack", { present: false });
     await page.goto("/autotrack");
     await page.getByRole("button", { name: "Get started" }).click();
@@ -48,10 +48,9 @@ test.describe("AutoTrack onboarding", () => {
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByRole("heading", { name: "Follow these steps." })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
-    // One page adds the Shortcut, shows how to pick the apps and says to switch the Automation on.
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    // One page adds the Shortcut, connects it, shows how to pick the apps and says to switch the Automation on.
     await expect(page.getByRole("heading", { name: "Set up the Shortcut" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Connect it to your Aturan account" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Switch the Automation on" })).toBeVisible();
     await expect(page.getByText("“MAE or M2U ID”")).toBeVisible();
     for (let i = 0; i < 12; i++) {
@@ -72,7 +71,7 @@ test.describe("AutoTrack onboarding", () => {
 test.describe("AutoTrack connect (no pasting)", () => {
   test("makes the key, then offers a link that opens the Shortcut with it", async ({ page }) => {
     await control("/__autotrack", { present: false });
-    await page.goto("/autotrack?connect=1&shortcut=https://www.icloud.com/shortcuts/bbbbbbbbbbbbbbbb");
+    await page.goto("/autotrack");
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByLabel("iOS 27 or later").check();
     await page.getByRole("button", { name: "Continue" }).click();
@@ -81,7 +80,7 @@ test.describe("AutoTrack connect (no pasting)", () => {
     await expect(page.getByRole("heading", { name: "Make your key" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Set up the Shortcut" })).toBeVisible();
     await expect(page.getByText(/paste/i)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Add Shortcut to my iPhone" })).toHaveAttribute("href", "https://www.icloud.com/shortcuts/bbbbbbbbbbbbbbbb");
+    await expect(page.getByRole("link", { name: "Add Shortcut to my iPhone" })).toHaveAttribute("href", /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]+$/);
     await expect(page.getByRole("link", { name: "Connect my Shortcut" })).toHaveCount(0);
 
     await page.getByRole("button", { name: /Make (my|a new) key/ }).click();
@@ -98,15 +97,6 @@ test.describe("AutoTrack connect (no pasting)", () => {
     expect(q.get("text")).toMatch(/^aturan-key:.+/);
     // The key itself is never printed on the page.
     await expect(page.getByText(q.get("text")!.slice("aturan-key:".length))).toHaveCount(0);
-  });
-
-  test("without the switch, the page keeps the old paste steps", async ({ page }) => {
-    await control("/__autotrack", { present: false });
-    await page.goto("/autotrack");
-    await page.getByRole("button", { name: "Get started" }).click();
-    await page.getByLabel("iOS 27 or later").check();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
   });
 });
 

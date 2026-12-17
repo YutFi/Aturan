@@ -1,12 +1,13 @@
 /**
- * The iCloud share link of the Aturan Shortcut template. It contains no secret: it asks each person
- * "Paste your Aturan key." (an Import Question) and puts the answer in a Text step that feeds webhook_secret. It has the notification trigger for MAE, TNG
- * eWallet and Setel, and shows the friendly `message` from the API. Never replace it with a link
+ * The iCloud share link of the Aturan Shortcut template. It contains no secret and asks nothing on import.
+ * The setup page's Connect button hands it the key (see lib/shortcut-connect.ts), and it saves the key in a file
+ * to use as webhook_secret. It has the notification trigger for MAE, TNG eWallet and Setel, and shows the
+ * friendly `message` from the API. Never replace it with a link
  * from a Shortcut that has a real key typed into it, because a shared Shortcut carries that key.
  * NEXT_PUBLIC_SHORTCUT_URL can override it. Only real iCloud Shortcuts links are accepted, so a typo
  * or a bad value can never turn the "Add Shortcut" button into a link to somewhere else.
  */
-export const DEFAULT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/353a4e4ad01543afaf95f8163e731cdc";
+export const DEFAULT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/88489fee0527425baaf99faffc27b4f4";
 
 export function parseShortcutUrl(value: string | undefined | null): string | null {
   if (!value) return null;

@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { AutoTrackWizard } from "@/components/autotrack/wizard";
 import { requireUser } from "@/lib/auth";
 import { parseStep, type SetupRow } from "@/lib/autotrack";
-import { getConnectMode } from "@/lib/shortcut-connect";
 import { getShortcutUrl } from "@/lib/shortcut-link";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,6 +28,5 @@ async function Wizard({ searchParams }: { searchParams: PageProps<"/autotrack">[
   const hasSecret = Boolean((Array.isArray(secret.data) ? secret.data[0] : null)?.has_secret);
   // ?step= only jumps for someone who already has a setup, so first-timers always start at the welcome screen.
   const startStep = data ? parseStep(step) : null;
-  const mode = getConnectMode(params, { shortcutUrl: getShortcutUrl() });
-  return <AutoTrackWizard userId={user.id} initial={(data as SetupRow | null) ?? null} startStep={startStep} hasSecret={hasSecret} shortcutUrl={mode.shortcutUrl} connect={mode.connect} />;
+  return <AutoTrackWizard userId={user.id} initial={(data as SetupRow | null) ?? null} startStep={startStep} hasSecret={hasSecret} shortcutUrl={getShortcutUrl()} />;
 }

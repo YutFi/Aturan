@@ -74,7 +74,7 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
           {confirmRotate ? (
             <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3">
-              <p className="text-sm">Your old key will stop working straight away, so you will need to paste the new one into the Shortcut. Continue?</p>
+              <p className="text-sm">Your old key will stop working straight away, so you will need to tap Connect again in Setup. Continue?</p>
               <div className="grid grid-cols-2 gap-3">
                 <button type="button" onClick={() => setConfirmRotate(false)} disabled={busy} className="press h-12 rounded-xl border border-border font-medium">Cancel</button>
                 <button type="button" onClick={generate} disabled={busy} className="press h-12 rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-60">{busy ? "Working…" : "Make a new key"}</button>
