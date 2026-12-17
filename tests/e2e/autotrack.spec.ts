@@ -69,6 +69,47 @@ test.describe("AutoTrack onboarding", () => {
   });
 });
 
+test.describe("AutoTrack connect (no pasting)", () => {
+  test("makes the key, then offers a link that opens the Shortcut with it", async ({ page }) => {
+    await control("/__autotrack", { present: false });
+    await page.goto("/autotrack?connect=1&shortcut=https://www.icloud.com/shortcuts/bbbbbbbbbbbbbbbb");
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByLabel("iOS 27 or later").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // No "Make your key" page and no pasting: one page with the new Shortcut link and a Connect part.
+    await expect(page.getByRole("heading", { name: "Make your key" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Set up the Shortcut" })).toBeVisible();
+    await expect(page.getByText(/paste/i)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Add Shortcut to my iPhone" })).toHaveAttribute("href", "https://www.icloud.com/shortcuts/bbbbbbbbbbbbbbbb");
+    await expect(page.getByRole("link", { name: "Connect my Shortcut" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Make (my|a new) key/ }).click();
+    // Someone who already has a key is asked first, because the old key stops working.
+    const sure = page.getByText("This makes a new one, and the old one stops working straight away.");
+    if (await sure.isVisible()) await page.getByRole("button", { name: "Make a new key" }).click();
+    const link = page.getByRole("link", { name: "Connect my Shortcut" });
+    await expect(link).toBeVisible();
+    const href = (await link.getAttribute("href")) ?? "";
+    expect(href.startsWith("shortcuts://x-callback-url/run-shortcut?")).toBe(true);
+    const q = new URL(href.replace("shortcuts://", "https://shortcuts.invalid/")).searchParams;
+    expect(q.get("name")).toBe("Aturan");
+    expect(q.get("input")).toBe("text");
+    expect(q.get("text")).toMatch(/^aturan-key:.+/);
+    // The key itself is never printed on the page.
+    await expect(page.getByText(q.get("text")!.slice("aturan-key:".length))).toHaveCount(0);
+  });
+
+  test("without the switch, the page keeps the old paste steps", async ({ page }) => {
+    await control("/__autotrack", { present: false });
+    await page.goto("/autotrack");
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByLabel("iOS 27 or later").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Make your key" })).toBeVisible();
+  });
+});
+
 test.describe("AutoTrack dashboard card and manage page", () => {
   test("shows Set up with what was captured", async ({ page }) => {
     // A working connection is quiet: the dashboard shows no setup card at all. Status lives on Setup.

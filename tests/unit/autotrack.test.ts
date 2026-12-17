@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANK_IDS, METHOD_IDS, availableMethods, cleanIds, computeStatus, describeCapture, detectDevice, iosChoiceFromStored, iosStepFromUrl, parseStep, resumeStep, type SetupRow } from "@/lib/autotrack";
-import { TUTORIALS } from "@/lib/autotrack-steps";
+import { CONNECT_TUTORIALS, TUTORIALS } from "@/lib/autotrack-steps";
 
 const row = (over: Partial<SetupRow> = {}): SetupRow => ({
   current_step: 1, skipped: false, completed_at: null, banks: [], methods: [], platform: "unknown", os_version: null,
@@ -67,14 +67,27 @@ describe("cleanIds", () => {
 
 describe("tutorials", () => {
   it("have plain, complete steps for every method and never claim a trigger that does not exist", () => {
-    for (const [method, steps] of Object.entries(TUTORIALS)) {
-      expect(steps.length).toBeGreaterThanOrEqual(3);
+    for (const [method, steps] of [...Object.entries(TUTORIALS), ...Object.entries(CONNECT_TUTORIALS)]) {
+      expect(steps.length).toBeGreaterThanOrEqual(2);
       for (const step of steps) {
         expect(step.title.length).toBeGreaterThan(3);
         expect(step.body.length).toBeGreaterThan(10);
       }
       if (method !== "ios-notification") expect(steps.map((s) => s.title).join(" ")).not.toMatch(/Notification trigger/);
     }
+  });
+});
+
+describe("connect tutorials", () => {
+  it("never ask the person to copy or paste a key", () => {
+    for (const steps of Object.values(CONNECT_TUTORIALS)) {
+      const text = steps.flatMap((s) => [s.title, s.body, ...(s.parts ?? []).flatMap((p) => [p.title, p.body])]).join(" ");
+      expect(text).not.toMatch(/paste your|PASTE-KEY|copy your key/i);
+      expect(steps.flatMap((s) => s.parts ?? []).some((p) => p.panel === "connect")).toBe(true);
+    }
+  });
+  it("keep the old paste steps while the new Shortcut is being tested", () => {
+    expect(JSON.stringify(TUTORIALS)).toMatch(/Paste your Aturan key/);
   });
 });
 

@@ -9,18 +9,18 @@ import { Confetti } from "@/components/autotrack/confetti";
 import { Hero } from "@/components/autotrack/hero";
 import { PhoneMock } from "@/components/autotrack/phone-mock";
 import { GuideShot } from "@/components/setup/guide-shot";
-import { KeyPanel } from "@/components/setup/key-panel";
+import { ConnectPanel, KeyPanel } from "@/components/setup/key-panel";
 import {
   BANKS, METHOD_IDS, WIZARD_STEPS, availableMethods, cleanIds, iosChoiceFromStored, iosStepFromUrl, resumeStep,
   type IosVersionChoice, type MethodId, type SetupRow,
 } from "@/lib/autotrack";
-import { TUTORIALS } from "@/lib/autotrack-steps";
+import { tutorialFor } from "@/lib/autotrack-steps";
 import { createClient } from "@/lib/supabase/client";
 
 const primary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50";
 const secondary = "press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 px-5 font-medium hover:border-accent/60";
 
-export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret = false, shortcutUrl = null }: { userId: string; initial: SetupRow | null; startStep?: number | null; hasSecret?: boolean; shortcutUrl?: string | null }) {
+export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret = false, shortcutUrl = null, connect = false }: { userId: string; initial: SetupRow | null; startStep?: number | null; hasSecret?: boolean; shortcutUrl?: string | null; connect?: boolean }) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
@@ -58,7 +58,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
   // There is only one way now, so whatever works on this iPhone is what they get.
   const chosen = options.filter((o) => o.available).map((o) => o.method.id);
   const activeMethod: MethodId | null = tutorialMethod && chosen.includes(tutorialMethod) ? tutorialMethod : (chosen[0] ?? null);
-  const tutorial = activeMethod ? TUTORIALS[activeMethod] : [];
+  const tutorial = activeMethod ? tutorialFor(activeMethod, connect) : [];
 
   async function skip() {
     await save({ skipped: true });
@@ -187,7 +187,7 @@ export function AutoTrackWizard({ userId, initial, startStep = null, hasSecret =
                                     <p className="text-muted">{part.body}</p>
                                   </div>
                                 </div>
-                                {part.panel && <KeyPanel panel={part.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />}
+                                {part.panel === "connect" ? <ConnectPanel hasSecret={hasSecret} /> : part.panel && <KeyPanel panel={part.panel} hasSecret={hasSecret} shortcutUrl={shortcutUrl} />}
                                 {part.images?.map((img) => <GuideShot key={img.src} image={img} />)}
                                 {part.showApps && (
                                   <div className="space-y-2">

@@ -20,7 +20,7 @@ export type TutorialPart = {
   body: string;
   /** A short extra tip, shown in a quiet box. */
   why?: string;
-  panel?: "add";
+  panel?: "add" | "connect";
   /** Lists the apps the person picked earlier, so they know which ones to tick. */
   showApps?: boolean;
   images?: GuideImage[];
@@ -83,17 +83,46 @@ const shortcutStep: TutorialStep = {
   mock: null,
 };
 
-export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
-  "ios-notification": [
-    codesStep,
-    shortcutStep,
-    {
-      title: "Check the friendly message",
-      body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",
-      why: "Only needed if your Shortcut shows a short code word such as “success”. The newest Shortcut already does this.",
-      image: GUIDE_IMAGES.message,
-      optional: true,
-      mock: null,
-    },
-  ],
+const messageStep: TutorialStep = {
+  title: "Check the friendly message",
+  body: "Scroll to the last two steps. Where it says Get Value for, it should say message, like in the picture. If it says status, tap it and type message. Then every saved payment shows “Successfully entered RM 12.50 from Shop into Aturan!”.",
+  why: "Only needed if your Shortcut shows a short code word such as “success”. The newest Shortcut already does this.",
+  image: GUIDE_IMAGES.message,
+  optional: true,
+  mock: null,
 };
+
+/** The newer way: nothing to copy or paste. The Connect button hands the key to the Shortcut by itself. */
+const connectShortcutStep: TutorialStep = {
+  title: "Set up the Shortcut",
+  body: "Do these three things in order. Everything is on this one page, so scroll down as you go. There is nothing to copy or type.",
+  parts: [
+    {
+      title: "Add the Shortcut",
+      body: "Tap the button, then tap Add Shortcut. Your iPhone will not ask you for anything else.",
+      panel: "add",
+    },
+    {
+      title: "Connect it to your Aturan account",
+      body: "Tap Make my key. Then tap the Connect button that appears. The Shortcuts app opens, saves your key by itself and tells you it is connected. Then come back here.",
+      why: "The key goes straight from this page to the Shortcuts app on your iPhone. You never see it or type it.",
+      panel: "connect",
+    },
+    shortcutStep.parts![1],
+    shortcutStep.parts![2],
+  ],
+  mock: null,
+};
+
+export const TUTORIALS: Record<MethodId, TutorialStep[]> = {
+  "ios-notification": [codesStep, shortcutStep, messageStep],
+};
+
+export const CONNECT_TUTORIALS: Record<MethodId, TutorialStep[]> = {
+  "ios-notification": [connectShortcutStep, messageStep],
+};
+
+/** The steps for a way of capturing payments. `connect` picks the no-paste Shortcut flow. */
+export function tutorialFor(method: MethodId, connect = false): TutorialStep[] {
+  return (connect ? CONNECT_TUTORIALS : TUTORIALS)[method];
+}
