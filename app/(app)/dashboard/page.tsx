@@ -8,8 +8,10 @@ import { AutoTrackCard } from "@/components/autotrack/status-card";
 import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
+import { AlertCards } from "@/components/insights/alert-cards";
 import { InsightCards } from "@/components/insights/insight-cards";
 import { MonthSummaryCard } from "@/components/insights/month-summary-card";
+import { buildAlerts } from "@/lib/alerts";
 import { buildInsights } from "@/lib/insights";
 import { GreetingLine } from "@/components/dashboard/greeting-line";
 import { HeroCard } from "@/components/dashboard/hero-card";
@@ -111,6 +113,9 @@ async function Dashboard() {
   // Hidden until the bills database update has been run, so the dashboard never shows a broken card.
   const billsView = bills.missing || bills.error ? null : billsOverview(bills.rows, expenses.rows, tz, dayKeyOf(now, tz));
 
+  // Odd payments, double charges and bills that cost more. Quiet when the bills update has not been run.
+  const alerts = buildAlerts({ rows: expenses.rows, bills: bills.missing || bills.error ? [] : bills.rows, timeZone: tz, now }).slice(0, 3);
+
   const flow = moneyFlow(monthEntries.filter((r) => r.currency === primary));
   const hasFlow = flow.receivedCents > 0 || flow.toppedUpCents > 0;
 
@@ -155,6 +160,8 @@ async function Dashboard() {
       </nav>
 
       {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
+
+      <AlertCards alerts={alerts} />
 
       {summary && <MonthSummaryCard summary={summary} />}
 

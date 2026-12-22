@@ -16,6 +16,17 @@ async function addPayment(n: number, merchant: string, amount: string, daysAgo: 
   });
 }
 
+async function addPaymentAt(n: number, merchant: string, amount: string, minutesAgo: number) {
+  await fetch(`${FAKE}/rest/v1/expenses`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      id: `00000000-0000-4000-8000-${String(800 + n).padStart(12, "0")}`, amount, currency: "MYR", merchant, category: "Food & Drink",
+      payment_method: "Card", source: "Manual", transaction_date: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+    }),
+  });
+}
+
 test.beforeEach(async ({ context }) => {
   await control("/__reset");
   await signIn(context);
@@ -91,5 +102,45 @@ test.describe("recurring bills", () => {
     await expect(page.getByRole("region", { name: "Upcoming bills" })).toHaveCount(0);
     await page.goto("/bills");
     await expect(page.getByText("Bills is almost ready")).toBeVisible();
+  });
+
+  test("warns about a possible double charge and a payment far above the usual", async ({ page }) => {
+    await addPaymentAt(1, "Demo Cafe Duo", "12.50", 180);
+    await addPaymentAt(2, "Demo Cafe Duo", "12.50", 170);
+    for (const [i, days] of [40, 30, 20].entries()) await addPayment(10 + i, "Demo Noodle Bar", "21.00", days);
+    await addPaymentAt(3, "Demo Noodle Bar", "96.00", 60);
+
+    await page.goto("/dashboard");
+    const alerts = page.getByTestId("alerts");
+    await expect(alerts.getByRole("heading", { name: "Worth a second look" })).toBeVisible();
+    await expect(alerts.locator('[data-kind="double-charge"]')).toContainText("Demo Cafe Duo");
+    await expect(alerts.locator('[data-kind="odd-payment"]')).toContainText("Bigger than usual at Demo Noodle Bar");
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+
+  test("says when a bill costs more, and updating the bill clears the alert", async ({ page }) => {
+    await fetch(`${FAKE}/rest/v1/recurring_bills`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: "b-fibre", name: "Demo Fibre", match_key: "demo fibre", amount: "129.00", currency: "MYR", category: "Bills & Utilities", frequency: "monthly", next_due: new Date(Date.now() + 25 * DAY).toISOString().slice(0, 10), remind_days: 3, status: "active" }),
+    });
+    await addPayment(20, "Demo Fibre", "129.00", 35);
+    await addPayment(21, "Demo Fibre", "139.00", 5);
+
+    await page.goto("/dashboard");
+    const card = page.getByTestId("alerts").locator('[data-kind="bill-price-up"]');
+    await expect(card).toContainText("Demo Fibre went up");
+    await card.getByRole("link", { name: "Update the bill" }).click();
+
+    await expect(page).toHaveURL(/\/bills\?edit=b-fibre/);
+    const sheet = page.getByRole("dialog", { name: "Edit bill" });
+    await expect(sheet.getByLabel("Amount")).toHaveValue("129.00");
+    await sheet.getByLabel("Amount").fill("139");
+    await sheet.getByRole("button", { name: "Save changes" }).click();
+    await expect(sheet).toBeHidden();
+    expect(Number((await state()).bills[0].amount)).toBe(139);
+
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("alerts")).toHaveCount(0);
   });
 });
