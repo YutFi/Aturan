@@ -97,6 +97,8 @@ const server = http.createServer((req, res) => {
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
     if (path === "/__state") return send(res, 200, { bills: db.bills, taxProfiles: db.taxProfiles, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
+    if (path === "/__expenses") { db.expenses = body?.rows ?? []; return send(res, 200, { ok: true }); }
+    if (path === "/__key") { db.key = body; return send(res, 200, { ok: true }); }
     if (path === "/__android") { db.android = body?.present === false ? null : { ...(db.android ?? {}), ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__tax") { db.taxProfiles = body?.rows ?? []; db.taxMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
     if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
@@ -111,7 +113,7 @@ const server = http.createServer((req, res) => {
     if (path.startsWith("/rest/v1/rpc/")) {
       const fn = path.slice("/rest/v1/rpc/".length);
       switch (fn) {
-        case "webhook_secret_status": return send(res, 200, [{ has_secret: true, secret_hint: "aaaa", created_at: iso(2), last_used_at: null }]);
+        case "webhook_secret_status": return send(res, 200, [{ has_secret: true, secret_hint: "aaaa", created_at: iso(2), last_used_at: null, ...db.key }]);
         case "rotate_webhook_secret": return send(res, 200, KNOWN_SECRET);
         case "resolve_webhook_secret": {
           const ok = createHash("sha256").update(body.p_secret).digest("hex") === createHash("sha256").update(KNOWN_SECRET).digest("hex");
