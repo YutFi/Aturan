@@ -30,3 +30,10 @@ export function percentChange(current: number, previous: number): number | null 
   if (previous <= 0) return null;
   return Math.round(((current - previous) / previous) * 100);
 }
+
+/** What a person types for an amount: "60,000.50" and "RM 60000" both work; anything else counts as zero. */
+export function typedRinggitToCents(text: string): number {
+  const cleaned = text.replace(/RM/gi, "").replace(/[,\s]/g, "");
+  if (cleaned === "" || !/^\d*\.?\d*$/.test(cleaned)) return 0;
+  return toCents(cleaned);
+}

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, LineChart, PiggyBank, Settings, Smartphone } from "lucide-react";
+import { Landmark, LayoutDashboard, LineChart, PiggyBank, Settings } from "lucide-react";
 
 const items = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/analytics", label: "Analytics", icon: LineChart },
   { href: "/budgets", label: "Budgets", icon: PiggyBank },
-  { href: "/setup", label: "Setup", icon: Smartphone },
+  { href: "/payments", label: "Payments", icon: Landmark },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
