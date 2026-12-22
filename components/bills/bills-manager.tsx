@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { inputClass } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { CATEGORIES, CURRENCIES } from "@/lib/categories";
+import { CATEGORIES } from "@/lib/categories";
 import { describeDbError } from "@/lib/db-error";
 import { centsToDecimalString, formatMoney, toCents } from "@/lib/money";
 import {
@@ -24,7 +24,7 @@ const REMIND_OPTIONS = [
 
 const btn = "press inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-60";
 
-export function BillsManager({ overview, defaultCurrency, today, startAdding = false }: { overview: BillsOverview; defaultCurrency: string; today: string; startAdding?: boolean }) {
+export function BillsManager({ overview, today, startAdding = false }: { overview: BillsOverview; today: string; startAdding?: boolean }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; bill: BillRow } | null>(startAdding ? { mode: "add" } : null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -144,7 +144,7 @@ export function BillsManager({ overview, defaultCurrency, today, startAdding = f
 
       <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet?.mode === "edit" ? "Edit bill" : "Add a bill"}>
         {sheet && (
-          <BillForm key={sheet.mode === "edit" ? sheet.bill.id : "new"} bill={sheet.mode === "edit" ? sheet.bill : undefined} defaultCurrency={defaultCurrency} today={today} onDone={done} />
+          <BillForm key={sheet.mode === "edit" ? sheet.bill.id : "new"} bill={sheet.mode === "edit" ? sheet.bill : undefined} today={today} onDone={done} />
         )}
       </Sheet>
     </div>
@@ -177,11 +177,10 @@ function BillCard({ view, busy, onPaid, onEdit }: { view: BillView; busy: boolea
   );
 }
 
-function BillForm({ bill, defaultCurrency, today, onDone }: { bill?: BillRow; defaultCurrency: string; today: string; onDone: () => void }) {
+function BillForm({ bill, today, onDone }: { bill?: BillRow; today: string; onDone: () => void }) {
   const uid = useId();
   const [name, setName] = useState(bill?.name ?? "");
   const [amount, setAmount] = useState(bill ? String(bill.amount) : "");
-  const [currency, setCurrency] = useState(bill?.currency ?? defaultCurrency);
   const [category, setCategory] = useState(bill?.category ?? "Bills & Utilities");
   const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? "monthly");
   const [nextDue, setNextDue] = useState(bill?.next_due ?? today);
@@ -193,7 +192,7 @@ function BillForm({ bill, defaultCurrency, today, onDone }: { bill?: BillRow; de
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = billInputSchema.safeParse({ name, amount: amount.trim(), currency, category, frequency, next_due: nextDue, remind_days: remind });
+    const parsed = billInputSchema.safeParse({ name, amount: amount.trim(), currency: "MYR", category, frequency, next_due: nextDue, remind_days: remind });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
       return;
@@ -232,17 +231,11 @@ function BillForm({ bill, defaultCurrency, today, onDone }: { bill?: BillRow; de
         <input id={`${uid}-name`} autoComplete="off" placeholder="e.g. Unifi, Netflix, Rent" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={errors.name ? true : undefined} className={inputClass} />
         {err("name")}
       </div>
-      <div className="grid grid-cols-[1fr_7rem] gap-3">
+      <div className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor={`${uid}-amt`} className="block text-sm font-medium">Amount</label>
+          <label htmlFor={`${uid}-amt`} className="block text-sm font-medium">Amount (RM)</label>
           <input id={`${uid}-amt`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={errors.amount ? true : undefined} className={inputClass} />
           {err("amount")}
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-cur`} className="block text-sm font-medium">Currency</label>
-          <select id={`${uid}-cur`} value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputClass}>
-            {CURRENCIES.map((c) => (<option key={c}>{c}</option>))}
-          </select>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">

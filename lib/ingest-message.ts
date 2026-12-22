@@ -8,6 +8,8 @@ type Saved = {
   category: string;
   fromAccount: string | null;
   toAccount: string | null;
+  /** Set when `amount` was converted to ringgit from this other currency. */
+  original?: { amount: string; currency: string } | null;
 };
 
 /** Money the way people write it on a phone: "RM12.50". Other currencies keep their usual symbol. */
@@ -21,7 +23,7 @@ function say(amount: string, currency: string): string {
  * It only uses fields the parser already extracted (never the raw message) and never the secret.
  */
 export function describeSaved(s: Saved): string {
-  const money = say(s.amount, s.currency);
+  const money = say(s.amount, s.currency) + (s.original ? ` (${s.original.currency} ${s.original.amount})` : "");
   if (s.entryType === "topup") {
     const route = s.fromAccount && s.toAccount ? ` from ${s.fromAccount} to ${s.toAccount}` : "";
     return `Successfully entered a ${money} top-up${route} into Aturan!`;

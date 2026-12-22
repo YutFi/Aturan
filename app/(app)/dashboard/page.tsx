@@ -9,6 +9,7 @@ import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { InsightCards } from "@/components/insights/insight-cards";
+import { MonthSummaryCard } from "@/components/insights/month-summary-card";
 import { buildInsights } from "@/lib/insights";
 import { GreetingLine } from "@/components/dashboard/greeting-line";
 import { HeroCard } from "@/components/dashboard/hero-card";
@@ -18,6 +19,7 @@ import { DonutShare } from "@/components/ui/donut";
 import { ToolTile } from "@/components/ui/tool-tile";
 import { computeHealth, healthInputFor } from "@/lib/health";
 import { Calculator, ChevronRight, HeartPulse, PiggyBank, Receipt } from "lucide-react";
+import { buildMonthSummary } from "@/lib/month-summary";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
 import { loadBills, loadBudgets, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
@@ -96,6 +98,7 @@ async function Dashboard() {
   const health = computeHealth(healthInputFor({ entries: expenses.entries, rows: expenses.rows, budgets: budgets.rows, currency: primary, timeZone: tz, now }));
 
   const accountCards = buildAccountCards({ entries: expenses.entries, currency: primary, timeZone: tz, now });
+  const summary = buildMonthSummary({ currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, today: dayOfMonth });
 
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
@@ -151,6 +154,8 @@ async function Dashboard() {
       </nav>
 
       {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
+
+      {summary && <MonthSummaryCard summary={summary} />}
 
       {insights.length > 0 && (
         <section aria-labelledby="insights-title" className="space-y-3">

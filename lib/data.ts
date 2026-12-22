@@ -23,7 +23,7 @@ const PAGE = 1000;
 /** A personal tracker will not get near this; it only stops a runaway query. */
 const MAX_ROWS = 20000;
 
-export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date, entry_type, from_account, to_account";
+export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date, entry_type, from_account, to_account, original_amount, original_currency, fx_rate, fx_rate_date, fx_source";
 
 export type LoadedExpenses = {
   /** Spending only. Every total, chart and budget uses this, so money received never inflates them. */
@@ -52,6 +52,12 @@ async function loadEntries(db: Db, range?: { from?: string; to?: string }): Prom
     if (data.length < PAGE) return { entries: rows, truncated: false, error: false };
   }
   return { entries: rows, truncated: true, error: false };
+}
+
+/** The newest saved exchange rate, so Settings can say how fresh the rates are. Never throws. */
+export async function loadFxStatus(db: Db): Promise<{ rate_date: string; source: string } | null> {
+  const { data, error } = await db.from("fx_rates").select("rate_date, source").order("rate_date", { ascending: false }).order("source").limit(1).maybeSingle();
+  return error || !data ? null : (data as { rate_date: string; source: string });
 }
 
 export async function loadBudgets(db: Db): Promise<{ rows: BudgetRow[]; error: boolean }> {
