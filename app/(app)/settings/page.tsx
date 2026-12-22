@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataTools } from "@/components/settings/data-tools";
+import { LearnedCategories } from "@/components/settings/learned-categories";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -10,7 +11,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { DrivePanel } from "@/components/drive/drive-panel";
 import { loadDriveOverview } from "@/lib/backup/overview";
 import { requireUser } from "@/lib/auth";
-import { loadProfile } from "@/lib/data";
+import { loadCategoryRules, loadProfile } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -29,7 +30,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok }, overview, params] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams]);
+  const [{ profile, ok }, overview, params, rules] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadCategoryRules(supabase)]);
   const flash = typeof params.drive === "string" ? params.drive : undefined;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -41,6 +42,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
         <Panel title="Preferences">
           <ProfileForm currency={profile.default_currency} timeZone={profile.timezone} name={user.chosenName ?? ""} />
         </Panel>
+        <Panel title="Learned categories"><LearnedCategories rules={rules} /></Panel>
         <Panel title="Appearance"><div className="space-y-4"><ThemeToggle /><GlassToggle /></div></Panel>
         <Panel title="Password"><PasswordForm /></Panel>
       </div>

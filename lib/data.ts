@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cleanRules, type CategoryRule } from "@/lib/categoriser";
 import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/dates";
 import type { BillRow } from "@/lib/recurring";
 import { spendingOnly, type BudgetRow, type ExpenseRow } from "@/lib/stats";
@@ -76,4 +77,11 @@ export async function loadBills(db: Db): Promise<{ rows: BillRow[]; error: boole
     return { rows: [], error: !missing, missing };
   }
   return { rows: data as BillRow[], error: false, missing: false };
+}
+
+/** Learned category rules. An unreadable or missing table just means "nothing learned yet". */
+export async function loadCategoryRules(db: Db): Promise<CategoryRule[]> {
+  const { data, error } = await db.from("category_rules").select("kind, key, category, hits").order("kind").order("key").limit(3000);
+  if (error || !data) return [];
+  return cleanRules(data);
 }

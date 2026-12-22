@@ -26,6 +26,7 @@ function seed() {
       { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
     ],
     bills: [],
+    rules: [],
     budgets: [{ id: "b1", category: "Overall", amount: "1500.00", currency: "MYR", period: "monthly" }],
     log: [],
     mode: { status: "connected", failedMonth: false },
@@ -86,7 +87,7 @@ const server = http.createServer((req, res) => {
     // test controls
     if (path === "/__reset") { db = seed(); return send(res, 200, { ok: true }); }
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
-    if (path === "/__state") return send(res, 200, { bills: db.bills, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
+    if (path === "/__state") return send(res, 200, { bills: db.bills, rules: db.rules, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__android") { db.android = body?.present === false ? null : { ...(db.android ?? {}), ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
@@ -156,6 +157,22 @@ const server = http.createServer((req, res) => {
         return send(res, 201);
       }
       if (req.method === "PATCH") { if (db.autotrack) Object.assign(db.autotrack, body); return send(res, 204); }
+    }
+    if (table === "category_rules") {
+      if (req.method === "GET") return send(res, 200, applyFilters(db.rules, query));
+      if (req.method === "POST") {
+        // upsert on (kind, key)
+        for (const b of [].concat(body)) {
+          const at = db.rules.findIndex((r) => r.kind === b.kind && r.key === b.key);
+          if (at >= 0) Object.assign(db.rules[at], b); else db.rules.push({ id: `r${db.rules.length + 1}`, ...b });
+        }
+        return send(res, 201);
+      }
+      if (req.method === "DELETE") {
+        const gone = new Set(applyFilters(db.rules, query).map((r) => r.id));
+        db.rules = db.rules.filter((r) => !gone.has(r.id));
+        return send(res, 204);
+      }
     }
     if (table === "recurring_bills" && db.billsMissing) return send(res, 404, { code: "PGRST205", message: "Could not find the table 'public.recurring_bills' in the schema cache" });
     if (table === "expenses" || table === "budgets" || table === "recurring_bills") {

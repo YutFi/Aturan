@@ -1,5 +1,7 @@
 import { connection } from "next/server";
+import { loadRulesFor } from "@/lib/api/category-rules";
 import { readJsonBody } from "@/lib/api/request";
+import { categoriseWithRules, type CategoryRule } from "@/lib/categoriser";
 import { authenticateDevice, type DeviceContext } from "@/lib/android/auth";
 import { BODY_MESSAGES, fieldsOf, logFailure, rateLimited, reply, serverError } from "@/lib/android/http";
 import { MAX_ANDROID_BODY_BYTES, transactionBatchSchema, type TransactionItem } from "@/lib/android/schemas";
@@ -37,7 +39,7 @@ type ItemResult = {
 
 class DeviceRevoked extends Error {}
 
-async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: string, now: number): Promise<ItemResult> {
+async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: string, now: number, rules: CategoryRule[]): Promise<ItemResult> {
   const key = item.idempotency_key;
 
   if (looksSensitive(item.raw_text)) {
@@ -50,6 +52,10 @@ async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: s
   }
 
   const parsed = parseTransaction(item.raw_text, { source: item.app_name, timeZone });
+  // Spending takes the category the person taught Aturan for this shop, if any.
+  if (parsed.entryType === "expense" && parsed.merchantFound) {
+    parsed.category = categoriseWithRules(rules, parsed.merchant, parsed.category);
+  }
   const fix = item.correction;
 
   if (!fix) {
@@ -153,9 +159,10 @@ export async function POST(request: Request) {
     const timeZone = profile.data?.timezone ?? "Asia/Kuala_Lumpur";
     const now = Date.now();
 
+    const rules = await loadRulesFor(ctx.admin, ctx.userId);
     const results: ItemResult[] = [];
     for (const item of parsed.data.items) {
-      results.push(await handleItem(ctx, item, timeZone, now));
+      results.push(await handleItem(ctx, item, timeZone, now, rules));
     }
     return reply("success", 200, { results });
   } catch (error) {
