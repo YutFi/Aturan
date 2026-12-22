@@ -30,8 +30,14 @@ test.describe("budget helper", () => {
     await control("/__budgets", { budgets: [budget("b-food", "Food & Drink", "200.00")] });
     await page.goto("/budgets");
 
+    // Tidy by default: only a one-line summary until it is tapped.
+    const toggle = page.getByRole("button", { name: /Suggested budgets/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toContainText("4 ideas from your last 3 months of spending");
+    await expect(page.getByTestId("budget-suggestions")).toHaveCount(0);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
     const list = page.getByTestId("budget-suggestions");
-    await expect(page.getByRole("heading", { name: "Suggested budgets" })).toBeVisible();
     await expect(page.getByText("Based on your last 3 months of your own spending")).toBeVisible();
     // Food: the typical month is RM340, so the RM200 limit is tight and the suggestion rounds up to RM350.
     const food = list.locator("li", { hasText: "Food & Drink" });
