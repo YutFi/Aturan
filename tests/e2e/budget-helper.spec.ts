@@ -21,7 +21,7 @@ test.beforeEach(async ({ context }) => {
 test.describe("budget helper", () => {
   test("suggests budgets from the last three months and sets them with one tap", async ({ page }) => {
     await control("/__expenses", {
-      expenses: [
+      rows: [
         ...[["300.00", 3], ["380.00", 2], ["340.00", 1]].map(([a, m]) => spend(a as string, "Food & Drink", m as number, 5)),
         ...[["100.00", 3], ["120.00", 2], ["110.00", 1]].map(([a, m]) => spend(a as string, "Transport", m as number, 6)),
         ...[["200.00", 3], ["220.00", 2], ["210.00", 1]].map(([a, m]) => spend(a as string, "Groceries", m as number, 7)),
@@ -66,7 +66,7 @@ test.describe("budget helper", () => {
   test("warns mid-month on a budget's card and on the dashboard when it is heading over", async ({ page }) => {
     test.skip(todayKl < 5 || todayKl > 27, "Needs a day between the 5th and the 27th to tell early from late spending");
     await control("/__expenses", {
-      expenses: [
+      rows: [
         // Food is all spent early in the month, so nothing more is expected: on track.
         ...[3, 2, 1, 0].map((m) => spend("60.00", "Food & Drink", m, 2)),
         // Transport usually costs RM100 on the 28th, so RM70 already spent plus that passes a RM100 limit.
