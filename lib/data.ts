@@ -1,6 +1,7 @@
 import "server-only";
 
 import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/dates";
+import { TAX_PROFILE_COLUMNS, type TaxProfileRow } from "@/lib/malaysia/tax-profile";
 import type { BillRow } from "@/lib/recurring";
 import { spendingOnly, type BudgetRow, type ExpenseRow } from "@/lib/stats";
 import type { createClient } from "@/lib/supabase/server";
@@ -76,4 +77,17 @@ export async function loadBills(db: Db): Promise<{ rows: BillRow[]; error: boole
     return { rows: [], error: !missing, missing };
   }
   return { rows: data as BillRow[], error: false, missing: false };
+}
+
+/**
+ * Saved income tax figures, newest year first. `missing` is true when the table does not exist yet (the
+ * database update has not been run), so the tax page still works as a calculator that cannot save.
+ */
+export async function loadTaxProfiles(db: Db): Promise<{ rows: TaxProfileRow[]; error: boolean; missing: boolean }> {
+  const { data, error } = await db.from("tax_profiles").select(TAX_PROFILE_COLUMNS).order("ya", { ascending: false });
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /tax_profiles/.test(error.message ?? "");
+    return { rows: [], error: !missing, missing };
+  }
+  return { rows: data as TaxProfileRow[], error: false, missing: false };
 }
