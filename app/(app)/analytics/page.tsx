@@ -12,8 +12,8 @@ import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
 import { addMonths, currentYearMonth, daysInMonth, monthKey, monthLabel, partsInZone, WEEKDAY_LABELS, type YearMonth } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
-  compareMonths, currenciesByUse, inMonth, lastMonths, spendByCategory, spendByMonth, spendByPaymentMethod,
-  spendByWeekday, splitByCurrency, topMerchants,
+  compareMonths, inMonth, lastMonths, spendByCategory, spendByMonth, spendByPaymentMethod,
+  spendByWeekday, topMerchants,
 } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,10 +48,9 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
   const selected = parseMonth(first(params.month)) ?? thisMonth;
   const prev = addMonths(selected, -1);
 
-  const currencies = currenciesByUse(expenses.rows, profile.default_currency);
-  const requested = first(params.currency);
-  const currency = requested && currencies.includes(requested) ? requested : (currencies[0] ?? profile.default_currency);
-  const rows = splitByCurrency(expenses.rows).get(currency) ?? [];
+  // Aturan is ringgit-only: other currencies are converted to MYR when they are saved.
+  const currency = "MYR";
+  const rows = expenses.rows.filter((r) => r.currency === currency);
 
   const monthRows = inMonth(rows, selected, tz);
   const prevRows = inMonth(rows, prev, tz);
@@ -76,7 +75,7 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
   const busiestDay = weekday[busiest] > 0 && monthRows.length > 0 ? WEEKDAY_LABELS[busiest] : null;
   const biggestText = biggest ? `${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${biggest.merchant}` : null;
 
-  const link = (m: YearMonth, c = currency) => `/analytics?month=${monthKey(m)}&currency=${c}`;
+  const link = (m: YearMonth) => `/analytics?month=${monthKey(m)}`;
   const next = addMonths(selected, 1);
 
   return (
@@ -93,15 +92,8 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
               <span aria-hidden="true" className="inline-flex h-11 items-center rounded-xl border border-transparent px-3 text-sm text-transparent">{monthLabel(next)} →</span>
             )}
           </nav>
-          {currencies.length > 1 && (
-            <nav aria-label="Currency" className="flex gap-1">
-              {currencies.map((c) => (
-                <Link key={c} href={link(selected, c)} aria-current={c === currency ? "true" : undefined} className={`inline-flex h-11 items-center rounded-xl border px-3 text-sm ${c === currency ? "border-accent bg-accent/10 text-accent-strong" : "border-border text-muted"}`}>{c}</Link>
-              ))}
-            </nav>
-          )}
         </div>
-        {currencies.length > 1 && <p className="text-xs text-muted">Currencies are never added together. Pick one to see its analytics.</p>}
+        <p className="text-xs text-muted">All amounts are in ringgit (MYR). Money in another currency is converted when it is saved.</p>
       </header>
 
       {expenses.error && <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">Your expenses could not be loaded. Please refresh.</p>}
