@@ -29,7 +29,15 @@ async function audit(page: Page) {
     if (document.documentElement.scrollWidth > vw) problems.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`);
 
     const label = (el: Element) => `${el.tagName.toLowerCase()}[${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}]`;
+    // The browser still lays out what sits inside a closed "details" row, but nobody can see or tap it.
+    const folded = (el: Element) => {
+      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) {
+        if (!d.open && !(el.tagName === "SUMMARY" && el.parentElement === d)) return true;
+      }
+      return false;
+    };
     const visible = (el: Element) => {
+      if (folded(el)) return false;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0";

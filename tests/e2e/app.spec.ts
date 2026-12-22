@@ -127,7 +127,7 @@ test.describe("look and feel", () => {
   test("the Add to Home Screen button walks through the iPhone steps", async ({ page }) => {
     await page.goto("/setup");
     await expect(page.getByTestId("splash")).toHaveAttribute("data-hidden", "true", { timeout: 6000 });
-    await page.getByRole("button", { name: /Put Aturan on your Home Screen/ }).click();
+    await page.getByRole("button", { name: /Add to Home Screen/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("Add Aturan to your Home Screen").first()).toBeVisible();
@@ -175,15 +175,31 @@ test.describe("look and feel", () => {
     await expect(banner).toHaveCount(0);
   });
 
-  test("the Setup page is short: two big choices, with the details tucked away", async ({ page }) => {
+  test("the Setup page is short: a few big choices, with the details tucked away", async ({ page }) => {
     await control("/__autotrack", { present: false });
     await page.goto("/setup");
     await expect(page.getByRole("link", { name: /Connect your payments/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Back up to Google Drive/ })).toBeVisible();
     // The key and the long help are one tap away, not in your face.
-    await expect(page.getByRole("heading", { name: "Your address and key" })).toBeHidden();
-    await page.getByText("Need your address or key again?").click();
-    await expect(page.getByRole("heading", { name: "Your address and key" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Make (my|a new) key/ })).toBeHidden();
+    await page.getByText("Need your key again?").click();
+    await expect(page.getByRole("button", { name: /Make (my|a new) key/ })).toBeVisible();
+    // Income tax lives on its own page now, not in Setup.
+    await expect(page.getByRole("link", { name: /income tax/i })).toHaveCount(0);
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+});
+
+test.describe("Settings screen", () => {
+  test("is short, points to Setup, and tucks password, data and delete behind rows", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("link", { name: /Set up your phone/ })).toHaveAttribute("href", "/setup");
+    await expect(page.getByRole("button", { name: "Change password" })).toBeHidden();
+    await page.getByText("Change password").first().click();
+    await expect(page.getByLabel("New password", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Delete my account" })).toBeHidden();
+    await page.getByText("Delete my account").first().click();
+    await expect(page.getByRole("button", { name: "Delete my account" })).toBeDisabled();
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
 });
@@ -194,7 +210,7 @@ test.describe("Google Drive backup screens", () => {
     await expect(page.getByRole("heading", { name: "Google Drive backup" })).toBeVisible();
     await expect(page.getByText("Backup completed").first()).toBeVisible();
     await expect(page.getByText("tester@example.test").first()).toBeVisible();
-    await expect(page.getByText("60 days in Aturan, then archived in Drive")).toBeVisible();
+    await expect(page.getByText(/older than 60 days are cleared from Aturan/)).toBeVisible();
     expect(await page.content()).not.toMatch(/refresh_token|1\/\/|enc-token/);
   });
 
