@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Receipt-reading engine copied from node_modules (scripts/copy-ocr-assets.mjs).
+    "public/ocr/**",
   ]),
 ]);
 

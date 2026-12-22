@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 test-results/
 playwright-report/
+
+# receipt-reading engine, copied from node_modules by scripts/copy-ocr-assets.mjs
+/public/ocr/
