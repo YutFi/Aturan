@@ -21,6 +21,12 @@ export type ExpenseRow = {
   entry_type?: EntryType;
   from_account?: string | null;
   to_account?: string | null;
+  /** Set when the amount above was converted to ringgit from another currency. */
+  original_amount?: string | number | null;
+  original_currency?: string | null;
+  fx_rate?: string | number | null;
+  fx_rate_date?: string | null;
+  fx_source?: string | null;
 };
 
 export const entryTypeOf = (r: Pick<ExpenseRow, "entry_type">): EntryType => r.entry_type ?? "expense";

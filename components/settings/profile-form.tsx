@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { CURRENCIES } from "@/lib/categories";
 import { COMMON_TIME_ZONES } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import { profileInputSchema } from "@/lib/validation";
@@ -10,11 +9,10 @@ import { inputClass } from "@/components/ui/field";
 import { cleanDisplayName } from "@/lib/greeting";
 import { setChosenName } from "@/components/ui/user-name";
 
-export function ProfileForm({ currency, timeZone, name: initialName }: { currency: string; timeZone: string; name: string }) {
+export function ProfileForm({ timeZone, name: initialName }: { timeZone: string; name: string }) {
   const uid = useId();
   const router = useRouter();
   const [name, setName] = useState(initialName);
-  const [cur, setCur] = useState(currency);
   const [tz, setTz] = useState(timeZone);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -22,8 +20,8 @@ export function ProfileForm({ currency, timeZone, name: initialName }: { currenc
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = profileInputSchema.safeParse({ default_currency: cur, timezone: tz });
-    if (!parsed.success) { setMessage({ ok: false, text: "Choose a valid currency and time zone." }); return; }
+    const parsed = profileInputSchema.safeParse({ default_currency: "MYR", timezone: tz });
+    if (!parsed.success) { setMessage({ ok: false, text: "Choose a valid time zone." }); return; }
     setBusy(true);
     setMessage(null);
     const supabase = createClient();
@@ -46,12 +44,6 @@ export function ProfileForm({ currency, timeZone, name: initialName }: { currenc
         <label htmlFor={`${uid}-name`} className="block text-sm font-medium">Your name</label>
         <input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="What should Aturan call you?" className={inputClass} />
         <p className="text-xs text-muted">Used to greet you when you open the app.</p>
-      </div>
-      <div className="space-y-1.5">
-        <label htmlFor={`${uid}-cur`} className="block text-sm font-medium">Default currency</label>
-        <select id={`${uid}-cur`} value={cur} onChange={(e) => setCur(e.target.value)} className={inputClass}>
-          {CURRENCIES.map((c) => (<option key={c}>{c}</option>))}
-        </select>
       </div>
       <div className="space-y-1.5">
         <label htmlFor={`${uid}-tz`} className="block text-sm font-medium">Time zone</label>

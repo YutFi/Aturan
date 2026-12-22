@@ -3,7 +3,6 @@
 import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { CURRENCIES } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
 import type { BudgetProgress } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +13,7 @@ import { describeDbError } from "@/lib/db-error";
 
 export type BudgetItem = { id: string; category: string; currency: string; amount: string; progress: BudgetProgress };
 
-export function BudgetsManager({ items, defaultCurrency }: { items: BudgetItem[]; defaultCurrency: string }) {
+export function BudgetsManager({ items }: { items: BudgetItem[] }) {
   const router = useRouter();
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; item: BudgetItem } | null>(null);
 
@@ -44,7 +43,7 @@ export function BudgetsManager({ items, defaultCurrency }: { items: BudgetItem[]
 
       <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet?.mode === "edit" ? "Edit budget" : "New budget"}>
         {sheet && (
-          <BudgetForm key={sheet.mode === "edit" ? sheet.item.id : "new"} item={sheet.mode === "edit" ? sheet.item : undefined} defaultCurrency={defaultCurrency} onDone={done} />
+          <BudgetForm key={sheet.mode === "edit" ? sheet.item.id : "new"} item={sheet.mode === "edit" ? sheet.item : undefined} onDone={done} />
         )}
       </Sheet>
     </div>
@@ -86,10 +85,9 @@ function BudgetCard({ item, onEdit }: { item: BudgetItem; onEdit: () => void }) 
   );
 }
 
-function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defaultCurrency: string; onDone: () => void }) {
+function BudgetForm({ item, onDone }: { item?: BudgetItem; onDone: () => void }) {
   const uid = useId();
   const [category, setCategory] = useState(item?.category ?? "Overall");
-  const [currency, setCurrency] = useState(item?.currency ?? defaultCurrency);
   const [amount, setAmount] = useState(item?.amount ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -98,7 +96,7 @@ function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defa
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = budgetInputSchema.safeParse({ category, currency, amount: amount.trim() });
+    const parsed = budgetInputSchema.safeParse({ category, currency: "MYR", amount: amount.trim() });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error));
       return;
@@ -113,7 +111,7 @@ function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defa
       : await supabase.from("budgets").insert(values);
     setBusy(false);
     if (error) {
-      setMessage(error.code === "23505" ? "You already have a budget for that category and currency. Edit it instead." : `Could not save. ${describeDbError(error)}`.trim());
+      setMessage(error.code === "23505" ? "You already have a budget for that category. Edit it instead." : `Could not save. ${describeDbError(error)}`.trim());
       return;
     }
     onDone();
@@ -140,17 +138,11 @@ function BudgetForm({ item, defaultCurrency, onDone }: { item?: BudgetItem; defa
         </select>
         {errors.category && <p className="text-sm text-danger">{errors.category}</p>}
       </div>
-      <div className="grid grid-cols-[1fr_7rem] gap-3">
+      <div className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor={`${uid}-amt`} className="block text-sm font-medium">Monthly limit</label>
+          <label htmlFor={`${uid}-amt`} className="block text-sm font-medium">Monthly limit (RM)</label>
           <input id={`${uid}-amt`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={errors.amount ? true : undefined} className={inputClass} />
           {errors.amount && <p className="text-sm text-danger">{errors.amount}</p>}
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor={`${uid}-cur`} className="block text-sm font-medium">Currency</label>
-          <select id={`${uid}-cur`} value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputClass}>
-            {CURRENCIES.map((c) => (<option key={c}>{c}</option>))}
-          </select>
         </div>
       </div>
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}

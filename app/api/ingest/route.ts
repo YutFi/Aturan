@@ -1,5 +1,6 @@
 import { NextResponse, connection } from "next/server";
 import { clientIp, hashedKey, readJsonBody } from "@/lib/api/request";
+import { readSavedInMyr } from "@/lib/fx-saved";
 import { FRIENDLY, describeSaved } from "@/lib/ingest-message";
 import { parseTransaction } from "@/lib/parser";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -135,11 +136,17 @@ export async function POST(request: Request) {
     if (row.result_status === "duplicate") {
       return reply("ignored_duplicate_transaction", 200, { message: FRIENDLY.duplicate, id: row.expense_id });
     }
+    // A payment in another currency is converted to ringgit by the database; say what was entered.
+    const inMyr = parsed.currency === "MYR" ? null : await readSavedInMyr(admin, row.expense_id);
+    const savedAmount = inMyr?.amount ?? parsed.amount;
+    const savedCurrency = inMyr?.currency ?? parsed.currency;
+    const original = inMyr?.originalAmount && inMyr.originalCurrency ? { amount: inMyr.originalAmount, currency: inMyr.originalCurrency } : null;
     return reply("success", 201, {
       message: describeSaved({
         entryType: parsed.entryType,
-        amount: parsed.amount,
-        currency: parsed.currency,
+        amount: savedAmount,
+        currency: savedCurrency,
+        original,
         merchant: parsed.merchant,
         category: parsed.category,
         fromAccount: parsed.fromAccount,
@@ -147,8 +154,10 @@ export async function POST(request: Request) {
       }),
       id: row.expense_id,
       expense: {
-        amount: parsed.amount,
-        currency: parsed.currency,
+        amount: savedAmount,
+        currency: savedCurrency,
+        original_amount: original?.amount ?? null,
+        original_currency: original?.currency ?? null,
         merchant: parsed.merchant,
         category: parsed.category,
         payment_method: parsed.paymentMethod,

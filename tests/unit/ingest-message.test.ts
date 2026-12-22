@@ -16,4 +16,9 @@ describe("describeSaved", () => {
   it("says a top-up with both accounts", () => {
     expect(describeSaved({ ...base, entryType: "topup", fromAccount: "Maybank", toAccount: "Touch 'n Go" })).toBe("Successfully entered a RM12.50 top-up from Maybank to Touch 'n Go into Aturan!");
   });
+  it("shows the original amount when it was converted to ringgit", () => {
+    const original = { amount: "10.00", currency: "USD" };
+    expect(describeSaved({ ...base, amount: "44.00", entryType: "expense", original })).toBe("Successfully entered RM44.00 (USD 10.00) from Shell into Aturan!");
+    expect(describeSaved({ ...base, amount: "44.00", entryType: "income", merchant: "Ali", original })).toBe("Successfully entered RM44.00 (USD 10.00) received from Ali into Aturan!");
+  });
 });
