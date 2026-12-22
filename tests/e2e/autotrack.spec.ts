@@ -136,3 +136,52 @@ test.describe("AutoTrack dashboard card and manage page", () => {
     await expect(page).toHaveURL(/\/autotrack$/);
   });
 });
+
+test.describe("Setup assistant", () => {
+  test("a new person is led one step at a time, and ticks are remembered", async ({ page }) => {
+    await control("/__expenses", { rows: [] });
+    await control("/__key", { has_secret: false, secret_hint: null, created_at: null });
+    await page.goto("/setup/assistant");
+    await expect(page.getByRole("heading", { name: "Help me finish setup" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add the Shortcut" })).toBeVisible();
+    await expect(page.getByText("Your next step · 1 of 5")).toBeVisible();
+
+    await page.getByRole("button", { name: "I did this" }).click();
+    // No key yet, so the next step cannot be ticked. It sends them to the guide.
+    await expect(page.getByRole("heading", { name: "Connect your key" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "I did this" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open the guide" })).toHaveAttribute("href", "/autotrack?step=3");
+
+    // Once a key exists they can tick it, and the ticks survive a reload.
+    await control("/__key", { has_secret: true, secret_hint: "aaaa", created_at: new Date().toISOString() });
+    await page.reload();
+    await page.getByRole("button", { name: "I did this" }).click();
+    await expect(page.getByRole("heading", { name: "Pick your bank and wallet apps" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Pick your bank and wallet apps" })).toBeVisible();
+    await page.getByRole("button", { name: "I did this" }).click();
+    await page.getByRole("button", { name: "I did this" }).click();
+    // Last step cannot be ticked: it turns green by itself when a payment really arrives.
+    await expect(page.getByRole("heading", { name: "Get your first payment" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "I did this" })).toHaveCount(0);
+    await expect(page.getByText("Waiting for your next payment alert.")).toBeVisible();
+  });
+
+  test("says everything works once a payment has arrived, and answers questions without any outside service", async ({ page }) => {
+    await page.goto("/setup/assistant");
+    await expect(page.getByRole("heading", { name: "You're all set!" })).toBeVisible();
+    await page.getByText("The Automation keeps turning itself off.").click();
+    await expect(page.getByText(/Keep “Confirm Before Run” off/)).toBeVisible();
+    await expect(page.getByText(/ChatGPT|OpenAI/)).toHaveCount(0);
+  });
+
+  test("warns when the Shortcut reached Aturan but nothing was saved", async ({ page }) => {
+    await control("/__expenses", { rows: [] });
+    await control("/__key", { last_used_at: new Date().toISOString() });
+    // The apps and the Automation are already ticked, so the only step left is the first payment.
+    await page.addInitScript(() => window.localStorage.setItem("aturan.assistant.v1.00000000-0000-4000-8000-000000000001", JSON.stringify({ apps: true, automation: true })));
+    await page.goto("/setup/assistant");
+    await expect(page.getByRole("heading", { name: "Get your first payment" })).toBeVisible();
+    await expect(page.getByText(/no payment has been saved yet/)).toBeVisible();
+  });
+});

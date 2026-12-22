@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Smartphone } from "lucide-react";
 import { DataTools } from "@/components/settings/data-tools";
+import { LearnedCategories } from "@/components/settings/learned-categories";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -14,7 +15,7 @@ import { LinkRow } from "@/components/ui/link-row";
 import { loadDriveOverview } from "@/lib/backup/overview";
 import { requireUser } from "@/lib/auth";
 import { nowMs } from "@/lib/clock";
-import { loadFxStatus, loadProfile } from "@/lib/data";
+import { loadCategoryRules, loadFxStatus, loadProfile } from "@/lib/data";
 import { rateStatus } from "@/lib/fx";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +35,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok }, overview, params, fx] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadFxStatus(supabase)]);
+  const [{ profile, ok }, overview, params, fx, rules] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadFxStatus(supabase), loadCategoryRules(supabase)]);
   const flash = typeof params.drive === "string" ? params.drive : undefined;
   return (
     <div className="space-y-4">
@@ -49,6 +50,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
           <Panel title="Look">
             <div className="space-y-4"><ThemeToggle /><GlassToggle /></div>
           </Panel>
+          <Panel title="Learned categories"><LearnedCategories rules={rules} /></Panel>
           <Panel title="Money">
             <p className="text-sm text-muted">Everything is shown in ringgit (RM). Other currencies are changed to ringgit for you.</p>
             <p className="mt-2 text-xs text-muted" data-testid="rate-status">{rateStatus(fx, nowMs()).text}</p>

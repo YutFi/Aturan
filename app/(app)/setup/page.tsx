@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CloudUpload, FlaskConical, Smartphone } from "lucide-react";
+import { CloudUpload, FlaskConical, LifeBuoy, Smartphone } from "lucide-react";
 import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { ShortcutGuide } from "@/components/setup/shortcut-guide";
 import { WebhookPanel, type SecretStatus } from "@/components/setup/webhook-panel";
@@ -19,6 +19,8 @@ export default function SetupPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Setup</h1>
         <p className="mt-1 text-sm text-muted">Get Aturan ready in a few taps.</p>
       </header>
+
+      <LinkRow href="/setup/assistant" icon={<LifeBuoy size={24} />} title="Help me finish setup" hint="Shows the one next step and answers common questions." />
 
       <Suspense fallback={<div aria-hidden="true" className="skeleton h-24 rounded-2xl" />}>
         <PaymentsCard />

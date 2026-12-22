@@ -9,6 +9,7 @@
 import { UNKNOWN_MERCHANT } from "@/lib/categories";
 import { dayKeyOf } from "@/lib/dates";
 import { formatMoney, toCents } from "@/lib/money";
+import { cleanShopName, shopKeyOf } from "@/lib/shop-name";
 import { spendingOnly, type ExpenseRow } from "@/lib/stats";
 
 export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
@@ -114,10 +115,12 @@ export function detectRecurring(rows: ExpenseRow[], timeZone: string, today: str
   const groups = new Map<string, ExpenseRow[]>();
   for (const r of spendingOnly(rows)) {
     if (!r.merchant || r.merchant === UNKNOWN_MERCHANT) continue;
-    const key = matchKeyOf(r.merchant);
+    // Variants of one shop ("NETFLIX.COM 123", "Netflix") are one bill. Bills saved before shop names were
+    // cleaned keep their old key, so that one still counts as already known.
+    const key = shopKeyOf(r.merchant);
     if (!key) continue;
     const g = `${key}|${r.currency}`;
-    if (knownKeys.has(g)) continue;
+    if (knownKeys.has(g) || knownKeys.has(`${matchKeyOf(r.merchant)}|${r.currency}`)) continue;
     const list = groups.get(g);
     if (list) list.push(r);
     else groups.set(g, [r]);
@@ -152,7 +155,7 @@ export function detectRecurring(rows: ExpenseRow[], timeZone: string, today: str
     const latest = byDay.get(lastPaid)!;
     out.push({
       matchKey: g.slice(0, g.lastIndexOf("|")),
-      name: latest.merchant.trim().slice(0, 80),
+      name: cleanShopName(latest.merchant).slice(0, 80),
       amountCents: toCents(latest.amount),
       currency: latest.currency,
       category: latest.category,
@@ -183,7 +186,7 @@ function paymentsFor(bill: BillRow, rows: ExpenseRow[], timeZone: string): strin
   if (!bill.match_key) return [];
   const cents = toCents(bill.amount);
   return spendingOnly(rows)
-    .filter((r) => r.currency === bill.currency && matchKeyOf(r.merchant) === bill.match_key
+    .filter((r) => r.currency === bill.currency && (shopKeyOf(r.merchant) === bill.match_key || matchKeyOf(r.merchant) === bill.match_key)
       && Math.abs(toCents(r.amount) - cents) <= Math.max(cents * 0.25, 100))
     .map((r) => dayKeyOf(r.transaction_date, timeZone))
     .sort();

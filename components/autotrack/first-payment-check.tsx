@@ -21,7 +21,7 @@ async function readCount(): Promise<number | null> {
  * the page opened, then checks every few seconds. The first new one turns it green, so nobody has to guess
  * whether the Automation switch is on.
  */
-export function FirstPaymentCheck() {
+export function FirstPaymentCheck({ onReceived }: { onReceived?: () => void } = {}) {
   const [state, setState] = useState<"waiting" | "received" | "quiet">("waiting");
 
   useEffect(() => {
@@ -33,13 +33,14 @@ export function FirstPaymentCheck() {
       const n = await readCount();
       if (stopped || n === null) return;
       if (baseline === null) { baseline = n; return; }
-      if (n > baseline) { setState("received"); stopped = true; return; }
+      if (n > baseline) { setState("received"); stopped = true; onReceived?.(); return; }
       if (Date.now() - started > GIVE_UP_MS) setState("quiet");
     }
 
     void tick();
     const id = setInterval(() => { if (!stopped) void tick(); }, POLL_MS);
     return () => { stopped = true; clearInterval(id); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the check starts once; a new callback must not restart it
   }, []);
 
   if (state === "received") {
