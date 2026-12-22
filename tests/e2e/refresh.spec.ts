@@ -115,7 +115,8 @@ test.describe("tools", () => {
   test("money health: shows a score with what goes into it", async ({ page }) => {
     await page.goto("/health");
     await expect(page.getByRole("heading", { name: "Money health", level: 1 })).toBeVisible();
-    await expect(page.getByTestId("health-score")).toHaveText(/^\d+$/);
+    // While the page streams in, the browser can briefly hold two copies; the last one is the shown one.
+    await expect(page.getByTestId("health-score").last()).toHaveText(/^\d+$/);
     await expect(page.getByRole("region", { name: "What goes into it" })).toContainText("Money kept");
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
