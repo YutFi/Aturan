@@ -14,13 +14,21 @@ const row = (n, amount, currency, merchant, category, pm, daysAgo, source = "iOS
   payment_method: pm, source, transaction_date: iso(daysAgo, n % 5),
 });
 
+// Same idea as the database trigger: money in another currency is stored as ringgit, with the original kept.
+const FX = { USD: 4.4, SGD: 3.3, EUR: 5.15 };
+const toMyr = (amount, currency, date) => {
+  if (currency === "MYR") return { amount: Number(amount).toFixed(2), currency };
+  const rate = FX[currency];
+  return { amount: (Math.round(Number(amount) * rate * 100) / 100).toFixed(2), currency: "MYR", original_amount: Number(amount).toFixed(2), original_currency: currency, fx_rate: String(rate), fx_rate_date: date.slice(0, 10), fx_source: "frankfurter" };
+};
+
 function seed() {
   return {
     expenses: [
       row(1, "25.90", "MYR", "Synthetic Cafe", "Food & Drink", "Card", 0),
       row(2, "14.90", "MYR", "Demo Ride", "Transport", "GrabPay", 0),
       row(3, "89.50", "MYR", "Sample Online Shop", "Shopping", "Card", 1),
-      row(4, "9.99", "USD", "Demo Streaming", "Entertainment", "Card", 1),
+      { ...row(4, "43.96", "MYR", "Demo Streaming", "Entertainment", "Card", 1), original_amount: "9.99", original_currency: "USD", fx_rate: "4.4", fx_rate_date: iso(1).slice(0, 10), fx_source: "frankfurter" },
       row(5, "42.30", "MYR", "Test Grocer", "Groceries", "Card", 2),
       { ...row(6, "250.00", "MYR", "TEST PERSON", "Other", null, 0), entry_type: "income", from_account: "TEST PERSON", to_account: "Maybank" },
       { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
@@ -112,10 +120,10 @@ const server = http.createServer((req, res) => {
         }
         case "rate_limit_hit": return send(res, 200, !db.rateLimited);
         case "ingest_expense": {
-          const dup = db.expenses.find((e) => e.amount === Number(body.p_amount).toFixed(2) && e.currency === body.p_currency && e.merchant.toLowerCase() === body.p_merchant.toLowerCase() && (e.entry_type ?? "expense") === (body.p_entry_type ?? "expense") && Math.abs(Date.parse(e.transaction_date) - Date.parse(body.p_transaction_date)) <= 60_000);
+          const dup = db.expenses.find((e) => (e.original_amount ?? e.amount) === Number(body.p_amount).toFixed(2) && (e.original_currency ?? e.currency) === body.p_currency && e.merchant.toLowerCase() === body.p_merchant.toLowerCase() && (e.entry_type ?? "expense") === (body.p_entry_type ?? "expense") && Math.abs(Date.parse(e.transaction_date) - Date.parse(body.p_transaction_date)) <= 60_000);
           if (dup) return send(res, 200, [{ result_status: "duplicate", expense_id: dup.id }]);
           const id = `00000000-0000-4000-8000-${String(900 + db.expenses.length).padStart(12, "0")}`;
-          db.expenses.push({ id, amount: Number(body.p_amount).toFixed(2), currency: body.p_currency, merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date, entry_type: body.p_entry_type ?? "expense", from_account: body.p_from_account ?? null, to_account: body.p_to_account ?? null });
+          db.expenses.push({ id, ...toMyr(body.p_amount, body.p_currency, body.p_transaction_date), merchant: body.p_merchant, category: body.p_category, payment_method: body.p_payment_method, source: body.p_source, transaction_date: body.p_transaction_date, entry_type: body.p_entry_type ?? "expense", from_account: body.p_from_account ?? null, to_account: body.p_to_account ?? null });
           return send(res, 200, [{ result_status: "created", expense_id: id }]);
         }
         case "autotrack_verify": {
@@ -147,6 +155,7 @@ const server = http.createServer((req, res) => {
       if (req.method === "PATCH") return send(res, 204);
       return send(res, 200, { default_currency: "MYR", timezone: "Asia/Kuala_Lumpur" });
     }
+    if (table === "fx_rates") return send(res, 200, db.fxMissing ? [] : [{ rate_date: iso(0).slice(0, 10), source: "frankfurter" }]);
     if (table === "backup_runs") {
       return send(res, 200, [run("2026-10", 31, 31), run("2026-09", 28, 61), ...(db.mode.failedMonth ? [{ ...run("2026-07", 0, 100), status: "failed", files: {}, verified_at: null, error: "Your Google Drive storage is full. Free some space, then it will retry." }] : [])].filter((r) => applyFilters([r], query).length));
     }
