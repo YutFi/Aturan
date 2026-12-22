@@ -11,7 +11,7 @@ const IPHONES = [
   { name: "iPhone 15 Pro Max 430", width: 430, height: 932 },
 ];
 
-const APP_PAGES = ["/autotrack", "/autotrack/manage", "/dashboard", "/analytics", "/budgets", "/bills", "/tax", "/setup", "/settings", "/archive", "/parser-test"];
+const APP_PAGES = ["/autotrack", "/autotrack/manage", "/dashboard", "/analytics", "/budgets", "/bills", "/payments", "/payments/tax", "/payments/zakat", "/payments/road-tax", "/setup", "/settings", "/archive", "/parser-test"];
 
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
@@ -29,7 +29,15 @@ async function audit(page: Page) {
     if (document.documentElement.scrollWidth > vw) problems.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`);
 
     const label = (el: Element) => `${el.tagName.toLowerCase()}[${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 24)}]`;
+    // The browser still lays out what sits inside a closed "details" row, but nobody can see or tap it.
+    const folded = (el: Element) => {
+      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) {
+        if (!d.open && !(el.tagName === "SUMMARY" && el.parentElement === d)) return true;
+      }
+      return false;
+    };
     const visible = (el: Element) => {
+      if (folded(el)) return false;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0";

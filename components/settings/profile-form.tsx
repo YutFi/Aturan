@@ -43,16 +43,16 @@ export function ProfileForm({ timeZone, name: initialName }: { timeZone: string;
       <div className="space-y-1.5">
         <label htmlFor={`${uid}-name`} className="block text-sm font-medium">Your name</label>
         <input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="What should Aturan call you?" className={inputClass} />
-        <p className="text-xs text-muted">Used to greet you when you open the app.</p>
+        <p className="text-xs text-muted">Used to say hello.</p>
       </div>
       <div className="space-y-1.5">
         <label htmlFor={`${uid}-tz`} className="block text-sm font-medium">Time zone</label>
         <select id={`${uid}-tz`} value={tz} onChange={(e) => setTz(e.target.value)} className={inputClass}>
           {zones.map((z) => (<option key={z}>{z}</option>))}
         </select>
-        <p className="text-xs text-muted">Decides what counts as &ldquo;today&rdquo; and which month a purchase belongs to.</p>
+        <p className="text-xs text-muted">Decides which day and month a payment belongs to.</p>
       </div>
-      <button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-accent font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">{busy ? "Saving…" : "Save preferences"}</button>
+      <button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-accent font-semibold text-accent-ink hover:bg-accent-strong disabled:opacity-60">{busy ? "Saving…" : "Save"}</button>
       {message && <p role={message.ok ? "status" : "alert"} className={`text-sm ${message.ok ? "text-good" : "text-danger"}`}>{message.text}</p>}
     </form>
   );

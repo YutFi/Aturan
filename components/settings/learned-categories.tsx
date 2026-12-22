@@ -26,7 +26,7 @@ export function LearnedCategories({ rules }: { rules: CategoryRule[] }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        When you change a category, Aturan remembers it for that shop and uses it next time. It stays in your account and never goes to an outside service.
+        When you change a category, Aturan remembers it for that shop. It stays in your account.
       </p>
       {shown.length === 0 ? (
         <p className="text-sm text-muted">Nothing learned yet. Change a category on a transaction to teach Aturan.</p>
