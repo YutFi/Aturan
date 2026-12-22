@@ -3,6 +3,7 @@
 import { ArrowDownLeft, Plus, Search, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import type { CategoryRule } from "@/lib/categoriser";
 import { CATEGORIES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import { dayKeyOf, monthKeyOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -24,9 +25,10 @@ type Props = {
   timeZone: string;
   defaultCurrency: string;
   truncated?: boolean;
+  rules?: CategoryRule[];
 };
 
-export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }: Props) {
+export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated, rules }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -177,6 +179,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
             key={sheet.mode === "edit" ? sheet.row.id : "new"}
             expense={sheet.mode === "edit" ? sheet.row : undefined}
             defaultCurrency={defaultCurrency}
+            rules={rules}
             onDone={done}
           />
         )}

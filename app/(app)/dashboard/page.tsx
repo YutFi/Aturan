@@ -22,7 +22,7 @@ import { Calculator, ChevronRight, HeartPulse, PiggyBank, Receipt } from "lucide
 import { buildMonthSummary } from "@/lib/month-summary";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBills, loadBudgets, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
+import { loadBills, loadBudgets, loadCategoryRules, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
 import { TaxCard } from "@/components/tax/tax-card";
 import { UpcomingBills } from "@/components/bills/upcoming-bills";
 import { billsOverview } from "@/lib/recurring";
@@ -47,13 +47,14 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, taxProfiles] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, rules, taxProfiles] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.rpc("autotrack_stats"),
     loadBills(supabase),
+    loadCategoryRules(supabase),
     loadTaxProfiles(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
@@ -206,6 +207,7 @@ async function Dashboard() {
         rows={expenses.entries.slice(0, 300)}
         timeZone={tz}
         defaultCurrency={profile.default_currency}
+        rules={rules}
         truncated={expenses.truncated || expenses.entries.length > 300}
       />
     </div>

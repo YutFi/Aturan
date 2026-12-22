@@ -16,8 +16,9 @@ type Fake = {
   failInsert: boolean;
   failRateLimit: boolean;
   rpcCalls: string[];
+  rules: Array<Record<string, unknown>> | null;
 };
-const fake: Fake = { secrets: new Map(), limits: new Map(), expenses: [], failInsert: false, failRateLimit: false, rpcCalls: [] };
+const fake: Fake = { secrets: new Map(), limits: new Map(), expenses: [], failInsert: false, failRateLimit: false, rpcCalls: [], rules: [] };
 
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -53,7 +54,10 @@ vi.mock("@/lib/supabase/admin", () => ({
       }
       throw new Error(`unexpected rpc ${name}`);
     },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { timezone: "Asia/Kuala_Lumpur" }, error: null }) }) }) }),
+    from: (table: string) =>
+      table === "category_rules"
+        ? { select: () => ({ eq: () => ({ limit: async () => (fake.rules ? { data: fake.rules, error: null } : { data: null, error: { code: "42P01", message: "missing" } }) }) }) }
+        : { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { timezone: "Asia/Kuala_Lumpur" }, error: null }) }) }) },
   }),
 }));
 
@@ -80,6 +84,7 @@ beforeEach(() => {
   fake.failInsert = false;
   fake.failRateLimit = false;
   fake.rpcCalls = [];
+  fake.rules = [];
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -249,5 +254,41 @@ describe("POST /api/ingest", () => {
     const before = Date.now();
     await post({ ...valid, raw_text: "RM8.00 spent at Test Cafe on 02/12/2099 13:45." });
     expect(Date.parse(String(fake.expenses[0].transaction_date))).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("learned categories", () => {
+  const rule = (kind: string, key: string, category: string, hits = 1) => ({ kind, key, category, hits });
+
+  it("saves the learned category instead of the built-in one", async () => {
+    expect((await (await post(valid)).json()).expense.category).toBe("Food & Drink");
+    fake.expenses = [];
+    fake.rules = [rule("merchant", "mcdonald s", "Entertainment")];
+    const res = await post(valid);
+    const json = await res.json();
+    expect(res.status).toBe(201);
+    expect(json.expense.category).toBe("Entertainment");
+    expect(fake.expenses[0].category).toBe("Entertainment");
+  });
+
+  it("still saves with the built-in category when the rules table is missing", async () => {
+    fake.rules = null;
+    const res = await post(valid);
+    expect(res.status).toBe(201);
+    expect((await res.json()).expense.category).toBe("Food & Drink");
+  });
+
+  it("ignores rules with a category that no longer exists", async () => {
+    fake.rules = [rule("merchant", "mcdonald s", "Gambling")];
+    expect((await (await post(valid)).json()).expense.category).toBe("Food & Drink");
+  });
+
+  it("never changes money received or top-ups", async () => {
+    fake.rules = [rule("merchant", "demo employer", "Shopping")];
+    const res = await post({ ...valid, raw_text: "RM3000.00 received from DEMO EMPLOYER into your account" });
+    const json = await res.json();
+    expect(res.status).toBe(201);
+    expect(json.expense.entry_type).toBe("income");
+    expect(json.expense.category).toBe("Other");
   });
 });

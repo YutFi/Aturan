@@ -1,4 +1,6 @@
 import { NextResponse, connection } from "next/server";
+import { loadRulesFor } from "@/lib/api/category-rules";
+import { categoriseWithRules } from "@/lib/categoriser";
 import { clientIp, hashedKey, readJsonBody } from "@/lib/api/request";
 import { readSavedInMyr } from "@/lib/fx-saved";
 import { FRIENDLY, describeSaved } from "@/lib/ingest-message";
@@ -96,6 +98,10 @@ export async function POST(request: Request) {
     const profile = await admin.from("profiles").select("timezone").eq("id", userId).maybeSingle();
     const timeZone = profile.data?.timezone ?? "Asia/Kuala_Lumpur";
     const parsed = parseTransaction(raw_text, { source, timeZone });
+    // Spending takes the category the person taught Aturan for this shop, if any.
+    if (parsed.entryType === "expense" && parsed.merchantFound) {
+      parsed.category = categoriseWithRules(await loadRulesFor(admin, userId), parsed.merchant, parsed.category);
+    }
 
     if (parsed.kind === "promotional") {
       return reply("ignored_promotional_message", 200, { message: FRIENDLY.promotional });
