@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { formatMoney } from "@/lib/money";
+import type { BudgetPace } from "@/lib/budget-helper";
 import type { BudgetProgress } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
 import { BUDGET_CATEGORIES, budgetInputSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
@@ -11,7 +12,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
 import { describeDbError } from "@/lib/db-error";
 
-export type BudgetItem = { id: string; category: string; currency: string; amount: string; progress: BudgetProgress };
+export type BudgetItem = { id: string; category: string; currency: string; amount: string; progress: BudgetProgress; pace: BudgetPace | null };
 
 export function BudgetsManager({ items }: { items: BudgetItem[] }) {
   const router = useRouter();
@@ -81,6 +82,13 @@ function BudgetCard({ item, onEdit }: { item: BudgetItem; onEdit: () => void }) 
           ? `Over budget by ${formatMoney(-p.remainingCents, item.currency)} (${p.percent}%)`
           : `${formatMoney(p.remainingCents, item.currency)} left · ${p.percent}% used`}
       </p>
+      {item.pace && (
+        <p data-testid="budget-pace" className={`mt-1 text-sm ${item.pace.willExceed ? "text-warning" : "text-muted"}`}>
+          {item.pace.willExceed
+            ? `Heading over: on track for ${formatMoney(item.pace.projectedCents, item.currency)}, about ${formatMoney(item.pace.overByCents, item.currency)} too much.`
+            : `On track to finish around ${formatMoney(item.pace.projectedCents, item.currency)}.`}
+        </p>
+      )}
     </li>
   );
 }

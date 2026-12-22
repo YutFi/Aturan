@@ -98,6 +98,7 @@ async function Dashboard() {
   const overallProgress = overall ? budgetProgress(overall, monthRows) : null;
   const insights = buildInsights({
     currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
+    historyRows: splitByCurrency(expenses.rows).get(primary) ?? [],
   }).slice(0, 2);
 
   const health = computeHealth(healthInputFor({ entries: expenses.entries, rows: expenses.rows, budgets: budgets.rows, currency: primary, timeZone: tz, now }));
