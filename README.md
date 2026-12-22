@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.png" alt="Aturan: Your Money. Your Rules." width="100%" />
+<img src="docs/assets/banner.png" alt="Aturan: Your Money. Your Rules. The Dashboard in night mode and Analytics in day mode, on two iPhone mockups." width="100%" />
 
 <br />
 
