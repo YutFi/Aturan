@@ -15,6 +15,7 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
 import { ExpenseForm } from "./expense-form";
+import { cleanShopName, shopDisplay } from "@/lib/shop-name";
 
 const TEST_SOURCES = new Set(["Parser test", "Setup test"]);
 
@@ -42,7 +43,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated, 
     const q = query.trim().toLowerCase();
     return rows.filter(
       (r) =>
-        (!q || r.merchant.toLowerCase().includes(q)) &&
+        (!q || r.merchant.toLowerCase().includes(q) || cleanShopName(r.merchant).toLowerCase().includes(q)) &&
         (!kind || entryTypeOf(r) === kind) &&
         (!category || r.category === category) &&
         (!method || (method === "none" ? !r.payment_method : r.payment_method === method)) &&
@@ -134,7 +135,10 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated, 
                     <button type="button" onClick={() => setSheet({ mode: "edit", row: r })} className="press flex min-h-[4.25rem] w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 active:scale-[0.99]">
                       <RowIcon row={r} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{r.merchant}</span>
+                        <span className="block truncate font-medium">{shopDisplay(r.merchant).name}</span>
+                        {shopDisplay(r.merchant).original && (
+                          <span data-testid="original-name" className="block truncate text-xs text-muted">As sent: {shopDisplay(r.merchant).original}</span>
+                        )}
                         <span className="block truncate text-xs text-muted">
                           {subtitle(r, timeFmt.format(new Date(r.transaction_date)))}
                           {TEST_SOURCES.has(r.source) && <span className="ml-1.5 rounded border border-warning/40 px-1 text-warning">test</span>}
