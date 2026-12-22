@@ -1,13 +1,15 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { CATEGORIES, CURRENCIES, ENTRY_TYPES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import type { ExpenseRow } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
 import { confirmedExpenseSchema, fieldErrors, type FieldErrors } from "@/lib/validation";
 import { inputClass } from "@/components/ui/field";
 import { describeDbError } from "@/lib/db-error";
+import { isSupportedCurrency } from "@/lib/receipt";
+import { ReceiptCheck, ReceiptScanner, type ScanOutcome } from "./receipt-scanner";
 
 /** "2026-12-02T13:45" in the phone's own time zone, as <input type="datetime-local"> expects. */
 export function toLocalInput(iso?: string): string {
@@ -39,9 +41,34 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // A receipt scan: what was read, plus whether the person has confirmed the amount (saving waits for that).
+  const [scan, setScan] = useState<ScanOutcome | null>(null);
+  const [amountConfirmed, setAmountConfirmed] = useState(true);
+  const mustConfirm = scan !== null && scan.parse.total !== null && !amountConfirmed;
+
+  // Free the photo from memory when the form goes away.
+  useEffect(() => () => { if (scan) URL.revokeObjectURL(scan.photoUrl); }, [scan]);
+
+  function applyScan(outcome: ScanOutcome) {
+    const { parse } = outcome;
+    setScan(outcome);
+    setErrors({});
+    setMessage(null);
+    if (parse.total) setAmount(parse.total);
+    if (isSupportedCurrency(parse.currency)) setCurrency(parse.currency);
+    if (parse.merchant) setMerchant(parse.merchant);
+    setCategory(parse.category);
+    if (parse.date) setDate(toLocalInput(parse.date));
+    // The amount is only ever a suggestion until the person says it is right.
+    setAmountConfirmed(parse.total === null);
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (mustConfirm) {
+      setMessage("Please confirm the amount from the receipt first.");
+      return;
+    }
     const when = new Date(date);
     const parsed = confirmedExpenseSchema.safeParse({
       amount: amount.trim(),
@@ -100,6 +127,22 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
+      {!editing && entryType === "expense" && (
+        <div className="space-y-3">
+          <ReceiptScanner onScanned={applyScan} />
+          {scan && (
+            <ReceiptCheck
+              photoUrl={scan.photoUrl}
+              parse={scan.parse}
+              currency={currency}
+              amount={amount}
+              confirmed={amountConfirmed}
+              onPick={(v) => { setAmount(v); setAmountConfirmed(false); }}
+              onConfirm={() => setAmountConfirmed(true)}
+            />
+          )}
+        </div>
+      )}
       <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 rounded-xl bg-surface-2 p-1">
         {ENTRY_TYPES.map((t) => (
           <button
@@ -116,7 +159,7 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       </div>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Labeled id={`${uid}-amount`} label="Amount" error={errors.amount}>
-          <input id={`${uid}-amount`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={errors.amount ? true : undefined} className={inputClass} />
+          <input id={`${uid}-amount`} inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(e) => { setAmount(e.target.value); setAmountConfirmed(true); }} aria-invalid={errors.amount ? true : undefined} className={inputClass} />
         </Labeled>
         <Labeled id={`${uid}-currency`} label="Currency" error={errors.currency}>
           <select id={`${uid}-currency`} value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputClass}>
@@ -151,8 +194,8 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
 
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
 
-      <button type="submit" disabled={busy} className="press inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong disabled:opacity-60">
-        {busy ? "Saving…" : editing ? "Save changes" : entryType === "income" ? "Add money received" : entryType === "topup" ? "Add top-up" : "Add expense"}
+      <button type="submit" disabled={busy || mustConfirm} className="press inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent px-5 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong disabled:opacity-60">
+        {busy ? "Saving…" : mustConfirm ? "Confirm the amount first" : editing ? "Save changes" : entryType === "income" ? "Add money received" : entryType === "topup" ? "Add top-up" : "Add expense"}
       </button>
 
       {editing && (

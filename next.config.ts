@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The receipt-reading engine is versioned by folder (public/ocr/v1), so phones can keep it for good.
+      {
+        source: "/ocr/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // The browser must re-check the service worker file every time so updates are picked up.
       {
         source: "/sw.js",
