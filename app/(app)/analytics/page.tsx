@@ -1,4 +1,5 @@
 import { nowMs } from "@/lib/clock";
+import { cleanShopName } from "@/lib/shop-name";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -78,7 +79,7 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
     currency, timeZone: tz, month: selected, monthRows, prevRows, today: isCurrent ? partsInZone(nowMs(), tz).day : null,
   });
   const busiestDay = weekday[busiest] > 0 && monthRows.length > 0 ? WEEKDAY_LABELS[busiest] : null;
-  const biggestText = biggest ? `${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${biggest.merchant}` : null;
+  const biggestText = biggest ? `${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${cleanShopName(biggest.merchant)}` : null;
 
   const link = (m: YearMonth) => `/analytics?month=${monthKey(m)}`;
   const next = addMonths(selected, 1);
