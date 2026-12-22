@@ -233,16 +233,22 @@ update public.budgets b
        currency = 'MYR'
  where b.currency <> 'MYR';
 
--- Recurring bills, same idea.
-delete from public.recurring_bills b
- where b.currency <> 'MYR'
-   and b.match_key is not null
-   and exists (select 1 from public.recurring_bills m
-                where m.user_id = b.user_id and m.match_key = b.match_key
-                  and m.id <> b.id and (m.currency = 'MYR' or m.currency < b.currency));
-update public.recurring_bills b
-   set amount = greatest(0.01, round(b.amount * (select f.myr_per_unit from public.fx_rate_for(b.currency, now()) f), 2)),
-       currency = 'MYR'
- where b.currency <> 'MYR';
+-- Recurring bills, same idea (skipped on a database where the bills update has not been run).
+do $bills$
+begin
+  if to_regclass('public.recurring_bills') is not null then
+    delete from public.recurring_bills b
+     where b.currency <> 'MYR'
+       and b.match_key is not null
+       and exists (select 1 from public.recurring_bills m
+                    where m.user_id = b.user_id and m.match_key = b.match_key
+                      and m.id <> b.id and (m.currency = 'MYR' or m.currency < b.currency));
+    update public.recurring_bills b
+       set amount = greatest(0.01, round(b.amount * (select f.myr_per_unit from public.fx_rate_for(b.currency, now()) f), 2)),
+           currency = 'MYR'
+     where b.currency <> 'MYR';
+  end if;
+end
+$bills$;
 
 update public.profiles set default_currency = 'MYR' where default_currency <> 'MYR';
