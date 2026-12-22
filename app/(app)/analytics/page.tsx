@@ -6,7 +6,9 @@ import { BarChart } from "@/components/charts/bar-chart";
 import { ShareList } from "@/components/charts/share-list";
 import { Panel } from "@/components/dashboard/panel";
 import { InsightCards } from "@/components/insights/insight-cards";
+import { MonthSummaryCard } from "@/components/insights/month-summary-card";
 import { buildInsights } from "@/lib/insights";
+import { buildMonthSummary } from "@/lib/month-summary";
 import { requireUser } from "@/lib/auth";
 import { loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
 import { addMonths, currentYearMonth, daysInMonth, monthKey, monthLabel, partsInZone, WEEKDAY_LABELS, type YearMonth } from "@/lib/dates";
@@ -73,6 +75,9 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
     currency, timeZone: tz, month: selected, monthRows, prevRows, budgets: budgets.rows,
     today: isCurrent ? partsInZone(nowMs(), tz).day : null,
   });
+  const summary = buildMonthSummary({
+    currency, timeZone: tz, month: selected, monthRows, prevRows, today: isCurrent ? partsInZone(nowMs(), tz).day : null,
+  });
   const busiestDay = weekday[busiest] > 0 && monthRows.length > 0 ? WEEKDAY_LABELS[busiest] : null;
   const biggestText = biggest ? `${formatMoney(Math.round(Number(biggest.amount) * 100), currency)} at ${biggest.merchant}` : null;
 
@@ -118,6 +123,8 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
             <Stat label="Transactions" value={String(monthRows.length)} />
             <Stat label="Daily average" value={formatMoney(avgPerDay, currency)} />
           </section>
+
+          {summary && <MonthSummaryCard summary={summary} />}
 
           {insights.length > 0 && (
             <section aria-labelledby="insights-title" className="space-y-3">

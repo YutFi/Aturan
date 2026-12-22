@@ -33,6 +33,18 @@ test.describe("dashboard", () => {
     await expect(page.locator("li").getByText("Touch 'n Go eWallet").first()).toBeVisible();
   });
 
+  test("explains where the money went in plain words, on the dashboard and analytics", async ({ page }) => {
+    await page.goto("/dashboard");
+    const card = page.getByTestId("month-summary");
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/You've spent .* so far this month, across \d+ purchases?\./)).toBeVisible();
+    await expect(card.getByText(/^(Most of it|All of it) went to /)).toBeVisible();
+    expect(await noHorizontalOverflow(page)).toBe(true);
+
+    await page.goto("/analytics");
+    await expect(page.getByTestId("month-summary")).toBeVisible();
+  });
+
   test("shows friendly insights, with a budget warning first", async ({ page }) => {
     // Today's two ringgit purchases (RM 40.80) already go past a tiny RM 10 budget.
     await control("/__budgets", { budgets: [{ id: "b1", category: "Overall", amount: "10.00", currency: "MYR", period: "monthly" }] });
