@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.png" alt="Aturan: Your Money. Your Rules. The Dashboard in night mode and Analytics in day mode, on two iPhone mockups." width="100%" />
+<img src="docs/assets/banner.png" alt="Aturan: Your Money. Your Rules. The wallet home in night mode and Money health in day mode, on two iPhone mockups." width="100%" />
 
 <br />
 
@@ -73,6 +73,10 @@ All screenshots are taken from the real app with invented demo data, in the fros
 | 🧠 **Reads payment messages** | A built-in parser in plain TypeScript. No AI service and no paid API. It tells apart money you **spent**, money you **received** and your own **top-ups** (for example bank to Touch 'n Go), so only real spending counts. |
 | ⚡ **AutoTrack setup** | A friendly guide with one step per screen and real pictures. Pick your bank apps, add the Shortcut, and paste your key into the Shortcut. That is all, with no test step. Android has its own guided app setup. |
 | 📊 **Dashboard, analytics, budgets** | Monthly totals, top categories, plain-language insights and budgets, with Malaysian categories such as Fuel and Tolls & Parking. Brand badges (Shopee, Grab, Petronas and more) mark each payment. Different spellings of one shop ("GRAB*A-123", "Grab Malaysia") are shown and counted as one, with the original text kept underneath. Change a category once and Aturan remembers it for that shop, with no outside service. Everything is shown in ringgit (MYR): money paid or received in another currency is converted automatically, and the original amount is kept. |
+| 👛 **Wallet home** | The home screen opens on a swipeable wallet: the whole month first, then one card per bank or e-wallet filled in from your payments. Tap a card to filter your transactions. Quick tiles lead to Bills, Budgets, Money health and the Loan calculator. |
+| 💚 **Money health and loan calculator** | A score out of 100 for how much of the money that came in you kept, and a loan calculator for reducing-balance and flat-rate loans. Budgets also suggests a limit per category from your last three months. |
+| 🏛️ **Tax and payments** | A Payments tab with a Malaysian income tax estimate and filing reminder, a zakat calculator and a road tax lookup. Nothing new is stored. These are estimates to help you plan, not tax advice. |
+| 🧾 **Receipt scanning and questions** | Take or choose a receipt photo and Aturan reads the total, shop and date on your phone (open-source OCR served from the app itself). You confirm the amount before it is saved, and the photo is never uploaded. A question box on the dashboard answers things like "how much on Grab in November?" from your own records with fixed rules, no AI service. |
 | 🔁 **Recurring bills** | Add things you pay regularly (Unifi, Netflix, rent) and Aturan reminds you on the dashboard before each one is due, and tells you when a bill's price goes up. |
 | 🔎 **Second-look alerts** | A payment far above a shop's usual amount, or the same amount charged twice within minutes, shows on the dashboard for a week. Worked out from your own payments only, with no outside service. |
 | 🪟 **Glass look, light and dark** | Frosted, translucent cards, a floating tab bar and glass pop-up sheets. Real blur is used on only three surfaces to stay smooth, the welcome screen is a still greeting, and a **Glass look** switch in Settings turns it off (it also starts off when your iPhone has Reduce Transparency on). Made for one-handed iPhone use, from the smallest iPhone SE to the Pro Max. Add it to your Home Screen to use it like a native app. |
