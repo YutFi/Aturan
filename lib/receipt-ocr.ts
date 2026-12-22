@@ -17,6 +17,10 @@ export type ScanOptions = {
   /** Page segmentation mode; 4 = one column of text of varying sizes, which suits receipts. */
   pageSegMode?: "3" | "4" | "6";
   enhance?: boolean;
+  /** Find the receipt in the photo and read only that part (default true). */
+  crop?: boolean;
+  /** Straighten tilted text lines before reading (default true). */
+  straighten?: boolean;
 };
 
 const MAX_PHOTO_BYTES = 30 * 1024 * 1024;
@@ -34,7 +38,7 @@ export async function readReceiptText(photo: Blob, options: ScanOptions = {}): P
   onProgress?.({ stage: "preparing", fraction: 0 });
   let prepared: Blob;
   try {
-    prepared = await preparePhoto(photo, { enhance: options.enhance });
+    prepared = await preparePhoto(photo, { enhance: options.enhance, crop: options.crop, straighten: options.straighten });
   } catch {
     throw new ScanError("Could not open that photo. Try taking it again.");
   }

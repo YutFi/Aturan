@@ -84,6 +84,17 @@ for (const r of RECEIPTS) for (const v of variants) {
   photos.push({ r, v, b64: jpeg.toString("base64"), kb: Math.round(jpeg.length / 1024) });
 }
 
+if (args.includes("--dump")) {
+  // Write what the reader sees (cropped and cleaned) for each photo, to look at by eye.
+  const dir = args[args.indexOf("--dump") + 1];
+  mkdirSync(dir, { recursive: true });
+  for (const p of photos) {
+    const url = await page.evaluate(([b64]) => window.benchImage(b64, { enhance: true }), [p.b64]);
+    writeFileSync(join(dir, `${p.r.id}__${p.v.name}.png`), Buffer.from(url.split(",")[1], "base64"));
+  }
+  await browser.close(); server.close(); process.exit(0);
+}
+
 const summary = [];
 for (const cfg of configs) {
   const rows = [];
