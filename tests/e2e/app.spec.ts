@@ -17,6 +17,14 @@ test.describe("dashboard", () => {
     await expect(page.getByText("RM 50.79")).toHaveCount(0);
   });
 
+  test("shows a converted payment in ringgit with its original amount", async ({ page }) => {
+    await page.goto("/dashboard");
+    const row = page.getByRole("button", { name: /Demo Streaming/ });
+    await expect(row).toContainText("RM 43.96");
+    await expect(row.getByTestId("fx-note")).toContainText("Converted from USD 9.99 at 4.0000".replace("4.0000", "4.4000"));
+    await expect(page.getByText("USD 43.96")).toHaveCount(0);
+  });
+
   test("keeps money received and top-ups apart from spending", async ({ page }) => {
     await page.goto("/dashboard");
     const flow = page.getByRole("region", { name: "Money in and out this month" });
@@ -31,6 +39,18 @@ test.describe("dashboard", () => {
     await page.getByRole("radio", { name: "Top-ups" }).click();
     await expect(page.getByText("Synthetic Cafe")).toHaveCount(0);
     await expect(page.locator("li").getByText("Touch 'n Go eWallet").first()).toBeVisible();
+  });
+
+  test("explains where the money went in plain words, on the dashboard and analytics", async ({ page }) => {
+    await page.goto("/dashboard");
+    const card = page.getByTestId("month-summary");
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/You've spent .* so far this month, across \d+ purchases?\./)).toBeVisible();
+    await expect(card.getByText(/^(Most of it|All of it) went to /)).toBeVisible();
+    expect(await noHorizontalOverflow(page)).toBe(true);
+
+    await page.goto("/analytics");
+    await expect(page.getByTestId("month-summary")).toBeVisible();
   });
 
   test("shows friendly insights, with a budget warning first", async ({ page }) => {
@@ -244,5 +264,38 @@ test.describe("Google Drive backup screens", () => {
     await page.getByLabel("Backup file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"hello":"world"}') });
     await page.getByRole("button", { name: "Preview restore" }).click();
     await expect(page.getByText(/not an Aturan monthly backup/)).toBeVisible();
+  });
+});
+
+test.describe("ringgit only", () => {
+  test("analytics has no currency toggle and shows only ringgit", async ({ page }) => {
+    await page.goto("/analytics");
+    await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Currency" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "USD", exact: true })).toHaveCount(0);
+    await expect(page.getByText("Pick one to see its analytics")).toHaveCount(0);
+    await expect(page.getByText("All amounts are in ringgit (MYR).")).toBeVisible();
+    // The converted USD purchase is part of the ringgit total, not hidden behind a toggle.
+    await expect(page.getByText(/USD/)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^←/ })).toHaveAttribute("href", /^\/analytics\?month=\d{4}-\d{2}$/);
+  });
+
+  test("budgets, bills and settings no longer ask for a currency", async ({ page }) => {
+    await page.goto("/budgets");
+    await page.getByRole("button", { name: /new budget|add budget|add/i }).first().click();
+    await expect(page.getByLabel("Currency")).toHaveCount(0);
+    await expect(page.getByLabel("Monthly limit (RM)")).toBeVisible();
+    await page.goto("/settings");
+    await expect(page.getByLabel("Default currency")).toHaveCount(0);
+    await expect(page.getByTestId("rate-status")).toContainText("Exchange rates updated");
+  });
+
+  test("the add form explains that another currency is converted", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByTestId("fx-hint")).toHaveCount(0);
+    await dialog.getByLabel("Currency").selectOption("EUR");
+    await expect(dialog.getByTestId("fx-hint")).toContainText("converts EUR to MYR");
   });
 });

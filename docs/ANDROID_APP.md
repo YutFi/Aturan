@@ -43,7 +43,7 @@ Android notification ──► PaymentListenerService (NotificationListenerServi
 
 `android/core` is plain Kotlin with no Android code, so it is unit tested on the JVM.
 A notification counts as a payment only when it has an amount with a currency (RM, MYR, S$, SGD,
-US$, USD, Rp, IDR) **and** wording that says money moved (spent, paid, received, transfer,
+US$, USD, Rp, IDR, or EUR, GBP, JPY and a few other codes; those are converted to ringgit when saved) **and** wording that says money moved (spent, paid, received, transfer,
 DuitNow, QR payment, withdrawal, refund, top-up, Malay equivalents and so on). Balances,
 promotions and failed or declined payments are ignored. The wording lives in
 `ParsingRules.kt` as data so new banks' phrasing can be added without changing the logic.

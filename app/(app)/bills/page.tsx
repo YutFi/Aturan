@@ -44,7 +44,7 @@ async function Bills({ searchParams }: { searchParams: SearchParams }) {
           {(bills.error || expenses.error) && (
             <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">Some data could not be loaded. Please refresh.</p>
           )}
-          <BillsManager overview={overview} defaultCurrency={profile.default_currency} today={today} startAdding={params.add === "1"} />
+          <BillsManager overview={overview} today={today} startAdding={params.add === "1"} />
         </>
       )}
     </div>

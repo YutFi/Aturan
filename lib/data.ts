@@ -1,6 +1,7 @@
 import "server-only";
 
 import { DEFAULT_TIME_ZONE, safeTimeZone } from "@/lib/dates";
+import { TAX_PROFILE_COLUMNS, type TaxProfileRow } from "@/lib/malaysia/tax-profile";
 import type { BillRow } from "@/lib/recurring";
 import { spendingOnly, type BudgetRow, type ExpenseRow } from "@/lib/stats";
 import type { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,7 @@ const PAGE = 1000;
 /** A personal tracker will not get near this; it only stops a runaway query. */
 const MAX_ROWS = 20000;
 
-export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date, entry_type, from_account, to_account";
+export const EXPENSE_COLUMNS = "id, amount, currency, merchant, category, payment_method, source, transaction_date, entry_type, from_account, to_account, original_amount, original_currency, fx_rate, fx_rate_date, fx_source";
 
 export type LoadedExpenses = {
   /** Spending only. Every total, chart and budget uses this, so money received never inflates them. */
@@ -53,6 +54,12 @@ async function loadEntries(db: Db, range?: { from?: string; to?: string }): Prom
   return { entries: rows, truncated: true, error: false };
 }
 
+/** The newest saved exchange rate, so Settings can say how fresh the rates are. Never throws. */
+export async function loadFxStatus(db: Db): Promise<{ rate_date: string; source: string } | null> {
+  const { data, error } = await db.from("fx_rates").select("rate_date, source").order("rate_date", { ascending: false }).order("source").limit(1).maybeSingle();
+  return error || !data ? null : (data as { rate_date: string; source: string });
+}
+
 export async function loadBudgets(db: Db): Promise<{ rows: BudgetRow[]; error: boolean }> {
   const { data, error } = await db
     .from("budgets")
@@ -76,4 +83,17 @@ export async function loadBills(db: Db): Promise<{ rows: BillRow[]; error: boole
     return { rows: [], error: !missing, missing };
   }
   return { rows: data as BillRow[], error: false, missing: false };
+}
+
+/**
+ * Saved income tax figures, newest year first. `missing` is true when the table does not exist yet (the
+ * database update has not been run), so the tax page still works as a calculator that cannot save.
+ */
+export async function loadTaxProfiles(db: Db): Promise<{ rows: TaxProfileRow[]; error: boolean; missing: boolean }> {
+  const { data, error } = await db.from("tax_profiles").select(TAX_PROFILE_COLUMNS).order("ya", { ascending: false });
+  if (error) {
+    const missing = error.code === "42P01" || error.code === "PGRST205" || /tax_profiles/.test(error.message ?? "");
+    return { rows: [], error: !missing, missing };
+  }
+  return { rows: data as TaxProfileRow[], error: false, missing: false };
 }

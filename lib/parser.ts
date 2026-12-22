@@ -6,6 +6,7 @@
  * text, the field is null (or "Unknown Merchant") and a warning explains why.
  */
 import {
+  CURRENCIES,
   UNKNOWN_MERCHANT,
   WALLETS,
   type Category,
@@ -86,16 +87,25 @@ const NUM = `(?:${NUM_GROUPED}|${NUM_SPACED}|${NUM_PLAIN})`;
 // IDR uses dots for thousands: Rp 50.000 / Rp 1.250.000,00
 const NUM_IDR = String.raw`(?:\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{2})?)`;
 
+// Other currencies are recognised by their code (EUR 10, 10 JPY) or, for two of them, their symbol.
+// They are converted to ringgit when saved, so reading them correctly is all the parser does.
+const CORE_CODES = ["MYR", "SGD", "USD", "IDR"];
+const EXTRA_CODES = CURRENCIES.filter((c) => !CORE_CODES.includes(c));
+const EXTRA_ALT = EXTRA_CODES.join("|");
+
 const CURRENCY_PREFIX: Array<{ re: RegExp; currency: SupportedCurrency | null; token: string }> = [
   { re: new RegExp(String.raw`\b(?:RM|MYR)\s?(${NUM})(?![\d,])`, "gi"), currency: "MYR", token: "RM" },
   { re: new RegExp(String.raw`(?:\bS\$|\bSGD\s?)(${NUM})(?![\d,])`, "gi"), currency: "SGD", token: "S$" },
   { re: new RegExp(String.raw`(?:\bUS\$|\bUSD\s?)(${NUM})(?![\d,])`, "gi"), currency: "USD", token: "USD" },
   { re: new RegExp(String.raw`(?:\bRp\.?|\bIDR)\s?(${NUM_IDR})(?![\d.,])`, "gi"), currency: "IDR", token: "Rp" },
+  ...EXTRA_CODES.map((code) => ({ re: new RegExp(String.raw`\b${code}\s?(${NUM})(?![\d,])`, "gi"), currency: code as SupportedCurrency, token: code })),
+  { re: new RegExp(String.raw`€\s?(${NUM})(?![\d,])`, "g"), currency: "EUR" as SupportedCurrency, token: "€" },
+  { re: new RegExp(String.raw`£\s?(${NUM})(?![\d,])`, "g"), currency: "GBP" as SupportedCurrency, token: "£" },
   // Bare "$" (not part of S$ / US$) is ambiguous on its own.
   { re: new RegExp(String.raw`(?<![A-Za-z])\$\s?(${NUM})(?![\d,])`, "g"), currency: null, token: "$" },
 ];
 
-const CURRENCY_SUFFIX = new RegExp(String.raw`(?<![\d.,])(${NUM})\s?(MYR|SGD|USD|IDR)\b`, "gi");
+const CURRENCY_SUFFIX = new RegExp(String.raw`(?<![\d.,])(${NUM})\s?(MYR|SGD|USD|IDR|${EXTRA_ALT})\b`, "gi");
 
 const BALANCE_CONTEXT = /\b(?:bal(?:ance)?|available|avail\.?|remaining|outstanding|credit limit|limit|ledger)\b[^.\n]{0,20}$/i;
 const BALANCE_AFTER = /^[^\d\n]{0,3}(?:\s*(?:is\s+)?(?:left|remaining|available|balance))/i;
@@ -163,7 +173,7 @@ function resolveDollar(text: string, source: string): SupportedCurrency | null {
 // Merchant
 // ---------------------------------------------------------------------------
 
-const AMT_FRAGMENT = String.raw`(?:RM|MYR|S\$|SGD|US\$|USD|Rp\.?|IDR|\$)\s?\d[\d.,\s]*?`;
+const AMT_FRAGMENT = String.raw`(?:RM|MYR|S\$|SGD|US\$|USD|Rp\.?|IDR|${EXTRA_ALT}|€|£|\$)\s?\d[\d.,\s]*?`;
 
 const MERCHANT_LEADS = [
   // "You paid RM8.50 to X", "Payment of RM3.00 to X", "Transfer of S$6.50 to X"
@@ -193,9 +203,9 @@ const MERCHANT_STOP = new RegExp(
     String.raw`\.\s`,
     String.raw`\.$`,
     String.raw`\s-\s`,
-    String.raw`\sof\s+(?:RM|MYR|SGD|S\$|USD|US\$|Rp|IDR|\$|\d)`,
+    String.raw`\sof\s+(?:RM|MYR|SGD|S\$|USD|US\$|Rp|IDR|${EXTRA_ALT}|€|£|\$|\d)`,
     String.raw`\s(?:on|using|via|with|from|for|by|at|ref(?:erence)?|ref\.?\s?no|txn|trx|card|acct|account|a\/c|date|time|bal(?:ance)?|avail(?:able)?|remaining|if|is|was|has|have|please|pls|call|amount|amt|thank|thanks|successful|successfully|approved)\b`,
-    String.raw`\s(?:RM|MYR|SGD|USD|IDR|S\$|US\$|Rp)\s?\d`,
+    String.raw`\s(?:RM|MYR|SGD|USD|IDR|${EXTRA_ALT}|S\$|US\$|Rp|€|£)\s?\d`,
     String.raw`\s\$\s?\d`,
     String.raw`\s\d{1,2}[\/\-]\d{1,2}`,
     String.raw`\s\d{1,2}:\d{2}`,
