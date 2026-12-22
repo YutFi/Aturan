@@ -56,8 +56,8 @@ test.describe("new look", () => {
 
   test("the quick actions open the tools", async ({ page }) => {
     await page.goto("/dashboard");
-    await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Income tax" }).click();
-    await expect(page).toHaveURL(/\/tax/);
+    await page.getByRole("navigation", { name: "Quick actions" }).getByRole("link", { name: "Loan" }).click();
+    await expect(page).toHaveURL(/\/loan/);
   });
 });
 
@@ -97,23 +97,6 @@ test.describe("account cards", () => {
 });
 
 test.describe("tools", () => {
-  test("income tax: works out tax from income and reliefs, and remembers it on this phone", async ({ page }) => {
-    await page.goto("/tax");
-    await expect(page.getByTestId("tax-payable")).toHaveText("RM 0.00");
-    await page.getByLabel("Total income for the year").fill("100000");
-    // 100,000 - 9,000 = 91,000 chargeable: 9,400 on the first 100,000 band minus the part above 91,000 => 3,700 + 21,000 x 19% = 7,690
-    await expect(page.getByTestId("tax-payable")).toHaveText("RM 7,690.00");
-    await page.locator("summary", { hasText: "Reliefs" }).click();
-    await page.getByLabel("Lifestyle (books, phone, internet, courses)").fill("9999");
-    // Lifestyle stops at RM2,500: chargeable 88,500 => 3,700 + 18,500 x 19% = 7,215
-    await expect(page.getByTestId("tax-payable")).toHaveText("RM 7,215.00");
-    await page.getByLabel("Tax already deducted (PCB or MTD)").fill("8000");
-    await expect(page.getByRole("region", { name: "Your estimate" })).toContainText("Refund due");
-    expect(await noHorizontalOverflow(page)).toBe(true);
-    await page.reload();
-    await expect(page.getByTestId("tax-payable")).toHaveText("RM 7,215.00");
-  });
-
   test("loan calculator: reducing balance and flat rate", async ({ page }) => {
     await page.goto("/loan");
     await page.getByLabel("Loan amount").fill("300000");

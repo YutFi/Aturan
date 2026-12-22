@@ -20,7 +20,8 @@ import { computeHealth, healthInputFor } from "@/lib/health";
 import { Calculator, ChevronRight, HeartPulse, PiggyBank, Receipt } from "lucide-react";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBills, loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
+import { loadBills, loadBudgets, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
+import { TaxCard } from "@/components/tax/tax-card";
 import { UpcomingBills } from "@/components/bills/upcoming-bills";
 import { billsOverview } from "@/lib/recurring";
 import { currentYearMonth, dayKeyOf, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
@@ -44,13 +45,14 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, taxProfiles] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.rpc("autotrack_stats"),
     loadBills(supabase),
+    loadTaxProfiles(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
   if (!setup.error && !setup.data) redirect("/autotrack");
@@ -145,7 +147,7 @@ async function Dashboard() {
         <ToolTile href="/bills" label="Bills" icon={Receipt} tint="#f59e0b" />
         <ToolTile href="/budgets" label="Budgets" icon={PiggyBank} tint="#10b981" />
         <ToolTile href="/health" label="Health" icon={HeartPulse} tint="#f43f5e" />
-        <ToolTile href="/tax" label="Income tax" icon={Calculator} tint="#8b5cf6" />
+        <ToolTile href="/loan" label="Loan" icon={Calculator} tint="#0ea5e9" />
       </nav>
 
       {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
@@ -173,6 +175,8 @@ async function Dashboard() {
       )}
 
       {billsView && (billsView.bills.length > 0 || billsView.suggestions.length > 0) && <UpcomingBills overview={billsView} />}
+
+      <TaxCard rows={taxProfiles.rows} today={dayKeyOf(now, tz)} />
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 

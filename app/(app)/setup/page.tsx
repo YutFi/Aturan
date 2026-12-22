@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronRight, CloudUpload, Smartphone } from "lucide-react";
+import { ChevronRight, CloudUpload, Landmark, Smartphone } from "lucide-react";
 import { HomeScreenButton } from "@/components/setup/home-screen-button";
 import { ShortcutGuide } from "@/components/setup/shortcut-guide";
 import { WebhookPanel, type SecretStatus } from "@/components/setup/webhook-panel";
@@ -32,6 +32,15 @@ export default function SetupPage() {
         <span className="min-w-0 flex-1">
           <span className="block text-lg font-semibold">Back up to Google Drive</span>
           <span className="block text-sm text-muted">Keep a safe copy of every month in your own Drive.</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
+      </Link>
+
+      <Link href="/tax" className={row}>
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent/15 text-accent-strong"><Landmark size={24} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-semibold">Plan for income tax <span className="text-sm font-normal text-muted">(optional)</span></span>
+          <span className="block text-sm text-muted">Enter your yearly income for an estimate and a filing reminder. You can skip this.</span>
         </span>
         <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
       </Link>

@@ -26,6 +26,7 @@ function seed() {
       { ...row(7, "50.00", "MYR", "Touch 'n Go eWallet", "Other", null, 0), entry_type: "topup", from_account: "Maybank", to_account: "Touch 'n Go eWallet" },
     ],
     bills: [],
+    taxProfiles: [],
     budgets: [{ id: "b1", category: "Overall", amount: "1500.00", currency: "MYR", period: "monthly" }],
     log: [],
     mode: { status: "connected", failedMonth: false },
@@ -86,9 +87,10 @@ const server = http.createServer((req, res) => {
     // test controls
     if (path === "/__reset") { db = seed(); return send(res, 200, { ok: true }); }
     if (path === "/__mode") { Object.assign(db.mode, body); return send(res, 200, db.mode); }
-    if (path === "/__state") return send(res, 200, { bills: db.bills, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
+    if (path === "/__state") return send(res, 200, { bills: db.bills, taxProfiles: db.taxProfiles, expenses: db.expenses, secretUsed: db.secretUsed, autotrack: db.autotrack });
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__android") { db.android = body?.present === false ? null : { ...(db.android ?? {}), ...body }; return send(res, 200, { ok: true }); }
+    if (path === "/__tax") { db.taxProfiles = body?.rows ?? []; db.taxMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
     if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
     if (path === "/__expenses") { db.expenses = body?.expenses ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__budgets") { db.budgets = body?.budgets ?? []; return send(res, 200, { ok: true }); }
@@ -157,6 +159,18 @@ const server = http.createServer((req, res) => {
         return send(res, 201);
       }
       if (req.method === "PATCH") { if (db.autotrack) Object.assign(db.autotrack, body); return send(res, 204); }
+    }
+    if (table === "tax_profiles") {
+      if (db.taxMissing) return send(res, 404, { code: "PGRST205", message: "Could not find the table 'public.tax_profiles' in the schema cache" });
+      if (req.method === "GET") return send(res, 200, applyFilters(db.taxProfiles, query).sort((a, b) => b.ya - a.ya));
+      if (req.method === "POST") {
+        const b = [].concat(body)[0];
+        if (db.taxProfiles.some((r) => r.ya === b.ya)) return send(res, 409, { code: "23505", message: "duplicate key value violates unique constraint" });
+        db.taxProfiles.push({ user_id: USER_ID, ...b });
+        return send(res, 201);
+      }
+      if (req.method === "PATCH") { const r = db.taxProfiles.find((x) => String(x.ya) === String(query.ya ?? "").replace("eq.", "")); if (r) Object.assign(r, body); return send(res, 204); }
+      if (req.method === "DELETE") { db.taxProfiles = db.taxProfiles.filter((x) => String(x.ya) !== String(query.ya ?? "").replace("eq.", "")); return send(res, 204); }
     }
     if (table === "recurring_bills" && db.billsMissing) return send(res, 404, { code: "PGRST205", message: "Could not find the table 'public.recurring_bills' in the schema cache" });
     if (table === "expenses" || table === "budgets" || table === "recurring_bills") {
