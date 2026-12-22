@@ -107,7 +107,7 @@ test.describe("AutoTrack dashboard card and manage page", () => {
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     await expect(page.getByTestId("autotrack-status")).toHaveCount(0);
     await page.goto("/setup");
-    await expect(page.getByRole("link", { name: /Payments are set up/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Payments connected/ })).toBeVisible();
   });
 
   test("a user who has not started sees the setup prompt", async ({ page }) => {

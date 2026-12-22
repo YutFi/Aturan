@@ -47,34 +47,27 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
   return (
     <div className="space-y-5">
-      <Card title="Your address and key">
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">Your Aturan address</h3>
-          <p className="text-sm text-muted">This tells the Shortcut where to send your payment messages. Tap the green button to copy it.</p>
-          <CopyRow text={endpoint || "…"} onCopy={() => copy(endpoint, "url")} done={copied === "url"} label="Copy my Aturan address" fieldLabel="Your Aturan address" />
-        </div>
-
-        <div className="space-y-3 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold">Your key</h3>
+      <Card title="Your key">
+        <div className="space-y-3">
           {status.has_secret ? (
             <p className="text-sm text-muted">
-              You already have a key (it ends in <span className="font-mono text-text">{status.secret_hint}</span>)
-              {status.last_used_at ? `, last used ${new Date(status.last_used_at).toLocaleString()}` : ", not used yet"}. For safety it cannot be shown again. If you lost it, make a new one.
+              You have a key ending in <span className="font-mono text-text">{status.secret_hint}</span>
+              {status.last_used_at ? `, last used ${new Date(status.last_used_at).toLocaleString()}` : ", not used yet"}. It can&apos;t be shown again. Lost it? Make a new one.
             </p>
           ) : (
-            <p className="text-sm text-muted">The key proves to Aturan that a message really came from your phone. Tap the button to make yours.</p>
+            <p className="text-sm text-muted">Your key shows Aturan that a payment came from your phone. Tap to make one.</p>
           )}
 
           {secret && (
             <div className="space-y-3 rounded-xl border border-warning/40 bg-warning/10 p-3">
-              <p className="flex gap-2 text-sm text-warning"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Copy it now. It is shown only once, and anyone who has it can add expenses to your account.</p>
+              <p className="flex gap-2 text-sm text-warning"><ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />Copy it now. It is shown only once. Anyone with it can add expenses to your account.</p>
               <CopyRow text={secret} mono onCopy={() => copy(secret, "secret")} done={copied === "secret"} label="Copy my key" fieldLabel="Your key" />
             </div>
           )}
 
           {confirmRotate ? (
             <div className="space-y-3 rounded-xl border border-border bg-surface-2 p-3">
-              <p className="text-sm">Your old key will stop working straight away, so you will need to tap Connect again in Setup. Continue?</p>
+              <p className="text-sm">Your old key stops working straight away. You will need to connect again. Continue?</p>
               <div className="grid grid-cols-2 gap-3">
                 <button type="button" onClick={() => setConfirmRotate(false)} disabled={busy} className="press h-12 rounded-xl border border-border font-medium">Cancel</button>
                 <button type="button" onClick={generate} disabled={busy} className="press h-12 rounded-xl bg-accent font-semibold text-accent-ink disabled:opacity-60">{busy ? "Working…" : "Make a new key"}</button>
@@ -88,9 +81,17 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>
+
+        <details className="pt-1 text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center text-muted">Your address (for advanced use)</summary>
+          <div className="space-y-2 pb-2">
+            <p className="text-muted">Where the Shortcut sends your payments.</p>
+            <CopyRow text={endpoint || "…"} onCopy={() => copy(endpoint, "url")} done={copied === "url"} label="Copy my Aturan address" fieldLabel="Your Aturan address" />
+          </div>
+        </details>
       </Card>
 
-      <details className="card px-4 py-3 text-sm">
+      <details className="rounded-xl border border-border px-4 py-1 text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">For developers: request format</summary>
         <div className="mt-3 space-y-3">
           <p className="text-muted">Send JSON with the header <code className="rounded bg-surface-2 px-1">Content-Type: application/json</code>.</p>
@@ -107,8 +108,8 @@ export function WebhookPanel({ status }: { status: SecretStatus }) {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="card space-y-3 p-4 sm:p-5">
-      <h2 className="text-base font-semibold">{title}</h2>
+    <section className="space-y-3">
+      <h2 className="sr-only">{title}</h2>
       {children}
     </section>
   );
