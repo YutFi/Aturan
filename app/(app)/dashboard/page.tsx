@@ -15,7 +15,8 @@ import { buildInsights } from "@/lib/insights";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBills, loadBudgets, loadCategoryRules, loadExpenses, loadProfile } from "@/lib/data";
+import { loadBills, loadBudgets, loadCategoryRules, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
+import { TaxCard } from "@/components/tax/tax-card";
 import { UpcomingBills } from "@/components/bills/upcoming-bills";
 import { billsOverview } from "@/lib/recurring";
 import { currentYearMonth, dayKeyOf, monthLabel, partsInZone, addMonths, todayRangeIso } from "@/lib/dates";
@@ -39,7 +40,7 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, rules] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, rules, taxProfiles] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
@@ -47,6 +48,7 @@ async function Dashboard() {
     supabase.rpc("autotrack_stats"),
     loadBills(supabase),
     loadCategoryRules(supabase),
+    loadTaxProfiles(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
   if (!setup.error && !setup.data) redirect("/autotrack");
@@ -150,6 +152,8 @@ async function Dashboard() {
       )}
 
       {billsView && (billsView.bills.length > 0 || billsView.suggestions.length > 0) && <UpcomingBills overview={billsView} />}
+
+      <TaxCard rows={taxProfiles.rows} today={dayKeyOf(now, tz)} />
 
       {hasFlow && <MoneyFlowCard flow={flow} currency={primary} />}
 
