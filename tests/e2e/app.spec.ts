@@ -43,14 +43,15 @@ test.describe("dashboard", () => {
 
   test("explains where the money went in plain words, on the dashboard and analytics", async ({ page }) => {
     await page.goto("/dashboard");
-    const card = page.getByTestId("month-summary");
+    // While the page streams in, the browser can briefly hold a second, hidden copy.
+    const card = page.getByTestId("month-summary").first();
     await expect(card).toBeVisible();
     await expect(card.getByText(/You've spent .* so far this month, across \d+ purchases?\./)).toBeVisible();
     await expect(card.getByText(/^(Most of it|All of it) went to /)).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
 
     await page.goto("/analytics");
-    await expect(page.getByTestId("month-summary")).toBeVisible();
+    await expect(page.getByTestId("month-summary").first()).toBeVisible();
   });
 
   test("shows friendly insights, with a budget warning first", async ({ page }) => {
@@ -117,17 +118,17 @@ test.describe("dashboard", () => {
 
   test("shows what was learned in Settings and lets you forget it", async ({ page }) => {
     await page.goto("/settings");
-    await expect(page.getByText("Nothing learned yet")).toBeVisible();
+    await expect(page.getByText("Nothing learned yet").first()).toBeVisible();
     await fetch("http://127.0.0.1:9998/rest/v1/category_rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "merchant", key: "demo noodle house", category: "Groceries", hits: 1 }) });
     await page.reload();
     await expect(page.getByText("demo noodle house")).toBeVisible();
     await page.getByRole("button", { name: "Forget demo noodle house" }).click();
-    await expect(page.getByText("Nothing learned yet")).toBeVisible();
+    await expect(page.getByText("Nothing learned yet").first()).toBeVisible();
     expect((await state()).rules).toEqual([]);
   });
 
   test("other pages render for a signed-in user", async ({ page }) => {
-    for (const [path, heading] of [["/analytics", /analytics/i], ["/budgets", /budgets/i], ["/setup", /set\s?up|connect/i], ["/settings", /settings/i]] as const) {
+    for (const [path, heading] of [["/analytics", /analytics/i], ["/budgets", /budgets/i], ["/setup", /set\s?up|connect/i], ["/settings", /settings/i], ["/more", /more/i], ["/payments", /tax & payments/i], ["/loan", /loan calculator/i], ["/health", /money health/i]] as const) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
       expect(await noHorizontalOverflow(page)).toBe(true);
@@ -319,7 +320,7 @@ test.describe("ringgit only", () => {
     await expect(page.getByRole("navigation", { name: "Currency" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "USD", exact: true })).toHaveCount(0);
     await expect(page.getByText("Pick one to see its analytics")).toHaveCount(0);
-    await expect(page.getByText("All amounts are in ringgit (MYR).")).toBeVisible();
+    await expect(page.getByText("All amounts are in ringgit (MYR).").first()).toBeVisible();
     // The converted USD purchase is part of the ringgit total, not hidden behind a toggle.
     await expect(page.getByText(/USD/)).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^←/ })).toHaveAttribute("href", /^\/analytics\?month=\d{4}-\d{2}$/);

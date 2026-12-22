@@ -47,7 +47,8 @@ async function audit(page: Page) {
     for (const el of hits) {
       const r = el.getBoundingClientRect();
       if (el.closest("[data-testid=splash]")) continue;
-      if (r.right > vw + 0.5 || r.left < -0.5) problems.push(`off screen: ${label(el)}`);
+      // Things inside a row that is meant to be swiped sideways (the account cards) may sit past the edge.
+      if ((r.right > vw + 0.5 || r.left < -0.5) && !el.closest("[data-scroll-x]")) problems.push(`off screen: ${label(el)}`);
       const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";
       const checkbox = el instanceof HTMLInputElement && ["checkbox", "radio"].includes(el.type);
       if (!inline && !checkbox && r.height < 43.5) problems.push(`small tap target (${Math.round(r.height)}px): ${label(el)}`);
@@ -74,6 +75,7 @@ async function audit(page: Page) {
       if (!visible(el) || el.closest("[data-testid=splash]")) continue;
       const s = getComputedStyle(el);
       if (s.textOverflow === "ellipsis") continue;
+      if (el.getBoundingClientRect().width <= 1) continue; // screen-reader-only text is clipped on purpose
       if (el.scrollWidth > el.clientWidth + 1 && s.overflowX !== "visible") problems.push(`text clipped: ${label(el)}`);
     }
     return problems;

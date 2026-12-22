@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { BackupCheck } from "@/components/drive/backup-check";
 import { DriveNotice } from "@/components/drive/drive-notice";
+import { AddFabLoader, AddFabPlaceholder } from "@/components/layout/add-fab-loader";
 import { AppNav } from "@/components/layout/app-nav";
 import { NameKeeper } from "@/components/ui/name-keeper";
 import { InstallBannerLoader } from "@/components/setup/install-banner-loader";
@@ -38,7 +39,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}><NameKeeper /></Suspense>
       <BackupCheck />
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 pt-6 pb-28 md:pb-10">{children}</main>
-      <AppNav variant="bottom" />
+      <AppNav variant="bottom" center={<Suspense fallback={<AddFabPlaceholder />}><AddFabLoader /></Suspense>} />
     </div>
   );
 }
