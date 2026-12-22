@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { loadRulesFor } from "@/lib/api/category-rules";
 import { readJsonBody } from "@/lib/api/request";
 import { categoriseWithRules, type CategoryRule } from "@/lib/categoriser";
+import { cleanShopName } from "@/lib/shop-name";
 import { authenticateDevice, type DeviceContext } from "@/lib/android/auth";
 import { BODY_MESSAGES, fieldsOf, logFailure, rateLimited, reply, serverError } from "@/lib/android/http";
 import { MAX_ANDROID_BODY_BYTES, transactionBatchSchema, type TransactionItem } from "@/lib/android/schemas";
@@ -125,7 +126,7 @@ async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: s
       status === "duplicate"
         ? "Already in Aturan."
         : describeSaved({
-            entryType, amount: inMyr?.amount ?? Number(amount).toFixed(2), currency: inMyr?.currency ?? currency, merchant,
+            entryType, amount: inMyr?.amount ?? Number(amount).toFixed(2), currency: inMyr?.currency ?? currency, merchant: cleanShopName(merchant),
             original: inMyr?.originalAmount && inMyr.originalCurrency ? { amount: inMyr.originalAmount, currency: inMyr.originalCurrency } : null,
             category: fix?.category ?? parsed.category,
             fromAccount: sameType ? parsed.fromAccount : null,

@@ -1,6 +1,7 @@
 import { NextResponse, connection } from "next/server";
 import { loadRulesFor } from "@/lib/api/category-rules";
 import { categoriseWithRules } from "@/lib/categoriser";
+import { cleanShopName } from "@/lib/shop-name";
 import { clientIp, hashedKey, readJsonBody } from "@/lib/api/request";
 import { readSavedInMyr } from "@/lib/fx-saved";
 import { FRIENDLY, describeSaved } from "@/lib/ingest-message";
@@ -153,7 +154,7 @@ export async function POST(request: Request) {
         amount: savedAmount,
         currency: savedCurrency,
         original,
-        merchant: parsed.merchant,
+        merchant: cleanShopName(parsed.merchant),
         category: parsed.category,
         fromAccount: parsed.fromAccount,
         toAccount: parsed.toAccount,

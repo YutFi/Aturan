@@ -34,7 +34,7 @@ describe("calendar helpers", () => {
 describe("finding repeating payments", () => {
   it("spots a monthly bill from two payments and predicts the next one", () => {
     const out = detectRecurring([pay("Demo Fibre", "129.00", "2026-10-05"), pay("DEMO FIBRE", "129.00", "2026-11-05")], TZ, "2026-12-01");
-    expect(out).toEqual([expect.objectContaining({ matchKey: "demo fibre", name: "DEMO FIBRE", amountCents: 12900, frequency: "monthly", lastPaid: "2026-11-05", nextDue: "2026-12-05", count: 2 })]);
+    expect(out).toEqual([expect.objectContaining({ matchKey: "demo fibre", name: "Demo Fibre", amountCents: 12900, frequency: "monthly", lastPaid: "2026-11-05", nextDue: "2026-12-05", count: 2 })]);
   });
 
   it("allows a utility bill to vary a little when there are three payments", () => {
