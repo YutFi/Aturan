@@ -23,6 +23,7 @@ alter table public.fx_rates enable row level security;
 revoke all on public.fx_rates from anon, authenticated;
 grant select on public.fx_rates to authenticated;
 grant select, insert, update, delete on public.fx_rates to service_role;
+drop policy if exists "fx_rates: read" on public.fx_rates;
 create policy "fx_rates: read" on public.fx_rates for select to authenticated using (true);
 
 -- Approximate starting rates so a conversion always works, even before the first live fetch or if
