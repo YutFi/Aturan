@@ -6,6 +6,7 @@
  * N days of this month against the first N days of last month, so the 3rd of the month is never
  * compared with a whole previous month.
  */
+import { budgetPace } from "@/lib/budget-helper";
 import { addMonths, daysInMonth, monthLabel, partsInZone, type YearMonth } from "@/lib/dates";
 import { formatMoney, percentChange } from "@/lib/money";
 import { budgetProgress, compareMonths, spendByCategory, totalCents, type BudgetRow, type ExpenseRow } from "@/lib/stats";
@@ -44,6 +45,11 @@ export type InsightInput = {
   /** Last month's spending in `currency`. */
   prevRows: ExpenseRow[];
   budgets: BudgetRow[];
+  /**
+   * Spending from earlier months in `currency`. Optional: when given, "heading over" warnings go by what the
+   * rest of a month usually costs instead of just extending this month's daily average.
+   */
+  historyRows?: ExpenseRow[];
   /** Today's day of the month when `month` is the current month, otherwise null (a finished month). */
   today: number | null;
 };
@@ -55,8 +61,6 @@ const MIN_CATEGORY_BASE_CENTS = 2000;
 const MIN_CATEGORY_CHANGE_PERCENT = 20;
 const MIN_CATEGORY_DELTA_CENTS = 1000;
 const MIN_TOTAL_CHANGE_PERCENT = 10;
-/** Projections from the first few days of a month are guesses, so wait a little before warning. */
-const MIN_DAYS_FOR_PACE = 5;
 
 const ORDER: Record<InsightKind, number> = {
   "budget-over": 0,
@@ -116,16 +120,15 @@ function budgetInsights(input: InsightInput, monthDays: number): Insight[] {
       });
       continue;
     }
-    if (today >= MIN_DAYS_FOR_PACE) {
-      const projected = Math.round((p.spentCents / today) * monthDays);
-      // A small cushion so a projection that lands just over the line does not nag.
-      if (projected > p.budgetCents * 1.05) {
-        out.push({
-          id: `budget-pace:${b.category}`, kind: "budget-pace", tone: "warn", category,
-          title: `Heading over your ${name}`,
-          text: `At this pace you'll spend about ${formatMoney(projected, currency)} this month, around ${formatMoney(projected - p.budgetCents, currency)} more than your budget.`,
-        });
-      }
+    const pace = budgetPace({ budget: b, monthRows, historyRows: input.historyRows, month: input.month, today, timeZone: input.timeZone });
+    if (pace?.willExceed) {
+      out.push({
+        id: `budget-pace:${b.category}`, kind: "budget-pace", tone: "warn", category,
+        title: `Heading over your ${name}`,
+        text: pace.basis === "history"
+          ? `Going by your last few months, you'll spend about ${formatMoney(pace.projectedCents, currency)} this month, around ${formatMoney(pace.overByCents, currency)} more than your budget.`
+          : `At this pace you'll spend about ${formatMoney(pace.projectedCents, currency)} this month, around ${formatMoney(pace.overByCents, currency)} more than your budget.`,
+      });
     }
   }
   if (out.length === 0) {

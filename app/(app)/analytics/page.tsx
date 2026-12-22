@@ -71,7 +71,7 @@ async function Analytics({ searchParams }: { searchParams: SearchParams }) {
   const biggest = [...monthRows].sort((a, b) => Number(b.amount) - Number(a.amount))[0];
 
   const insights = buildInsights({
-    currency, timeZone: tz, month: selected, monthRows, prevRows, budgets: budgets.rows,
+    currency, timeZone: tz, month: selected, monthRows, prevRows, budgets: budgets.rows, historyRows: rows,
     today: isCurrent ? partsInZone(nowMs(), tz).day : null,
   });
   const summary = buildMonthSummary({
