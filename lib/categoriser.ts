@@ -6,7 +6,7 @@
  * Nothing leaves the app: no AI service, no model, just small rules stored per person.
  *
  * Two kinds of rule, keyed on what the transaction says:
- * - merchant: the whole shop name ("demo noodle house"). One correction is enough. The latest choice wins.
+ * - merchant: the whole shop name, cleaned ("demo noodle house"; "GRAB*A-123" and "Grab Malaysia" are both "grab"). One correction is enough. The latest choice wins.
  * - keyword: one word of a shop name ("noodle"). The first word of a name is its brand and counts double,
  *   so one correction teaches "McDonald's KLCC" -> "McDonald's Bangsar". Any other word needs two
  *   corrections in the same direction before it is used, so a one-off like "Bangsar" never sticks.
@@ -14,6 +14,7 @@
  * All of this is pure and has no database or network access, so it is easy to test.
  */
 import { CATEGORIES, UNKNOWN_MERCHANT, type Category } from "@/lib/categories";
+import { shopKeyOf } from "@/lib/shop-name";
 
 export type RuleKind = "merchant" | "keyword";
 
@@ -42,8 +43,16 @@ const STOP_WORDS = new Set([
   "debit", "credit", "card", "transfer", "purchase", "pos", "ref", "txn",
 ]);
 
-/** "Demo Noodle House*" and "DEMO NOODLE HOUSE" are the same shop. */
+/**
+ * "Demo Noodle House*" and "DEMO NOODLE HOUSE" are the same shop, and so are "GRAB*A-123" and
+ * "Grab Malaysia": the key is built from the cleaned shop name (lib/shop-name.ts).
+ */
 export function merchantKeyOf(merchant: string): string {
+  return shopKeyOf(merchant);
+}
+
+/** How rules saved before shop names were cleaned were keyed: the raw text, lower-cased. Only used to find old rules. */
+function legacyKeyOf(merchant: string): string {
   return merchant.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 120);
 }
 
@@ -97,7 +106,7 @@ export function suggestCategory(rules: readonly CategoryRule[], merchant: string
   if (!isLearnable(merchant)) return null;
   const index = indexOf(rules);
 
-  const exact = index.merchant.get(merchantKeyOf(merchant));
+  const exact = index.merchant.get(merchantKeyOf(merchant)) ?? index.merchant.get(legacyKeyOf(merchant));
   if (exact) return { category: exact.category, source: "merchant", key: exact.key };
 
   const votes = new Map<Category, { score: number; key: string; best: number }>();
