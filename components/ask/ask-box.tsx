@@ -33,10 +33,9 @@ export function AskBox({ examples }: { examples: string[] }) {
       <h2 id={`${uid}-title`} className="text-base font-semibold">Ask your data</h2>
       <p className="mt-1 text-sm text-muted">Ask about your own spending in plain words. Answers come only from your own records. Nothing is sent to any outside service.</p>
       <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-        <label htmlFor={`${uid}-q`} className="sr-only">Your question</label>
         <input
           ref={input}
-          id={`${uid}-q`}
+          aria-label="Your question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={200}
