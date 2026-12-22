@@ -11,7 +11,9 @@ import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { CountUp } from "@/components/ui/count-up";
 import { InsightCards } from "@/components/insights/insight-cards";
+import { MonthSummaryCard } from "@/components/insights/month-summary-card";
 import { buildInsights } from "@/lib/insights";
+import { buildMonthSummary } from "@/lib/month-summary";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
@@ -88,6 +90,8 @@ async function Dashboard() {
     currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
   }).slice(0, 2);
 
+  const summary = buildMonthSummary({ currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, today: dayOfMonth });
+
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
     value: d.cents,
@@ -139,6 +143,8 @@ async function Dashboard() {
           tone={overallProgress ? (overallProgress.exceeded ? "bad" : "good") : undefined}
         />
       </section>
+
+      {summary && <MonthSummaryCard summary={summary} />}
 
       {insights.length > 0 && (
         <section aria-labelledby="insights-title" className="space-y-3">
