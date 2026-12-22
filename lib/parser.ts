@@ -274,7 +274,7 @@ const CATEGORY_KEYWORDS: Array<[Category, RegExp]> = [
   ["Shopping", /\b(?:shopee(?!\s?food)|lazada|ikea|zalora|uniqlo|h&m|zara|amazon|taobao|temu|shein|mr\.? ?diy|watsons|guardian|decathlon|courts|harvey norman|apple store|mall|store|shop|boutique)\b/i],
 ];
 
-function categorise(merchant: string | null, text: string): Category {
+export function categorise(merchant: string | null, text: string): Category {
   const target = merchant ?? "";
   for (const [category, re] of CATEGORY_KEYWORDS) {
     if (target && re.test(target)) return category;
@@ -373,7 +373,7 @@ export function zonedTimeToIso(y: number, mo: number, d: number, h: number, mi: 
   return new Date(guess - offset * 60000).toISOString();
 }
 
-function findDate(text: string, timeZone: string): { iso: string | null; hadTime: boolean } {
+export function findDate(text: string, timeZone: string): { iso: string | null; hadTime: boolean } {
   let y: number | undefined, mo: number | undefined, d: number | undefined;
   let m: RegExpExecArray | null;
 
