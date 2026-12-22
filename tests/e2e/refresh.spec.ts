@@ -38,7 +38,7 @@ test.describe("new look", () => {
   test("More lists the tools and the app pages", async ({ page }) => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More", level: 1 })).toBeVisible();
-    for (const name of [/Money health/, /Income tax/, /Loan calculator/, /Bills and subscriptions/, /Connect your payments/, /Settings/]) {
+    for (const name of [/Money health/, /Tax & payments/, /Loan calculator/, /Bills and subscriptions/, /Connect your payments/, /Settings/]) {
       await expect(page.getByRole("link", { name })).toBeVisible();
     }
     await page.getByRole("link", { name: /Settings/ }).click();

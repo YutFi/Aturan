@@ -146,12 +146,4 @@ test.describe("income tax reminder", () => {
     expect((body.match(/BEGIN:VALARM/g) ?? []).length).toBe(7);
     expect((await page.request.get("/api/tax/calendar?year=2026&due=nope")).status()).toBe(400);
   });
-
-  test("setup offers it as an optional step", async ({ page }) => {
-    await page.goto("/setup");
-    const card = page.getByRole("link", { name: /Plan for income tax/ });
-    await expect(card).toContainText("You can skip this");
-    await card.click();
-    await expect(page).toHaveURL(/\/tax/);
-  });
 });

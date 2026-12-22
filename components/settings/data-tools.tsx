@@ -37,7 +37,7 @@ export function DataTools() {
     a.remove();
     URL.revokeObjectURL(url);
     setBusy(null);
-    setMessage({ ok: true, text: `Exported ${rows.length} expense${rows.length === 1 ? "" : "s"}.` });
+    setMessage({ ok: true, text: `Downloaded ${rows.length} expense${rows.length === 1 ? "" : "s"}.` });
   }
 
   async function deleteTests() {
@@ -65,25 +65,25 @@ export function DataTools() {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <p className="text-sm text-muted">Download every expense as a spreadsheet file. Merchant names starting with = + - or @ are made safe for Excel and Numbers.</p>
+        <p className="text-sm text-muted">Get a spreadsheet of all your expenses.</p>
         <button type="button" onClick={exportCsv} disabled={busy !== null} className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
-          <Download size={18} aria-hidden="true" /> {busy === "export" ? "Preparing…" : "Export expenses (CSV)"}
+          <Download size={18} aria-hidden="true" /> {busy === "export" ? "Preparing…" : "Download my expenses"}
         </button>
       </div>
 
       <div className="space-y-2 border-t border-border pt-5">
-        <p className="text-sm text-muted">Remove the expenses created by the parser test and setup test. Real expenses are not touched.</p>
+        <p className="text-sm text-muted">Remove the test payments made while setting up. Your real ones stay.</p>
         <button type="button" onClick={deleteTests} disabled={busy !== null} className="press h-12 w-full rounded-xl border border-border bg-surface-2 font-medium disabled:opacity-60">
-          {busy === "tests" ? "Deleting…" : "Delete test expenses"}
+          {busy === "tests" ? "Deleting…" : "Clear test payments"}
         </button>
       </div>
 
       <div className="space-y-2 border-t border-border pt-5">
-        <p className="text-sm text-muted">Delete <strong className="text-text">all</strong> of your expenses. Budgets and your account stay. Export first if you want a copy; this can&apos;t be undone.</p>
+        <p className="text-sm text-muted">Delete <strong className="text-text">all</strong> your expenses. Your budgets and account stay. This can&apos;t be undone, so download a copy first.</p>
         <label htmlFor="confirm-all" className="block text-sm font-medium">Type DELETE to confirm</label>
         <input id="confirm-all" autoComplete="off" autoCapitalize="characters" value={confirmAll} onChange={(e) => setConfirmAll(e.target.value)} className="block h-12 w-full rounded-xl border border-border bg-surface-2 px-4" />
         <button type="button" onClick={deleteAll} disabled={confirmAll.trim() !== "DELETE" || busy !== null} className="h-12 w-full rounded-xl border border-danger/40 font-medium text-danger disabled:cursor-not-allowed disabled:opacity-40">
-          {busy === "all" ? "Deleting…" : "Delete all expenses"}
+          {busy === "all" ? "Deleting…" : "Delete all my expenses"}
         </button>
       </div>
 

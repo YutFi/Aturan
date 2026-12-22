@@ -1,6 +1,6 @@
 "use client";
 
-import { SquarePlus, Smartphone } from "lucide-react";
+import { ChevronRight, SquarePlus } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { GuideShot } from "@/components/setup/guide-shot";
 import { Sheet } from "@/components/ui/sheet";
@@ -59,14 +59,14 @@ export function HomeScreenButton({ variant = "pill" }: { variant?: "pill" | "car
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="card press lift flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:border-accent/60"
+          className="card press flex min-h-20 w-full items-center gap-4 p-4 text-left hover:border-accent/60"
         >
-          <span aria-hidden="true" className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-strong"><Smartphone size={22} /></span>
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent/15 text-accent-strong"><SquarePlus size={24} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">Put Aturan on your Home Screen</span>
-            <span className="block text-sm text-muted">Opens like a real app, full screen, with its own icon.</span>
+            <span className="block text-lg font-semibold">Add to Home Screen</span>
+            <span className="block text-sm text-muted">Opens like a normal app.</span>
           </span>
-          <span aria-hidden="true" className="text-muted">→</span>
+          <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted" />
         </button>
       ) : (
         <button

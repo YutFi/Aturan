@@ -10,7 +10,7 @@ type Item = { href: string; title: string; text: string; icon: LucideIcon; tint:
 
 const TOOLS: Item[] = [
   { href: "/health", title: "Money health", text: "A 0 to 100 score from how you spend and save", icon: HeartPulse, tint: "#f43f5e" },
-  { href: "/tax", title: "Income tax", text: "Estimate your Malaysian income tax with reliefs", icon: Landmark, tint: "#8b5cf6" },
+  { href: "/payments", title: "Tax & payments", text: "Income tax, road tax and zakat, with reminders", icon: Landmark, tint: "#8b5cf6" },
   { href: "/loan", title: "Loan calculator", text: "Home, car and personal loans, reducing or flat rate", icon: Calculator, tint: "#0ea5e9" },
   { href: "/bills", title: "Bills and subscriptions", text: "What repeats, and what is due soon", icon: Receipt, tint: "#f59e0b" },
 ];

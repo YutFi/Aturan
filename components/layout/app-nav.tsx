@@ -12,15 +12,15 @@ const budgets = { href: "/budgets", label: "Budgets", icon: PiggyBank } as const
 const more = { href: "/more", label: "More", icon: Ellipsis } as const;
 
 /** Pages that live under "More": the tools and the settings. */
-const MORE_ROUTES = ["/more", "/bills", "/tax", "/loan", "/health", "/setup", "/autotrack", "/settings", "/archive", "/parser-test"];
+const MORE_ROUTES = ["/more", "/bills", "/payments", "/tax", "/loan", "/health", "/payments", "/setup", "/autotrack", "/settings", "/archive", "/parser-test"];
 
-const topItems = [home, analytics, budgets, { href: "/bills", label: "Bills" }, { href: "/tax", label: "Income tax" }, { href: "/more", label: "More" }] as const;
+const topItems = [home, analytics, budgets, { href: "/bills", label: "Bills" }, { href: "/payments", label: "Tax & payments" }, { href: "/more", label: "More" }] as const;
 
 export function AppNav({ variant, center }: { variant: "top" | "bottom"; center?: ReactNode }) {
   const pathname = usePathname();
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  // Desktop shows Bills and Income tax as their own tabs, so More is only lit for the rest.
-  const topOwned = ["/bills", "/tax"];
+  // Desktop shows Bills and Tax & payments as their own tabs, so More is only lit for the rest.
+  const topOwned = ["/bills", "/payments", "/tax"];
   const isActive = (href: string) => (href === "/more" ? MORE_ROUTES.some(under) && !topOwned.some(under) : under(href));
 
   if (variant === "top") {

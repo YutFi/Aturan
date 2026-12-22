@@ -10,6 +10,8 @@ import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { AlertCards } from "@/components/insights/alert-cards";
 import { InsightCards } from "@/components/insights/insight-cards";
+import { AskBox } from "@/components/ask/ask-box";
+import { EXAMPLE_QUESTIONS } from "@/lib/ask";
 import { MonthSummaryCard } from "@/components/insights/month-summary-card";
 import { buildAlerts } from "@/lib/alerts";
 import { buildInsights } from "@/lib/insights";
@@ -164,6 +166,8 @@ async function Dashboard() {
       <AlertCards alerts={alerts} />
 
       {summary && <MonthSummaryCard summary={summary} />}
+
+      <AskBox examples={EXAMPLE_QUESTIONS.slice(0, 4)} />
 
       {insights.length > 0 && (
         <section aria-labelledby="insights-title" className="space-y-3">

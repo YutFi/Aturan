@@ -25,7 +25,7 @@ export function TaxCard({ rows, today }: { rows: TaxProfileRow[]; today: string 
   const pick = pickTaxReminder(rows, today);
   if (!pick) {
     return (
-      <Link href="/tax" className={base}>
+      <Link href="/payments/tax" className={base}>
         <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent-strong"><Landmark size={20} /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Income tax</span>
@@ -50,7 +50,7 @@ export function TaxCard({ rows, today }: { rows: TaxProfileRow[]; today: string 
         : `Your estimate: ${formatMoney(result.taxPayableCents, "MYR")} tax, matching what you paid.`;
 
   return (
-    <Link href="/tax" data-testid="tax-reminder-card" className={`${base} ${active ? "border-warning/40 bg-warning/10" : ""}`}>
+    <Link href="/payments/tax" data-testid="tax-reminder-card" className={`${base} ${active ? "border-warning/40 bg-warning/10" : ""}`}>
       <span aria-hidden="true" className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${active ? "bg-warning/20 text-warning" : "bg-accent/15 text-accent-strong"}`}>
         {active ? <BellRing size={20} /> : <Landmark size={20} />}
       </span>
