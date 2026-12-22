@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataTools } from "@/components/settings/data-tools";
+import { LearnedCategories } from "@/components/settings/learned-categories";
 import { DeleteAccount } from "@/components/settings/delete-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
@@ -11,7 +12,7 @@ import { DrivePanel } from "@/components/drive/drive-panel";
 import { loadDriveOverview } from "@/lib/backup/overview";
 import { requireUser } from "@/lib/auth";
 import { nowMs } from "@/lib/clock";
-import { loadFxStatus, loadProfile } from "@/lib/data";
+import { loadCategoryRules, loadFxStatus, loadProfile } from "@/lib/data";
 import { rateStatus } from "@/lib/fx";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,7 +32,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok }, overview, params, fx] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadFxStatus(supabase)]);
+  const [{ profile, ok }, overview, params, fx, rules] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadFxStatus(supabase), loadCategoryRules(supabase)]);
   const flash = typeof params.drive === "string" ? params.drive : undefined;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -47,6 +48,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
           <p className="text-sm text-muted">Aturan shows everything in ringgit (MYR). Money you pay, send or receive in another currency is converted to ringgit when it is saved, and the original amount is kept on the transaction.</p>
           <p className="mt-2 text-sm" data-testid="rate-status">{rateStatus(fx, nowMs()).text}</p>
         </Panel>
+        <Panel title="Learned categories"><LearnedCategories rules={rules} /></Panel>
         <Panel title="Appearance"><div className="space-y-4"><ThemeToggle /><GlassToggle /></div></Panel>
         <Panel title="Password"><PasswordForm /></Panel>
       </div>

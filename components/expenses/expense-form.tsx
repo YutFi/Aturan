@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { isLearnable, learnFromCorrection, suggestCategory, type CategoryRule } from "@/lib/categoriser";
 import { CATEGORIES, CURRENCIES, ENTRY_TYPES, ENTRY_TYPE_LABELS, PAYMENT_METHODS, type EntryType } from "@/lib/categories";
 import type { ExpenseRow } from "@/lib/stats";
 import { createClient } from "@/lib/supabase/client";
@@ -22,16 +23,20 @@ type Props = {
   /** The expense being edited; omit to add a new one. */
   expense?: ExpenseRow;
   defaultCurrency: string;
+  /** What Aturan has learned from earlier category changes. */
+  rules?: CategoryRule[];
   onDone: () => void;
 };
 
-export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
+export function ExpenseForm({ expense, defaultCurrency, rules = [], onDone }: Props) {
   const uid = useId();
   const editing = Boolean(expense);
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency);
   const [merchant, setMerchant] = useState(expense?.merchant ?? "");
   const [category, setCategory] = useState(expense?.category ?? "Other");
+  // Once the person picks a category themselves, Aturan stops suggesting one and learns from the pick.
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState(expense?.payment_method ?? "");
   const [entryType, setEntryType] = useState<EntryType>(expense?.entry_type ?? "expense");
   // The one account the person fills in: where the money came from (spent, top-up) or went to (received).
@@ -57,10 +62,34 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
     if (parse.total) setAmount(parse.total);
     if (isSupportedCurrency(parse.currency)) setCurrency(parse.currency);
     if (parse.merchant) setMerchant(parse.merchant);
-    setCategory(parse.category);
+    // What Aturan learned about this shop wins over the guess from the receipt text.
+    setCategory((parse.merchant ? suggestCategory(rules, parse.merchant)?.category : null) ?? parse.category);
     if (parse.date) setDate(toLocalInput(parse.date));
     // The amount is only ever a suggestion until the person says it is right.
     setAmountConfirmed(parse.total === null);
+  }
+
+  /** The category Aturan learned for what is typed in the merchant box (null when nothing was learned). */
+  const learned = entryType === "expense" ? suggestCategory(rules, merchant) : null;
+
+  function changeMerchant(value: string) {
+    setMerchant(value);
+    // On a new entry the suggestion fills the category until the person chooses one.
+    if (!expense && !categoryTouched) setCategory(suggestCategory(rules, value)?.category ?? "Other");
+  }
+
+  /** Remembers a changed category so the next payment from this shop gets it. Never blocks saving. */
+  async function learn(merchantName: string, chosen: string) {
+    if (!isLearnable(merchantName)) return;
+    const changed = expense ? chosen !== expense.category : categoryTouched;
+    if (!changed) return;
+    try {
+      const changes = learnFromCorrection(rules, merchantName, chosen as (typeof CATEGORIES)[number]);
+      if (changes.upserts.length === 0) return;
+      await createClient().from("category_rules").upsert(changes.upserts.map((r) => ({ kind: r.kind, key: r.key, category: r.category, hits: r.hits })), { onConflict: "user_id,kind,key" });
+    } catch {
+      // Learning is a bonus. A failure here must never lose the saved transaction.
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -110,6 +139,7 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       setMessage(`Could not save. ${describeDbError(error)}`.trim());
       return;
     }
+    if (d.entryType === "expense") await learn(d.merchant, d.category);
     onDone();
   }
 
@@ -171,7 +201,7 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
         <p data-testid="fx-hint" className="-mt-2 text-xs text-muted">Saved in ringgit. Aturan converts {currency} to MYR at the latest exchange rate and keeps the original amount.</p>
       )}
       <Labeled id={`${uid}-merchant`} label={entryType === "income" ? "Received from" : entryType === "topup" ? "Top-up to (wallet)" : "Merchant"} error={errors.merchant}>
-        <input id={`${uid}-merchant`} autoComplete="off" maxLength={200} value={merchant} onChange={(e) => setMerchant(e.target.value)} aria-invalid={errors.merchant ? true : undefined} className={inputClass} />
+        <input id={`${uid}-merchant`} autoComplete="off" maxLength={200} value={merchant} onChange={(e) => changeMerchant(e.target.value)} aria-invalid={errors.merchant ? true : undefined} className={inputClass} />
       </Labeled>
       <Labeled id={`${uid}-account`} label={entryType === "income" ? "Into account (optional)" : entryType === "topup" ? "From account (optional)" : "Paid from (optional)"} error={errors.fromAccount ?? errors.toAccount}>
         <input id={`${uid}-account`} autoComplete="off" maxLength={100} value={account} onChange={(e) => setAccount(e.target.value)} placeholder="e.g. Maybank" className={inputClass} />
@@ -179,9 +209,10 @@ export function ExpenseForm({ expense, defaultCurrency, onDone }: Props) {
       {entryType === "expense" && (
       <div className="grid gap-4 sm:grid-cols-2">
         <Labeled id={`${uid}-category`} label="Category" error={errors.category}>
-          <select id={`${uid}-category`} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
+          <select id={`${uid}-category`} value={category} onChange={(e) => { setCategory(e.target.value); setCategoryTouched(true); }} className={inputClass}>
             {CATEGORIES.map((c) => (<option key={c}>{c}</option>))}
           </select>
+          {learned && learned.category === category && <p className="text-xs text-muted">Chosen from your earlier changes. Pick another and Aturan will learn it.</p>}
         </Labeled>
         <Labeled id={`${uid}-pm`} label="Payment method" error={errors.paymentMethod}>
           <select id={`${uid}-pm`} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>

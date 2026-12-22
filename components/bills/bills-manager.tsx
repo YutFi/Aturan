@@ -24,9 +24,9 @@ const REMIND_OPTIONS = [
 
 const btn = "press inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold disabled:opacity-60";
 
-export function BillsManager({ overview, today, startAdding = false }: { overview: BillsOverview; today: string; startAdding?: boolean }) {
+export function BillsManager({ overview, today, startAdding = false, startEditing }: { overview: BillsOverview; today: string; startAdding?: boolean; startEditing?: BillRow }) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; bill: BillRow } | null>(startAdding ? { mode: "add" } : null);
+  const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; bill: BillRow } | null>(startEditing ? { mode: "edit", bill: startEditing } : startAdding ? { mode: "add" } : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 

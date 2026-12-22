@@ -97,6 +97,35 @@ test.describe("dashboard", () => {
     expect((await state()).expenses.some((e) => e.merchant === "E2E Test Shop" && e.amount === "12.34")).toBe(true);
   });
 
+  test("learns a changed category and suggests it for the same shop next time", async ({ page }) => {
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: /Synthetic Cafe/ }).first().click();
+    await page.getByLabel("Category", { exact: true }).selectOption("Entertainment");
+    await page.locator("button[type=submit]", { hasText: "Save changes" }).click();
+    await expect.poll(async () => (await state()).rules.find((r) => r.kind === "merchant")).toMatchObject({ key: "synthetic cafe", category: "Entertainment", hits: 1 });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("textbox", { name: "Merchant", exact: true }).fill("SYNTHETIC CAFE");
+    await expect(page.getByLabel("Category", { exact: true })).toHaveValue("Entertainment");
+    await expect(page.getByText("Chosen from your earlier changes")).toBeVisible();
+    // Choosing a category by hand stops the suggestion from overwriting it.
+    await page.getByLabel("Category", { exact: true }).selectOption("Fuel");
+    await page.getByRole("textbox", { name: "Merchant", exact: true }).fill("Synthetic Cafe ");
+    await expect(page.getByLabel("Category", { exact: true })).toHaveValue("Fuel");
+  });
+
+  test("shows what was learned in Settings and lets you forget it", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByText("Nothing learned yet")).toBeVisible();
+    await fetch("http://127.0.0.1:9998/rest/v1/category_rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "merchant", key: "demo noodle house", category: "Groceries", hits: 1 }) });
+    await page.reload();
+    await expect(page.getByText("demo noodle house")).toBeVisible();
+    await page.getByRole("button", { name: "Forget demo noodle house" }).click();
+    await expect(page.getByText("Nothing learned yet")).toBeVisible();
+    expect((await state()).rules).toEqual([]);
+  });
+
   test("other pages render for a signed-in user", async ({ page }) => {
     for (const [path, heading] of [["/analytics", /analytics/i], ["/budgets", /budgets/i], ["/setup", /set\s?up|connect/i], ["/settings", /settings/i]] as const) {
       await page.goto(path);

@@ -1,8 +1,10 @@
 import { nowMs } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AlertCards } from "@/components/insights/alert-cards";
 import { BillsManager } from "@/components/bills/bills-manager";
 import { requireUser } from "@/lib/auth";
+import { findBillPriceRises } from "@/lib/alerts";
 import { loadBills, loadExpenses, loadProfile } from "@/lib/data";
 import { dayKeyOf } from "@/lib/dates";
 import { billsOverview } from "@/lib/recurring";
@@ -27,6 +29,8 @@ async function Bills({ searchParams }: { searchParams: SearchParams }) {
   const [{ profile }, bills, expenses] = await Promise.all([loadProfile(supabase, user.id), loadBills(supabase), loadExpenses(supabase)]);
   const today = dayKeyOf(nowMs(), profile.timezone);
   const overview = billsOverview(bills.rows, expenses.rows, profile.timezone, today);
+  const priceRises = findBillPriceRises(bills.rows, expenses.rows, profile.timezone, today);
+  const editing = typeof params.edit === "string" ? bills.rows.find((b) => b.id === params.edit && b.status === "active") : undefined;
 
   return (
     <div className="space-y-5">
@@ -44,7 +48,8 @@ async function Bills({ searchParams }: { searchParams: SearchParams }) {
           {(bills.error || expenses.error) && (
             <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">Some data could not be loaded. Please refresh.</p>
           )}
-          <BillsManager overview={overview} today={today} startAdding={params.add === "1"} />
+          <AlertCards alerts={priceRises} heading="Bills that cost more" />
+          <BillsManager overview={overview} today={today} startAdding={params.add === "1"} startEditing={editing} />
         </>
       )}
     </div>

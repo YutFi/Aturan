@@ -10,14 +10,16 @@ import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
 import { CountUp } from "@/components/ui/count-up";
+import { AlertCards } from "@/components/insights/alert-cards";
 import { InsightCards } from "@/components/insights/insight-cards";
 import { MonthSummaryCard } from "@/components/insights/month-summary-card";
+import { buildAlerts } from "@/lib/alerts";
 import { buildInsights } from "@/lib/insights";
 import { buildMonthSummary } from "@/lib/month-summary";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
-import { loadBills, loadBudgets, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
+import { loadBills, loadBudgets, loadCategoryRules, loadExpenses, loadProfile, loadTaxProfiles } from "@/lib/data";
 import { TaxCard } from "@/components/tax/tax-card";
 import { UpcomingBills } from "@/components/bills/upcoming-bills";
 import { billsOverview } from "@/lib/recurring";
@@ -42,13 +44,14 @@ export default function DashboardPage() {
 async function Dashboard() {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, taxProfiles] = await Promise.all([
+  const [{ profile, ok: profileOk }, expenses, budgets, setup, captured, bills, rules, taxProfiles] = await Promise.all([
     loadProfile(supabase, user.id),
     loadExpenses(supabase),
     loadBudgets(supabase),
     supabase.from("autotrack_setups").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.rpc("autotrack_stats"),
     loadBills(supabase),
+    loadCategoryRules(supabase),
     loadTaxProfiles(supabase),
   ]);
   // First time here: walk them through AutoTrack. A failed lookup (e.g. migration not applied yet) never blocks the dashboard.
@@ -102,6 +105,9 @@ async function Dashboard() {
   // Hidden until the bills database update has been run, so the dashboard never shows a broken card.
   const billsView = bills.missing || bills.error ? null : billsOverview(bills.rows, expenses.rows, tz, dayKeyOf(now, tz));
 
+  // Odd payments, double charges and bills that cost more. Quiet when the bills update has not been run.
+  const alerts = buildAlerts({ rows: expenses.rows, bills: bills.missing || bills.error ? [] : bills.rows, timeZone: tz, now }).slice(0, 3);
+
   const flow = moneyFlow(monthEntries.filter((r) => r.currency === primary));
   const hasFlow = flow.receivedCents > 0 || flow.toppedUpCents > 0;
 
@@ -144,6 +150,8 @@ async function Dashboard() {
         />
       </section>
 
+      <AlertCards alerts={alerts} />
+
       {summary && <MonthSummaryCard summary={summary} />}
 
       {insights.length > 0 && (
@@ -183,6 +191,7 @@ async function Dashboard() {
         rows={expenses.entries.slice(0, 300)}
         timeZone={tz}
         defaultCurrency={profile.default_currency}
+        rules={rules}
         truncated={expenses.truncated || expenses.entries.length > 300}
       />
     </div>
