@@ -10,8 +10,9 @@
  *
  * Pure and deterministic: callers pass the rows and "now". Rows are already in one currency (ringgit).
  */
-// The one place shop names are turned into comparable keys. Swap this import if a better key function lands.
+// Shop names are compared by their cleaned key, so "GRAB*A-123" and "Grab Malaysia" are one shop.
 import { keywordsOf, merchantKeyOf } from "@/lib/categoriser";
+import { cleanShopName } from "@/lib/shop-name";
 import { UNKNOWN_MERCHANT, type Category } from "@/lib/categories";
 import { addMonths, currentYearMonth, dayKeyOf, monthKey, partsInZone, type YearMonth } from "@/lib/dates";
 import { formatMoney, toCents } from "@/lib/money";
@@ -97,6 +98,11 @@ function yearPeriod(year: number, phrase: string): Period {
   return { from: `${year}-01-01`, to: `${year + 1}-01-01`, phrase, assumed: false };
 }
 
+/** Lower-case words, one space apart. Not the shop key: that drops numbers such as "2025" or "30". */
+function plainWords(text: string): string {
+  return text.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 const hasPhrase = (padded: string, phrase: string) => padded.includes(` ${phrase} `);
 
 function findPeriod(tokens: string[], ctx: AskContext): { period: Period; used: Set<string> } | { error: string } {
@@ -168,7 +174,7 @@ function indexShops(rows: ExpenseRow[]): ShopIndex {
     let shop = byKey.get(key);
     if (!shop) {
       const words = keywordsOf(r.merchant);
-      shop = { key, brand: words[0] ?? null, words: new Set(words), names: new Map() };
+      shop = { key, brand: key.split(" ")[0] || null, words: new Set(words), names: new Map() };
       byKey.set(key, shop);
     }
     shop.names.set(r.merchant, (shop.names.get(r.merchant) ?? 0) + 1);
@@ -176,14 +182,14 @@ function indexShops(rows: ExpenseRow[]): ShopIndex {
   return [...byKey.values()];
 }
 
-const displayName = (shop: ShopIndex[number]) => [...shop.names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+const displayName = (shop: ShopIndex[number]) => cleanShopName([...shop.names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]);
 
 function findCategories(tokens: string[]): { categories: Category[]; used: Set<string> } {
   const padded = ` ${tokens.join(" ")} `;
   const used = new Set<string>();
   const found: Category[] = [];
   for (const c of CATEGORY_WORDS) {
-    const phrases = [...c.phrases, merchantKeyOf(c.category)];
+    const phrases = [...c.phrases, plainWords(c.category)];
     const phrase = phrases.find((p) => hasPhrase(padded, p));
     if (phrase) {
       phrase.split(" ").forEach((w) => used.add(w));
@@ -197,39 +203,55 @@ function findCategories(tokens: string[]): { categories: Category[]; used: Set<s
 }
 
 /**
- * Shops named in the question. Order: the whole shop name, then its brand word ("grab" finds Grab Food
- * and Grab Car), and only when no category was named, any other word of a shop name.
+ * Shops named in the question. Order: the whole shop name ("grab food" also finds "GrabFood"), then its
+ * brand word ("grab" finds Grab, GrabFood and GrabMart), and only when no category was named, any other
+ * word of a shop name. `brand` is the word that stood for a group of shops, if one did.
  */
-function findShops(tokens: string[], shops: ShopIndex, categoryNamed: boolean): { keys: Set<string>; used: Set<string> } {
+function findShops(tokens: string[], shops: ShopIndex, categoryNamed: boolean): { keys: Set<string>; used: Set<string>; brand: string | null } {
   const padded = ` ${tokens.join(" ")} `;
   const keys = new Set<string>();
   const used = new Set<string>();
+  let brand: string | null = null;
   const single = (w: string) => !NEVER_A_SHOP.has(w);
+  const joined = tokens.slice(0, -1).map((t, i) => ({ text: t + tokens[i + 1], words: [t, tokens[i + 1]] }));
 
   for (const s of shops) {
     const multi = s.key.includes(" ");
-    if ((multi || single(s.key)) && hasPhrase(padded, s.key)) { keys.add(s.key); s.key.split(" ").forEach((w) => used.add(w)); }
+    if ((multi || single(s.key)) && hasPhrase(padded, s.key)) {
+      keys.add(s.key);
+      s.key.split(" ").forEach((w) => used.add(w));
+    } else if (!multi && single(s.key)) {
+      const j = joined.find((x) => x.text === s.key);
+      if (j) { keys.add(s.key); j.words.forEach((w) => used.add(w)); }
+    }
   }
   if (keys.size > 0) {
-    // "grab" means every Grab shop, unless the question names a longer shop such as "grab food".
+    // "grab food" names a longer shop than "grab": keep only the longer one.
+    for (const k of [...keys]) if ([...keys].some((o) => o !== k && o.startsWith(k))) keys.delete(k);
+    // "grab" means every Grab shop (GrabFood, GrabMart, "Grab Malaysia"...).
     for (const k of [...keys]) {
-      if (k.includes(" ") || [...keys].some((o) => o !== k && o.startsWith(`${k} `))) continue;
-      for (const s of shops) if (s.brand === k) keys.add(s.key);
+      if (k.includes(" ") || k.length < 3) continue;
+      for (const s of shops) {
+        if (s.key === k) continue;
+        if (s.brand === k || (k.length >= 4 && s.brand?.startsWith(k))) { keys.add(s.key); brand = k; }
+      }
     }
-    return { keys, used };
+    return { keys, used, brand };
   }
 
   for (const t of tokens) {
     if (!single(t) || t.length < 3) continue;
-    for (const s of shops) if (s.brand === t) { keys.add(s.key); used.add(t); }
+    for (const s of shops) {
+      if (s.brand === t || (t.length >= 4 && s.brand?.startsWith(t))) { keys.add(s.key); used.add(t); brand = t; }
+    }
   }
-  if (keys.size > 0 || categoryNamed) return { keys, used };
+  if (keys.size > 0 || categoryNamed) return { keys, used, brand };
 
   for (const t of tokens) {
     if (!single(t) || t.length < 3) continue;
     for (const s of shops) if (s.words.has(t)) { keys.add(s.key); used.add(t); }
   }
-  return { keys, used };
+  return { keys, used, brand };
 }
 
 // ---------- the question ----------
@@ -266,7 +288,7 @@ function unsure(note?: string): AskReply {
 
 /** Answers `question` from `entries` (spending, money received and top-ups, any order). */
 export function answerQuestion(question: string, entries: ExpenseRow[], ctx: AskContext): AskReply {
-  const q = merchantKeyOf(question.slice(0, 200));
+  const q = plainWords(question.slice(0, 200));
   if (!q) return unsure();
   const tokens = q.split(" ");
   const cur = ctx.currency;
@@ -306,7 +328,7 @@ export function answerQuestion(question: string, entries: ExpenseRow[], ctx: Ask
     return true;
   });
 
-  const shopNames = shopLabels(indexShops(pool).filter((s) => shops.keys.has(s.key)));
+  const shopNames = shopLabels(indexShops(pool).filter((s) => shops.keys.has(s.key)), shops.brand);
   const topicNames = [...shopNames, ...cats.categories];
   const topic = topicNames.length > 0 ? ` on ${naturalList(topicNames)}` : "";
   const when = period.phrase;
@@ -366,13 +388,14 @@ function answer(text: string): AskReply {
   return { kind: "answer", text };
 }
 
-/** One shop reads as its own name; several shops with the same first word ("Grab Food", "Grab Car") read as "Grab". */
-function shopLabels(shops: ShopIndex): string[] {
+/** One shop reads as its own name; a group found through one brand word ("grab") reads as that word. */
+function shopLabels(shops: ShopIndex, brand: string | null): string[] {
   if (shops.length === 0) return [];
   if (shops.length === 1) return [displayName(shops[0])];
+  if (brand) return [brand.charAt(0).toUpperCase() + brand.slice(1)];
   const brands = new Set(shops.map((s) => s.brand));
-  const brand = [...brands][0];
-  if (brands.size === 1 && brand) return [brand.charAt(0).toUpperCase() + brand.slice(1)];
+  const first = [...brands][0];
+  if (brands.size === 1 && first) return [first.charAt(0).toUpperCase() + first.slice(1)];
   return shops.map(displayName).slice(0, 3);
 }
 

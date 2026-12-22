@@ -42,7 +42,7 @@ describe("ask your data: totals", () => {
   });
 
   it("matches a full shop name over its brand word", () => {
-    expect(text("how much on grab food in november")).toBe("You spent RM 25.50 on Grab Food in November, across 1 payment.");
+    expect(text("how much on grab food in november")).toBe("You spent RM 25.50 on GrabFood in November, across 1 payment.");
   });
 
   it("answers for a category and a relative month", () => {
@@ -150,6 +150,19 @@ describe("ask your data: shop names", () => {
     const rows = [row("Total", "10.00", "Other", 2026, 12, 5), row("May", "20.00", "Other", 2026, 12, 6), row("Demo Mart", "5.00", "Groceries", 2026, 12, 7)];
     const r = answerQuestion("what is my total spent this month", rows, CTX);
     expect(r).toEqual({ kind: "answer", text: "You spent RM 35.00 this month, across 3 payments." });
+  });
+
+  it("uses the cleaned shop name, so every spelling of a shop counts, and a brand word covers its sub-shops", () => {
+    const rows = [
+      row("GRABMART 4471", "20.00", "Groceries", 2026, 12, 5),
+      row("Grab Malaysia", "10.00", "Transport", 2026, 12, 6),
+      row("Grab Food", "5.00", "Food & Drink", 2026, 12, 7),
+      row("POS DEBIT DEMO MART #123", "7.00", "Groceries", 2026, 12, 8),
+    ];
+    const say = (q: string) => { const r = answerQuestion(q, rows, CTX); return r.kind === "answer" ? r.text.replace(/\u00a0/g, " ") : r.kind; };
+    expect(say("how much on grab this month")).toBe("You spent RM 35.00 on Grab this month, across 3 payments.");
+    expect(say("how much on grab mart this month")).toBe("You spent RM 20.00 on GrabMart this month, across 1 payment.");
+    expect(say("how much at demo mart this month")).toBe("You spent RM 7.00 on Demo Mart this month, across 1 payment.");
   });
 
   it("treats spelling variants of one shop as one shop", () => {
