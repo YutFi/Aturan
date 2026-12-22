@@ -320,7 +320,7 @@ test.describe("ringgit only", () => {
     await expect(page.getByRole("navigation", { name: "Currency" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "USD", exact: true })).toHaveCount(0);
     await expect(page.getByText("Pick one to see its analytics")).toHaveCount(0);
-    await expect(page.getByText("All amounts are in ringgit (MYR).")).toBeVisible();
+    await expect(page.getByText("All amounts are in ringgit (MYR).").first()).toBeVisible();
     // The converted USD purchase is part of the ringgit total, not hidden behind a toggle.
     await expect(page.getByText(/USD/)).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^←/ })).toHaveAttribute("href", /^\/analytics\?month=\d{4}-\d{2}$/);
