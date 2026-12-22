@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, LayoutDashboard, LineChart, PiggyBank } from "lucide-react";
+import { Ellipsis, Landmark, LayoutDashboard, LineChart } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 const home = { href: "/dashboard", label: "Home", icon: LayoutDashboard } as const;
 const analytics = { href: "/analytics", label: "Analytics", icon: LineChart } as const;
-const budgets = { href: "/budgets", label: "Budgets", icon: PiggyBank } as const;
+const budgets = { href: "/budgets", label: "Budgets" } as const;
+const payments = { href: "/payments", label: "Payments", icon: Landmark } as const;
 const more = { href: "/more", label: "More", icon: Ellipsis } as const;
 
 /** Pages that live under "More": the tools and the settings. */
-const MORE_ROUTES = ["/more", "/bills", "/payments", "/tax", "/loan", "/health", "/payments", "/setup", "/autotrack", "/settings", "/archive", "/parser-test"];
+const MORE_ROUTES = ["/more", "/budgets", "/bills", "/payments", "/tax", "/loan", "/health", "/setup", "/autotrack", "/settings", "/archive", "/parser-test"];
 
 const topItems = [home, analytics, budgets, { href: "/bills", label: "Bills" }, { href: "/payments", label: "Tax & payments" }, { href: "/more", label: "More" }] as const;
 
@@ -20,7 +21,7 @@ export function AppNav({ variant, center }: { variant: "top" | "bottom"; center?
   const pathname = usePathname();
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   // Desktop shows Bills and Tax & payments as their own tabs, so More is only lit for the rest.
-  const topOwned = ["/bills", "/payments", "/tax"];
+  const topOwned = ["/budgets", "/bills", "/payments", "/tax"];
   const isActive = (href: string) => (href === "/more" ? MORE_ROUTES.some(under) && !topOwned.some(under) : under(href));
 
   if (variant === "top") {
@@ -65,7 +66,7 @@ export function AppNav({ variant, center }: { variant: "top" | "bottom"; center?
         <li className="flex justify-center">
           <div className="-mt-7">{center}</div>
         </li>
-        {slot(budgets)}
+        {slot(payments)}
         {slot(more)}
       </ul>
     </nav>

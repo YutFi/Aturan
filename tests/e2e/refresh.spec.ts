@@ -14,13 +14,13 @@ const entry = (n: number, amount: string, merchant: string, over: Record<string,
 });
 
 test.describe("new look", () => {
-  test("the tab bar has a + in the middle and a More tab, and fits a phone", async ({ page }) => {
+  test("the tab bar has a + in the middle, a Payments tab and a More tab, and fits a phone", async ({ page }) => {
     await page.goto("/dashboard");
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Analytics" })).toBeVisible();
     await expect(nav.getByRole("button", { name: "New transaction" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Budgets" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Payments" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "More" })).toBeVisible();
     expect(await noHorizontalOverflow(page)).toBe(true);
   });
@@ -38,7 +38,7 @@ test.describe("new look", () => {
   test("More lists the tools and the app pages", async ({ page }) => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More", level: 1 })).toBeVisible();
-    for (const name of [/Money health/, /Tax & payments/, /Loan calculator/, /Bills and subscriptions/, /Connect your payments/, /Settings/]) {
+    for (const name of [/Budgets/, /Money health/, /Tax & payments/, /Loan calculator/, /Bills and subscriptions/, /Connect your payments/, /Settings/]) {
       await expect(page.getByRole("link", { name })).toBeVisible();
     }
     await page.getByRole("link", { name: /Settings/ }).click();

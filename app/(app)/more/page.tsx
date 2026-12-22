@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Archive, Calculator, ChevronRight, HeartPulse, Home, Landmark, Receipt, Settings, Smartphone } from "lucide-react";
+import { Archive, Calculator, PiggyBank, ChevronRight, HeartPulse, Home, Landmark, Receipt, Settings, Smartphone } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import type { LucideIcon } from "lucide-react";
 
@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "More" };
 type Item = { href: string; title: string; text: string; icon: LucideIcon; tint: string };
 
 const TOOLS: Item[] = [
+  { href: "/budgets", title: "Budgets", text: "Monthly limits, overall and by category", icon: PiggyBank, tint: "#10b981" },
   { href: "/health", title: "Money health", text: "A 0 to 100 score from how you spend and save", icon: HeartPulse, tint: "#f43f5e" },
   { href: "/payments", title: "Tax & payments", text: "Income tax, road tax and zakat, with reminders", icon: Landmark, tint: "#8b5cf6" },
   { href: "/loan", title: "Loan calculator", text: "Home, car and personal loans, reducing or flat rate", icon: Calculator, tint: "#0ea5e9" },
