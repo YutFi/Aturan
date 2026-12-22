@@ -78,7 +78,7 @@ test.describe("dashboard", () => {
   });
 
   test("other pages render for a signed-in user", async ({ page }) => {
-    for (const [path, heading] of [["/analytics", /analytics/i], ["/budgets", /budgets/i], ["/setup", /set\s?up|connect/i], ["/settings", /settings/i]] as const) {
+    for (const [path, heading] of [["/analytics", /analytics/i], ["/budgets", /budgets/i], ["/setup", /set\s?up|connect/i], ["/settings", /settings/i], ["/more", /more/i], ["/tax", /income tax/i], ["/loan", /loan calculator/i], ["/health", /money health/i]] as const) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible();
       expect(await noHorizontalOverflow(page)).toBe(true);

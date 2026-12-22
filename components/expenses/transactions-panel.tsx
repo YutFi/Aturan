@@ -13,6 +13,8 @@ import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
 import { inputClass } from "@/components/ui/field";
 import { ExpenseForm } from "./expense-form";
+import { accountFromLabel, rowInAccount, OTHER_ACCOUNT } from "@/lib/accounts";
+import { useAccountFilter } from "@/lib/use-account-filter";
 
 const TEST_SOURCES = new Set(["Parser test", "Setup test"]);
 
@@ -32,6 +34,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
   const [kind, setKind] = useState<"" | EntryType>("");
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; row: ExpenseRow } | null>(null);
   const [visible, setVisible] = useState(30);
+  const [account, setAccount] = useAccountFilter();
 
   const months = useMemo(() => [...new Set(rows.map((r) => monthKeyOf(r.transaction_date, timeZone)))], [rows, timeZone]);
 
@@ -43,9 +46,10 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
         (!kind || entryTypeOf(r) === kind) &&
         (!category || r.category === category) &&
         (!method || (method === "none" ? !r.payment_method : r.payment_method === method)) &&
-        (!month || monthKeyOf(r.transaction_date, timeZone) === month),
+        (!month || monthKeyOf(r.transaction_date, timeZone) === month) &&
+        (!account || rowInAccount(r, account)),
     );
-  }, [rows, query, kind, category, method, month, timeZone]);
+  }, [rows, query, kind, category, method, month, account, timeZone]);
 
   const shown = filtered.slice(0, visible);
   const groups = useMemo(() => {
@@ -61,7 +65,8 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
 
   const timeFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }), [timeZone]);
   const dayFmt = useMemo(() => new Intl.DateTimeFormat("en-GB", { timeZone, weekday: "short", day: "numeric", month: "short", year: "numeric" }), [timeZone]);
-  const filtering = Boolean(query || kind || category || method || month);
+  const filtering = Boolean(query || kind || category || method || month || account);
+  const accountName = account ? (account === OTHER_ACCOUNT.id ? OTHER_ACCOUNT.name : rows.map((r) => accountFromLabel(r.from_account) ?? accountFromLabel(r.to_account) ?? accountFromLabel(r.payment_method)).find((a) => a?.id === account)?.name ?? "this account") : "";
 
   function done() {
     setSheet(null);
@@ -71,14 +76,21 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
   return (
     <section aria-labelledby="tx-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="tx-heading" className="text-lg font-semibold">Transactions</h2>
-        <button type="button" onClick={() => setSheet({ mode: "add" })} className="press inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong">
+        <h2 id="tx-heading" className="section-title">Transactions</h2>
+        <button type="button" onClick={() => setSheet({ mode: "add" })} className="press inline-flex h-11 items-center gap-2 rounded-full bg-accent px-4 font-semibold text-accent-ink shadow-sm hover:bg-accent-strong">
           <Plus size={18} aria-hidden="true" /> Add
         </button>
       </div>
 
+      {account && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-2xl bg-accent/12 px-4 py-2.5 text-sm">
+          <span>Showing only <strong>{accountName}</strong></span>
+          <button type="button" onClick={() => setAccount("")} className="press min-h-11 px-2 font-semibold text-accent-strong">Show all</button>
+        </div>
+      )}
+
       <div className="space-y-2">
-        <div role="radiogroup" aria-label="Show" className="grid grid-cols-4 rounded-xl bg-surface-2 p-1">
+        <div role="radiogroup" aria-label="Show" className="seg grid-cols-4">
           {([["", "All"], ["expense", "Spent"], ["income", "Received"], ["topup", "Top-ups"]] as const).map(([value, label]) => (
             <button
               key={label}
@@ -86,7 +98,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
               role="radio"
               aria-checked={kind === value}
               onClick={() => { setKind(value); setVisible(30); }}
-              className={`press h-11 rounded-lg text-sm font-medium ${kind === value ? "bg-bg text-text shadow" : "text-muted"}`}
+              className="press"
             >
               {label}
             </button>
@@ -124,7 +136,10 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated }
         <div className="space-y-4">
           {groups.map((g) => (
             <div key={g.key}>
-              <h3 className="mb-1.5 text-xs font-medium text-muted">{dayFmt.format(new Date(g.rows[0].transaction_date))}</h3>
+              <h3 className="mb-1.5 flex items-baseline justify-between gap-3 px-1 text-xs font-semibold text-muted">
+                <span>{dayFmt.format(new Date(g.rows[0].transaction_date))}</span>
+                <DayTotal rows={g.rows} />
+              </h3>
               <ul className="card divide-y divide-border overflow-hidden">
                 {g.rows.map((r) => (
                   <li key={r.id}>
@@ -191,6 +206,14 @@ function subtitle(r: ExpenseRow, time: string): string {
   }
   const path = r.from_account || r.to_account ? `${r.from_account ?? "?"} → ${r.to_account ?? "?"}` : null;
   return [ENTRY_TYPE_LABELS[type], time, path].filter(Boolean).join(" · ");
+}
+
+/** What was spent that day, shown only when every line is spending in one currency (never a mixed total). */
+function DayTotal({ rows }: { rows: ExpenseRow[] }) {
+  const spend = rows.filter((r) => entryTypeOf(r) === "expense");
+  if (spend.length === 0 || new Set(spend.map((r) => r.currency)).size !== 1) return null;
+  const cents = spend.reduce((sum, r) => sum + Math.round(Number(r.amount) * 100), 0);
+  return <span className="money tabular-nums">{formatMoney(cents, spend[0].currency)}</span>;
 }
 
 function Amount({ row }: { row: ExpenseRow }) {

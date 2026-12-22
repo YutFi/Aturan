@@ -4,15 +4,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BarChart } from "@/components/charts/bar-chart";
-import { ShareList } from "@/components/charts/share-list";
 import { AutoTrackCard } from "@/components/autotrack/status-card";
 import { computeStatus, type SetupRow } from "@/lib/autotrack";
 import { MoneyFlowCard } from "@/components/dashboard/money-flow";
 import { Panel } from "@/components/dashboard/panel";
-import { CountUp } from "@/components/ui/count-up";
 import { InsightCards } from "@/components/insights/insight-cards";
 import { buildInsights } from "@/lib/insights";
-import { SummaryCard } from "@/components/dashboard/summary-card";
+import { GreetingLine } from "@/components/dashboard/greeting-line";
+import { HeroCard } from "@/components/dashboard/hero-card";
+import { WalletRail } from "@/components/dashboard/wallet-rail";
+import { buildAccountCards } from "@/lib/accounts";
+import { DonutShare } from "@/components/ui/donut";
+import { ToolTile } from "@/components/ui/tool-tile";
+import { computeHealth, healthInputFor } from "@/lib/health";
+import { Calculator, ChevronRight, HeartPulse, PiggyBank, Receipt } from "lucide-react";
 import { TransactionsPanel } from "@/components/expenses/transactions-panel";
 import { requireUser } from "@/lib/auth";
 import { loadBills, loadBudgets, loadExpenses, loadProfile } from "@/lib/data";
@@ -86,6 +91,10 @@ async function Dashboard() {
     currency: primary, timeZone: tz, month: ym, monthRows: month, prevRows: prevMonth, budgets: budgets.rows, today: dayOfMonth,
   }).slice(0, 2);
 
+  const health = computeHealth(healthInputFor({ entries: expenses.entries, rows: expenses.rows, budgets: budgets.rows, currency: primary, timeZone: tz, now }));
+
+  const accountCards = buildAccountCards({ entries: expenses.entries, currency: primary, timeZone: tz, now });
+
   const daily = spendByDay(month, ym, tz).map((d) => ({
     label: String(d.day),
     value: d.cents,
@@ -103,12 +112,11 @@ async function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">{monthLabel(ym, true)}{others.length > 0 ? ` · main currency ${primary}` : ""}</p>
-        </div>
-      </header>
+      <h1 className="sr-only">Dashboard</h1>
+      <div className="flex items-start justify-between gap-3">
+        <GreetingLine month={monthLabel(ym, true)} />
+        <p className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted">{monthLabel(ym, true)}{others.length > 0 ? ` · ${primary}` : ""}</p>
+      </div>
 
       {hadError && (
         <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
@@ -116,27 +124,31 @@ async function Dashboard() {
         </p>
       )}
 
-      {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
+      <WalletRail
+        currency={primary}
+        now={now}
+        accounts={accountCards}
+        hero={
+          <HeroCard
+          currency={primary}
+          monthCents={monthTotal}
+          change={change}
+          todayCents={totalCents(todayPrimary)}
+          todayCount={todayPrimary.length}
+          topCategory={categories[0] ? { label: categories[0].label, cents: categories[0].cents } : null}
+          budget={overallProgress}
+        />
+        }
+      />
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Summary">
-        <SummaryCard
-          hero
-          index={0}
-          label="This month"
-          value={<CountUp cents={monthTotal} currency={primary} />}
-          sub={change === null ? "No last-month data" : `${change > 0 ? "+" : ""}${change}% vs this time last month`}
-          tone={change === null ? undefined : change > 0 ? "bad" : "good"}
-        />
-        <SummaryCard index={1} label="Today" value={<CountUp cents={totalCents(todayPrimary)} currency={primary} />} sub={`${todayPrimary.length} transaction${todayPrimary.length === 1 ? "" : "s"}`} />
-        <SummaryCard index={2} label="Top category" value={categories[0]?.label ?? "—"} sub={categories[0] ? formatMoney(categories[0].cents, primary) : "No spending yet"} />
-        <SummaryCard
-          index={3}
-          label="Overall budget"
-          value={overallProgress ? `${overallProgress.percent}%` : "—"}
-          sub={overallProgress ? (overallProgress.exceeded ? `${formatMoney(-overallProgress.remainingCents, primary)} over` : `${formatMoney(overallProgress.remainingCents, primary)} left`) : <Link href="/budgets" className="underline">Set a budget</Link>}
-          tone={overallProgress ? (overallProgress.exceeded ? "bad" : "good") : undefined}
-        />
-      </section>
+      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2">
+        <ToolTile href="/bills" label="Bills" icon={Receipt} tint="#f59e0b" />
+        <ToolTile href="/budgets" label="Budgets" icon={PiggyBank} tint="#10b981" />
+        <ToolTile href="/health" label="Health" icon={HeartPulse} tint="#f43f5e" />
+        <ToolTile href="/tax" label="Income tax" icon={Calculator} tint="#8b5cf6" />
+      </nav>
+
+      {showAutoTrack && <AutoTrackCard row={setupRow} stats={captureStats} timeZone={tz} />}
 
       {insights.length > 0 && (
         <section aria-labelledby="insights-title" className="space-y-3">
@@ -146,6 +158,18 @@ async function Dashboard() {
           </div>
           <InsightCards insights={insights} />
         </section>
+      )}
+
+      {health.score !== null && (
+        <Link href="/health" className="card press flex items-center gap-4 p-4">
+          <span className="money inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-2xl font-bold text-accent-strong" aria-hidden="true">{health.score}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-muted">Money health</span>
+            <span className="block font-semibold">{health.title}</span>
+            {health.nextStep && <span className="block truncate text-xs text-muted">{health.nextStep}</span>}
+          </span>
+          <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted" />
+        </Link>
       )}
 
       {billsView && (billsView.bills.length > 0 || billsView.suggestions.length > 0) && <UpcomingBills overview={billsView} />}
@@ -164,8 +188,8 @@ async function Dashboard() {
         <Panel title="Daily spending">
           <BarChart bars={daily} ariaLabel={`Daily spending in ${monthLabel(ym, true)}`} labelEvery={5} />
         </Panel>
-        <Panel title="By category" action={<Link href="/analytics" className="inline-flex min-h-11 items-center px-1 text-sm text-accent-strong">Analytics</Link>}>
-          <ShareList slices={categories} currency={primary} byCategory empty="Add an expense to see where your money goes." />
+        <Panel title="Where it went" action={<Link href="/analytics" className="inline-flex min-h-11 items-center px-1 text-sm text-accent-strong">Analytics</Link>}>
+          <DonutShare slices={categories} currency={primary} empty="Add an expense to see where your money goes." />
         </Panel>
       </div>
 
@@ -182,11 +206,12 @@ async function Dashboard() {
 function DashboardSkeleton() {
   return (
     <div aria-hidden="true" className="space-y-6">
-      <div className="skeleton h-9 w-44 rounded-lg" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (<div key={i} className={`skeleton h-24 rounded-2xl ${i === 0 ? "col-span-2" : ""}`} />))}
+      <div className="skeleton h-14 w-44 rounded-lg" />
+      <div className="skeleton h-60 rounded-[1.75rem]" />
+      <div className="grid grid-cols-4 gap-2">
+        {[0, 1, 2, 3].map((i) => (<div key={i} className="skeleton h-20 rounded-2xl" />))}
       </div>
-      <div className="skeleton h-48 rounded-2xl" />
+      <div className="skeleton h-48 rounded-3xl" />
     </div>
   );
 }

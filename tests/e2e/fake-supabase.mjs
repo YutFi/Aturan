@@ -90,6 +90,7 @@ const server = http.createServer((req, res) => {
     if (path === "/__autotrack") { db.autotrack = body?.present === false ? null : { ...db.autotrack, ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__android") { db.android = body?.present === false ? null : { ...(db.android ?? {}), ...body }; return send(res, 200, { ok: true }); }
     if (path === "/__bills") { db.bills = body?.bills ?? []; db.billsMissing = Boolean(body?.missing); return send(res, 200, { ok: true }); }
+    if (path === "/__expenses") { db.expenses = body?.expenses ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__budgets") { db.budgets = body?.budgets ?? []; return send(res, 200, { ok: true }); }
     if (path === "/__rate_limit") { db.rateLimited = Boolean(body?.on); return send(res, 200, { ok: true }); }
 
