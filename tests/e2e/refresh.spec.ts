@@ -64,7 +64,7 @@ test.describe("new look", () => {
 test.describe("account cards", () => {
   test.beforeEach(async () => {
     await control("/__expenses", {
-      expenses: [
+      rows: [
         entry(1, "100.00", "Maybank Spend", { from_account: "Maybank" }),
         entry(2, "40.00", "CIMB Spend", { from_account: "CIMB" }),
         entry(3, "12.00", "Loose Spend", { payment_method: "Card" }),
