@@ -6,6 +6,7 @@ import { authenticateDevice, type DeviceContext } from "@/lib/android/auth";
 import { BODY_MESSAGES, fieldsOf, logFailure, rateLimited, reply, serverError } from "@/lib/android/http";
 import { MAX_ANDROID_BODY_BYTES, transactionBatchSchema, type TransactionItem } from "@/lib/android/schemas";
 import { looksSensitive } from "@/lib/android/sensitive";
+import { readSavedInMyr } from "@/lib/fx-saved";
 import { describeSaved } from "@/lib/ingest-message";
 import { parseTransaction } from "@/lib/parser";
 
@@ -112,6 +113,7 @@ async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: s
   const row = (saved.data as Array<{ result_status: string; expense_id: string }> | null)?.[0];
   if (!row) throw new Error("android_ingest returned no row");
 
+  const inMyr = row.result_status === "created" && currency !== "MYR" ? await readSavedInMyr(ctx.admin, row.expense_id) : null;
   const replayed = row.result_status.startsWith("replayed_");
   const status = row.result_status.replace(/^replayed_/, "") as "created" | "duplicate";
   return {
@@ -123,7 +125,8 @@ async function handleItem(ctx: DeviceContext, item: TransactionItem, timeZone: s
       status === "duplicate"
         ? "Already in Aturan."
         : describeSaved({
-            entryType, amount: Number(amount).toFixed(2), currency, merchant,
+            entryType, amount: inMyr?.amount ?? Number(amount).toFixed(2), currency: inMyr?.currency ?? currency, merchant,
+            original: inMyr?.originalAmount && inMyr.originalCurrency ? { amount: inMyr.originalAmount, currency: inMyr.originalCurrency } : null,
             category: fix?.category ?? parsed.category,
             fromAccount: sameType ? parsed.fromAccount : null,
             toAccount: sameType ? parsed.toAccount : null,

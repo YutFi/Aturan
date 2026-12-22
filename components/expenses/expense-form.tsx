@@ -153,6 +153,9 @@ export function ExpenseForm({ expense, defaultCurrency, rules = [], onDone }: Pr
           </select>
         </Labeled>
       </div>
+      {currency !== "MYR" && (
+        <p data-testid="fx-hint" className="-mt-2 text-xs text-muted">Saved in ringgit. Aturan converts {currency} to MYR at the latest exchange rate and keeps the original amount.</p>
+      )}
       <Labeled id={`${uid}-merchant`} label={entryType === "income" ? "Received from" : entryType === "topup" ? "Top-up to (wallet)" : "Merchant"} error={errors.merchant}>
         <input id={`${uid}-merchant`} autoComplete="off" maxLength={200} value={merchant} onChange={(e) => changeMerchant(e.target.value)} aria-invalid={errors.merchant ? true : undefined} className={inputClass} />
       </Labeled>

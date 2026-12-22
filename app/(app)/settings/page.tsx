@@ -11,7 +11,9 @@ import { Panel } from "@/components/dashboard/panel";
 import { DrivePanel } from "@/components/drive/drive-panel";
 import { loadDriveOverview } from "@/lib/backup/overview";
 import { requireUser } from "@/lib/auth";
-import { loadCategoryRules, loadProfile } from "@/lib/data";
+import { nowMs } from "@/lib/clock";
+import { loadCategoryRules, loadFxStatus, loadProfile } from "@/lib/data";
+import { rateStatus } from "@/lib/fx";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -30,7 +32,7 @@ export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
 async function SettingsContent({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const user = await requireUser();
   const supabase = await createClient();
-  const [{ profile, ok }, overview, params, rules] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadCategoryRules(supabase)]);
+  const [{ profile, ok }, overview, params, fx, rules] = await Promise.all([loadProfile(supabase, user.id), loadDriveOverview(supabase), searchParams, loadFxStatus(supabase), loadCategoryRules(supabase)]);
   const flash = typeof params.drive === "string" ? params.drive : undefined;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -40,7 +42,11 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
           {!ok && <p role="alert" className="mt-2 text-sm text-warning">Your profile could not be loaded. Saving preferences may not work until the database migrations have run.</p>}
         </Panel>
         <Panel title="Preferences">
-          <ProfileForm currency={profile.default_currency} timeZone={profile.timezone} name={user.chosenName ?? ""} />
+          <ProfileForm timeZone={profile.timezone} name={user.chosenName ?? ""} />
+        </Panel>
+        <Panel title="Currency">
+          <p className="text-sm text-muted">Aturan shows everything in ringgit (MYR). Money you pay, send or receive in another currency is converted to ringgit when it is saved, and the original amount is kept on the transaction.</p>
+          <p className="mt-2 text-sm" data-testid="rate-status">{rateStatus(fx, nowMs()).text}</p>
         </Panel>
         <Panel title="Learned categories"><LearnedCategories rules={rules} /></Panel>
         <Panel title="Appearance"><div className="space-y-4"><ThemeToggle /><GlassToggle /></div></Panel>

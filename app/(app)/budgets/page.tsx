@@ -44,7 +44,7 @@ async function Budgets() {
       {(budgets.error || expenses.error) && (
         <p role="alert" className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">Some data could not be loaded. Please refresh.</p>
       )}
-      <BudgetsManager items={items} defaultCurrency={profile.default_currency} />
+      <BudgetsManager items={items} />
     </div>
   );
 }

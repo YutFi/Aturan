@@ -87,6 +87,20 @@ test.describe("API routes", () => {
     expect((await state()).expenses.filter((e) => e.merchant && String(e.merchant).includes("Test Cafe"))).toHaveLength(1);
   });
 
+  test("ingest converts a payment in another currency to ringgit and keeps the original", async ({ request }) => {
+    const payload = { webhook_secret: KNOWN_SECRET, raw_text: "You paid USD 10.00 to Fx Demo Streaming via Visa card", source: "Shortcut" };
+    const first = await post(request, payload);
+    expect(first.status()).toBe(201);
+    const body = await first.json();
+    expect(body).toMatchObject({ status: "success", expense: { amount: "44.00", currency: "MYR", original_amount: "10.00", original_currency: "USD" } });
+    expect(body.message).toBe("Successfully entered RM44.00 (USD 10.00) from Fx Demo Streaming into Aturan!");
+    // The same payment sent again is still recognised, even though it was stored as ringgit.
+    expect(await (await post(request, payload)).json()).toMatchObject({ status: "ignored_duplicate_transaction" });
+    const saved = (await state()).expenses.filter((e) => String(e.merchant).includes("Fx Demo Streaming"));
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ amount: "44.00", currency: "MYR", original_amount: "10.00", original_currency: "USD", fx_rate: "4.4" });
+  });
+
   test("ingest ignores promotions and refuses messages with no amount", async ({ request }) => {
     const promo = await post(request, { webhook_secret: KNOWN_SECRET, raw_text: "Get 20% off today! Use code SAVE20, valid until Friday.", source: "Shortcut" });
     expect(promo.status()).toBe(200);

@@ -28,7 +28,8 @@ export const PAYMENT_METHODS = [
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export const CURRENCIES = ["MYR", "SGD", "USD", "IDR"] as const;
+/** Aturan shows ringgit only. The others can be paid or received and are converted to MYR on save. */
+export const CURRENCIES = ["MYR", "SGD", "USD", "IDR", "EUR", "GBP", "JPY", "THB", "AUD", "CNY", "HKD", "KRW", "INR", "PHP"] as const;
 export type SupportedCurrency = (typeof CURRENCIES)[number];
 
 export const UNKNOWN_MERCHANT = "Unknown Merchant";

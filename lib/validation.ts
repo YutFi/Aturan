@@ -109,7 +109,7 @@ export const BUDGET_CATEGORIES = ["Overall", ...CATEGORIES] as const;
 
 export const budgetInputSchema = z.object({
   category: z.enum(BUDGET_CATEGORIES, { error: "Choose a category." }),
-  currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  currency: z.literal("MYR").default("MYR"),
   amount: amountString,
 });
 
@@ -120,7 +120,7 @@ export const budgetInputSchema = z.object({
 export const billInputSchema = z.object({
   name: z.string().trim().min(1, "Give the bill a name, like Unifi or Netflix.").max(80, "Use a shorter name."),
   amount: amountString,
-  currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  currency: z.literal("MYR").default("MYR"),
   category: z.enum(CATEGORIES, { error: "Choose a category." }),
   frequency: z.enum(["weekly", "monthly", "yearly"], { error: "Choose how often you pay." }),
   next_due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the next date it's due.")
@@ -130,6 +130,6 @@ export const billInputSchema = z.object({
 export type BillInput = z.infer<typeof billInputSchema>;
 
 export const profileInputSchema = z.object({
-  default_currency: z.enum(CURRENCIES, { error: "Choose a currency." }),
+  default_currency: z.literal("MYR").default("MYR"),
   timezone: z.string().trim().min(1).max(64),
 });

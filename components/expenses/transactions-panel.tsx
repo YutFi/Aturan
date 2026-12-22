@@ -9,6 +9,7 @@ import { dayKeyOf, monthKeyOf } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { entryTypeOf, type ExpenseRow } from "@/lib/stats";
 import { brandForRow } from "@/lib/brands";
+import { conversionNote } from "@/lib/fx";
 import { BrandBadge } from "@/components/ui/brand-badge";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { Sheet } from "@/components/ui/sheet";
@@ -138,6 +139,7 @@ export function TransactionsPanel({ rows, timeZone, defaultCurrency, truncated, 
                           {subtitle(r, timeFmt.format(new Date(r.transaction_date)))}
                           {TEST_SOURCES.has(r.source) && <span className="ml-1.5 rounded border border-warning/40 px-1 text-warning">test</span>}
                         </span>
+                        {conversionNote(r) && <span data-testid="fx-note" className="block truncate text-xs text-muted">Converted from {conversionNote(r)}</span>}
                       </span>
                       <Amount row={r} />
                     </button>
