@@ -7,6 +7,7 @@ import {
   addMonths, daysInMonth, dayKeyOf, monthKey, monthKeyOf, partsInZone, type YearMonth,
 } from "@/lib/dates";
 import { percentChange, toCents } from "@/lib/money";
+import { cleanShopName, shopKeyOf } from "@/lib/shop-name";
 
 export type ExpenseRow = {
   id: string;
@@ -107,8 +108,17 @@ export function spendByPaymentMethod(rows: ExpenseRow[]): Slice[] {
   return toSlices(sumBy(rows, (r) => r.payment_method ?? "Not stated"));
 }
 
+/** Variants of one shop ("GRAB*A-123", "Grab Malaysia") count together, under the clean name. */
 export function topMerchants(rows: ExpenseRow[], limit = 5): Slice[] {
-  return toSlices(sumBy(rows, (r) => r.merchant)).slice(0, limit);
+  const names = new Map<string, string>();
+  const totals = sumBy(rows, (r) => {
+    const key = shopKeyOf(r.merchant) || r.merchant;
+    if (!names.has(key)) names.set(key, cleanShopName(r.merchant));
+    return key;
+  });
+  const byName = new Map<string, number>();
+  for (const [key, cents] of totals) byName.set(names.get(key) ?? key, cents);
+  return toSlices(byName).slice(0, limit);
 }
 
 /** One entry per day of the month, including days with no spending. */

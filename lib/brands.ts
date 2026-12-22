@@ -128,6 +128,23 @@ const COMPILED = DEFS.map(({ match, ...brand }) => ({ brand, re: new RegExp(`(?:
 
 export const BRANDS: Brand[] = COMPILED.map((c) => c.brand);
 
+/** Same patterns, but the brand must be the FIRST word(s) of the name. Used to merge variants of one shop. */
+const AT_START = DEFS.map(({ match, ...brand }) => ({ brand, re: new RegExp(`^(?:${match})(?= |$)`), rest: new RegExp(`^(?:${match})(?: |$)`) }));
+
+/**
+ * The brand a shop name starts with, and the words after it (already normalised).
+ * Unlike `brandFromName` this ignores a brand word in the middle ("Demo Shell Cafe"), and banks.
+ */
+export function brandAtStart(name: string): { brand: Brand; rest: string } | null {
+  const n = normalizeName(name);
+  if (!n) return null;
+  for (const c of AT_START) {
+    if (c.brand.kind === "bank" || !c.re.test(n)) continue;
+    return { brand: c.brand, rest: n.replace(c.rest, "").trim() };
+  }
+  return null;
+}
+
 /** "GRAB*FOOD-KL", "Lotus's" and "Touch 'n Go" become "grab food kl", "lotuss" and "touch n go". */
 export function normalizeName(name: string): string {
   return name
